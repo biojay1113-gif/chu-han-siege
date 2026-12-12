@@ -383,7 +383,7 @@ var 武將={
   portrait:"assets/heroes/qianhui_portrait.jpg",front:"assets/heroes/qianhui_front.png",back:"assets/heroes/qianhui_back.png",
   hp:3000,atk:110,間隔:1.1,射程:3.6,速度:2.4,技能:"甘露普降",cd:16,
   技能述:"半徑 6 格內所有友軍回復 550 血量，並獲得 5 秒減傷 30%。"},
- shi:{id:"shi",名:"石敢當",字:"石",定位:"鐵壁坦克・扛塔神器",
+ shi:{id:"shi",名:"小愷",字:"愷",定位:"鐵壁坦克・扛塔神器",
   portrait:"assets/heroes/shi_portrait.jpg",front:"assets/heroes/shi_front.png",back:"assets/heroes/shi_back.png",
   hp:6500,atk:135,間隔:1,射程:.9,速度:2.1,技能:"不動如山",cd:20,
   技能述:"常駐減傷 20%。自身獲得 8 秒減傷 60% 並回復 600 血量，嘲諷半徑 6 格內箭塔／砲塔優先攻擊自己。"},
@@ -2167,7 +2167,7 @@ function 嘗試派兵(gx,gy){
     B.deployMark={x:cx,y:cy,t:.55}; /* 落點標記：亮起被點選的那一格菱形 */
     var hero={type:"inf",hero:true,heroId:heroId,enemy:false,x:gx,y:gy,
       hp:h.hp,maxHp:h.hp,atk:h.atk,間隔:h.間隔,射程:h.射程,速度:h.速度,cd:0,firstHit:false,
-      defMul:heroId==="shi"?.8:1, /* 石敢當常駐減傷 20% */
+      defMul:heroId==="shi"?.8:1, /* 小愷常駐減傷 20% */
       skillCd:0,buffAtkT:0,buffAtkMul:1,buffHasteT:0,buffHasteMul:1,
       buffMoveT:0,buffMoveMul:1,shieldT:0,shieldMul:1,tauntT:0,
       faceBack:true,faceFlip:false}; /* 下場先朝敵城（畫面上方）顯示背面小人，移動後依方向切換 */
@@ -2235,7 +2235,7 @@ function 選目標(u){
       return nearest(alive.filter(function(b){return b.type==="wall"||b.type==="gate"||b.type==="arrow"||b.type==="cannon"}))||nearest(nonWall)||nearest(alive);
     if(u.heroId==="qianhui") /* 遠程輔助：隔牆輸出非牆建築，不主動貼塔 */
       return nearest(nonWall)||nearest(alive);
-    /* 大尾流氓／阿豐／石敢當／聞天鼓／小楊：優先鎖定防禦塔（小楊拆塔專家、石敢當扛塔） */
+    /* 大尾流氓／阿豐／小愷／聞天鼓／小楊：優先鎖定防禦塔（小楊拆塔專家、小愷扛塔） */
     return nearest(towers)||nearest(nonWall)||nearest(alive);
   }
   if(u.type==="sap")return nearest(alive.filter(function(b){return b.type==="gate"}))||nearest(alive.filter(function(b){return b.type==="wall"}))||nearest(alive);
@@ -2261,7 +2261,7 @@ function 傷害建築(b,dmg){
     更新戰鬥頂欄();
     if(b.type==="main")結束戰鬥(true,false);}
 }
-/* ===== 武將增益／回復（阿豐、千慧女神、聞天鼓、石敢當技能共用） ===== */
+/* ===== 武將增益／回復（阿豐、千慧女神、聞天鼓、小愷技能共用） ===== */
 function 單位攻擊(u){return u.atk*(u.buffAtkT>0?(u.buffAtkMul||1):1);}
 function 單位間隔(u){return u.間隔/(u.buffHasteT>0?(u.buffHasteMul||1):1);}
 function 單位速度(u){return u.速度*(u.buffMoveT>0?(u.buffMoveMul||1):1);}
@@ -2326,7 +2326,7 @@ function 戰鬥更新(dt){
     var targets=B.units.filter(function(u){return !u.enemy&&u.hp>0&&建築距離(u,b)<=range&&(b.type!=="cannon"||建築距離(u,b)>=d.盲區);});
     if(!targets.length)return;
     var bc=建築中心(b),tgt;
-    /* 石敢當「不動如山」嘲諷：半徑 6 格內箭塔／砲塔優先攻擊石敢當
+    /* 小愷「不動如山」嘲諷：半徑 6 格內箭塔／砲塔優先攻擊小愷
        （仍受該塔射程與砲塔盲區限制，targets 已先篩選） */
     if(b.type==="arrow"||b.type==="cannon"){
       var taunter=targets.filter(function(u){
@@ -2423,7 +2423,7 @@ function 移動(u,tx,ty,dt){
 }
 function 打單位(u,dmg,from){
   if(u.hp<=0)return;
-  /* 減傷取最強一層：石敢當常駐 20%（defMul .8）、甘露護盾 30%（.7）、不動如山 60%（.4） */
+  /* 減傷取最強一層：小愷常駐 20%（defMul .8）、甘露護盾 30%（.7）、不動如山 60%（.4） */
   var mul=u.defMul||1;
   if(u.shieldT>0)mul=Math.min(mul,u.shieldMul||1);
   var d=dmg*mul;
@@ -2507,7 +2507,7 @@ function 施放技能(heroId){
     /* 不動如山：自身 8 秒減傷 60%＋回復 600，嘲諷半徑 6 格內箭塔／砲塔 */
     範圍特效(6);慶祝(hx,hy-1,"不動如山！");
     套護盾(u,8,.4);u.tauntT=8;回復單位(u,600,false);
-    toast("不動如山！石敢當 8 秒減傷 60%、回復 600，嘲諷周圍防禦塔");
+    toast("不動如山！小愷 8 秒減傷 60%、回復 600，嘲諷周圍防禦塔");
   }else if(heroId==="wen"){
     /* 震天戰鼓：半徑 6.5 格內友軍 6 秒移速 +45%、攻速 +40% */
     範圍特效(6.5);慶祝(hx,hy-1,"震天戰鼓！");
