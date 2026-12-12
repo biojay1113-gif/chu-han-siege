@@ -559,13 +559,13 @@ function 刷新紅區快取(){
    貼圖以建築菱形底座的底部中心（南角）對齊繪製，寬度自動依佔地縮放；
    未填路徑、圖片未載入完成或載入失敗時，自動退回下方程式繪製的
    2.5D 造型，絕不實際請求任何不存在的圖片。 */
-var buildingSprites={main:{},house:{},barracks:{},drill:{},cannon:{},arrow:{},wall:{},gate:{}};
+var buildingSprites={main:{1:"assets/buildings/main_lv1.png",2:"assets/buildings/main_lv2.png",3:"assets/buildings/main_lv3.png",4:"assets/buildings/main_lv4.png",5:"assets/buildings/main_lv5.png"},house:{1:"assets/buildings/house_lv1.png",2:"assets/buildings/house_lv2.png",3:"assets/buildings/house_lv3.png",4:"assets/buildings/house_lv4.png",5:"assets/buildings/house_lv5.png"},barracks:{1:"assets/buildings/barracks_lv1.png",2:"assets/buildings/barracks_lv2.png",3:"assets/buildings/barracks_lv3.png",4:"assets/buildings/barracks_lv4.png",5:"assets/buildings/barracks_lv5.png"},drill:{1:"assets/buildings/drill_lv1.png",2:"assets/buildings/drill_lv2.png",3:"assets/buildings/drill_lv3.png",4:"assets/buildings/drill_lv4.png",5:"assets/buildings/drill_lv5.png"},cannon:{1:"assets/buildings/cannon_lv1.png",2:"assets/buildings/cannon_lv2.png",3:"assets/buildings/cannon_lv3.png",4:"assets/buildings/cannon_lv4.png",5:"assets/buildings/cannon_lv5.png"},arrow:{1:"assets/buildings/arrow_lv1.png",2:"assets/buildings/arrow_lv2.png",3:"assets/buildings/arrow_lv3.png",4:"assets/buildings/arrow_lv4.png",5:"assets/buildings/arrow_lv5.png"},wall:{1:"assets/buildings/wall_lv1.png",2:"assets/buildings/wall_lv2.png",3:"assets/buildings/wall_lv3.png",4:"assets/buildings/wall_lv4.png",5:"assets/buildings/wall_lv5.png"},gate:{1:"assets/buildings/gate_lv1.png",2:"assets/buildings/gate_lv2.png",3:"assets/buildings/gate_lv3.png",4:"assets/buildings/gate_lv4.png",5:"assets/buildings/gate_lv5.png"}};
 var spriteCache={};
 function 載入貼圖(path){
   if(typeof path!=="string"||!path)return null;
   if(!spriteCache[path]){
     var img=new Image();
-    img.onerror=function(){img.dataset.failed="1";};
+    img.onload=function(){try{畫地圖();}catch(e){}};img.onerror=function(){img.dataset.failed="1";};
     img.src=path;spriteCache[path]=img;
   }
   var cached=spriteCache[path];
