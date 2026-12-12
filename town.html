@@ -19,6 +19,7 @@
   --safe-t:env(safe-area-inset-top,0px);
   --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   --dock-h:74px;
+  --battle-dock-h:110px; /* 戰鬥 3×2 兵種網格總高（不含 safe-area）：8+44+6+44+8 */
 }
 html,body{margin:0;padding:0;height:100dvh;width:100vw;overflow:hidden;overscroll-behavior:none;
   background:#14100c;color:var(--ink);
@@ -91,25 +92,32 @@ body.placing #centerBtn,body.placing #undoBtn,body.dragging-building #centerBtn,
 #townDock .ic{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;
   background:rgba(200,64,46,.9);color:#fff;border-radius:7px;font-size:15px}
 #townDock button.gold .ic,#townDock button.primary .ic{background:rgba(0,0,0,.28)}
-#battleDock{display:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
-  touch-action:pan-x;padding-right:112px}
-#battleDock::-webkit-scrollbar{display:none}
+/* 戰鬥兵種區：3×2 緊湊網格，嚴格鎖在螢幕寬度內，不橫滑、不突出、不裁切 */
+#battleDock{display:none;width:100%;max-width:560px;margin-inline:auto;box-sizing:border-box;
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,44px);
+  gap:6px;padding:8px 8px calc(8px + var(--safe-b));overflow:hidden;touch-action:manipulation;
+  background:linear-gradient(180deg,rgba(20,14,8,0),rgba(20,14,8,.92) 18%)}
 body.battle #townDock{display:none}
-body.battle #battleDock{display:flex}
-.unitCard{flex:0 0 auto;width:94px;min-height:62px;padding:7px 4px;border-radius:14px;text-align:center;line-height:1.3;white-space:nowrap}
-.unitCard .seal{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;
-  background:var(--red);color:#fff;border-radius:6px;font-size:14px;margin-right:3px;vertical-align:-6px}
-.unitCard .nm{font-size:13.5px}
-.unitCard small{display:block;color:var(--mut);font-size:11px;font-weight:400;margin-top:2px}
-.unitCard.sel{outline:2.5px solid var(--gold);background:linear-gradient(180deg,#4d3a22,#332716)}
+body.battle #battleDock{display:grid}
+.unitCard{display:flex;align-items:center;gap:6px;min-width:0;height:44px;min-height:44px;
+  padding:5px 7px;border-radius:12px;text-align:left;overflow:hidden}
+.unitCard .seal{display:inline-flex;flex:0 0 auto;width:24px;height:24px;align-items:center;justify-content:center;
+  background:var(--red);color:#fff;border-radius:6px;font-size:14.5px}
+#heroCard .seal{background:linear-gradient(180deg,#eec25e,#c9932c);color:#3a2705}
+.unitCard .cardMain{display:flex;flex-direction:column;min-width:0;line-height:1.18}
+.unitCard .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unitCard small{color:var(--gold2);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.unitCard.sel{outline:2.5px solid var(--gold);outline-offset:-2.5px;background:linear-gradient(180deg,#4d3a22,#332716)}
 /* ===== 霸王斬 ===== */
-#skillBtn{position:absolute;right:12px;bottom:calc(var(--dock-h) + 18px + var(--safe-b));z-index:25;
-  width:92px;height:92px;border-radius:50%;display:none;flex-direction:column;align-items:center;justify-content:center;
+/* 霸王斬：定位在兩排兵種網格正上方右側，完全不擋第 2 排卡片 */
+#skillBtn{position:absolute;right:max(12px,calc((100vw - 560px)/2 + 8px));
+  bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));z-index:25;
+  width:86px;height:86px;border-radius:50%;display:none;flex-direction:column;align-items:center;justify-content:center;
   background:radial-gradient(circle at 35% 30%,#ffb199,#c8402e 55%,#7d1f12);
   border:3px solid #ffd9a8;color:#fff;font-size:19px;padding:4px;
   box-shadow:0 0 22px rgba(232,87,63,.75),0 8px 24px rgba(0,0,0,.55)}
 body.battle #skillBtn{display:flex}
-#skillBtn small{font-size:11px;font-weight:400}
+#skillBtn small{font-size:11px;font-weight:400;white-space:nowrap}
 #skillBtn:disabled{filter:grayscale(.7);opacity:.78;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #skillBtn:not(:disabled){animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 16px rgba(232,87,63,.6),0 8px 24px rgba(0,0,0,.55)}
@@ -119,7 +127,8 @@ body.battle #skillBtn{display:flex}
   padding:0;font-size:13px;display:flex;align-items:center;justify-content:center;
   background:rgba(24,17,11,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #centerBtn{right:12px;bottom:calc(var(--dock-h) + 22px + var(--safe-b))}
-body.battle #centerBtn{bottom:calc(var(--dock-h) + 124px + var(--safe-b))}
+body.battle #centerBtn{right:auto;left:max(12px,calc((100vw - 560px)/2 + 8px));
+  bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b))}
 #undoBtn{left:12px;bottom:calc(var(--dock-h) + 22px + var(--safe-b));display:none;width:auto;
   border-radius:999px;padding:0 16px}
 #undoBtn.show{display:flex}
@@ -191,6 +200,7 @@ body.battle #undoBtn{display:none}
   padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;
   font-size:15px;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
+body.battle .toast{bottom:calc(var(--battle-dock-h) + 110px + var(--safe-b));max-width:min(92vw,340px)}
 @media (max-width:480px){
   #topbar{gap:6px;padding:6px 8px}
   .res{gap:4px;font-size:12px}
@@ -199,6 +209,14 @@ body.battle #undoBtn{display:none}
   .res .sub{font-size:11px}
   #setBtn{padding:6px 8px;font-size:12.5px}
   #hint{font-size:12.5px;padding:5px 12px}
+}
+@media (max-width:380px){
+  /* 窄螢幕（360px 級）：縮小徽章與字級，4 字兵種名＋數量仍完整不裁切 */
+  .unitCard{gap:5px;padding:5px 6px}
+  .unitCard .seal{width:22px;height:22px;font-size:13.5px}
+  .unitCard .nm{font-size:12.5px}
+  .unitCard small{font-size:11px}
+  #skillBtn{width:80px;height:80px;font-size:17.5px}
 }
 @media (prefers-reduced-motion:reduce){
   #sheet,#setMenu,#placeBar,.toast{transition:none}
@@ -245,7 +263,7 @@ body.battle #undoBtn{display:none}
     <button id="placeOk" class="gold" type="button">確認</button>
     <button id="placeCancel" type="button">取消</button></div>
 
-  <button id="skillBtn" type="button">霸王斬<small id="skillCd">大尾流氓未下場</small></button>
+  <button id="skillBtn" type="button">霸王斬<small id="skillCd">未下場</small></button>
 
   <div class="dock" id="townDock">
     <button id="dockBuild" type="button"><span class="ic">建</span>建造</button>
@@ -399,7 +417,7 @@ function 置中(resetZoom,animate){
   var n=地圖格數();
   var target={zoom:resetZoom?預設縮放():cam.zoom};
   var unit=基礎格寬()*target.zoom;
-  target.x=(view.w-n*unit)/2;target.y=(view.h-n*unit)/2-(mode==="battle"?26:10);
+  target.x=(view.w-n*unit)/2;target.y=(view.h-n*unit)/2-(mode==="battle"?44:10); /* 戰鬥兩排兵種區較高，置中往上避讓 */
   cam.vx=cam.vy=0;
   if(animate&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){
     camAnim={t:0,from:{x:cam.x,y:cam.y,zoom:cam.zoom},to:target};
@@ -1004,15 +1022,15 @@ function 綁定介面(){
   var dock=document.getElementById("battleDock"),html="";
   Object.keys(兵種).forEach(function(k){var u=兵種[k];
     html+="<button class='unitCard' data-unit-card='"+k+"' type='button'>"+
-      "<span class='seal'>"+u.字+"</span><span class='nm'>"+u.名+"</span>"+
-      "<small>剩 <span data-reserve='"+k+"'>0</span>・人口 "+u.人口+"<br>"+u.述+"</small></button>";});
+      "<span class='seal'>"+u.字+"</span><span class='cardMain'><span class='nm'>"+u.名+"</span>"+
+      "<small>×<span data-reserve='"+k+"'>0</span></small></span></button>";});
   html+="<button class='unitCard' id='heroCard' type='button'>"+
-    "<span class='seal'>氓</span><span class='nm'>大尾流氓</span>"+
-    "<small id='heroCardSub'>下場一次<br>霸王斬範圍 600</small></button>";
+    "<span class='seal'>氓</span><span class='cardMain'><span class='nm'>大尾流氓</span>"+
+    "<small id='heroCardSub'>下場一次</small></span></button>";
   dock.innerHTML=html;
   dock.querySelectorAll("[data-unit-card]").forEach(function(btn){btn.onclick=function(){
     if(!B)return;B.selUnit=btn.getAttribute("data-unit-card");B.selHero=false;
-    hint("已選"+兵種[B.selUnit].名+"：單點空地派 1 名，長按連續派兵；拖曳地圖移動、雙指縮放。");
+    hint("已選"+兵種[B.selUnit].名+"（"+兵種[B.selUnit].述+"・人口 "+兵種[B.selUnit].人口+"）：單點空地派 1 名，長按連續派兵；拖曳地圖移動、雙指縮放。");
     更新兵種卡數值();};});
   document.getElementById("heroCard").onclick=function(){
     if(!B||B.heroUsed)return;B.selHero=true;
@@ -1294,7 +1312,7 @@ function 更新兵種卡數值(){
   });
   var hero=document.getElementById("heroCard");
   if(hero){hero.disabled=B.heroUsed;hero.classList.toggle("sel",B.selHero);
-    document.getElementById("heroCardSub").innerHTML=B.heroUsed?"已下場（每場一次）<br>霸王斬範圍 600":"下場一次<br>霸王斬範圍 600";}
+    document.getElementById("heroCardSub").textContent=B.heroUsed?"已下場":"下場一次";}
 }
 function 更新戰鬥頂欄(){
   if(!B)return;
@@ -1465,8 +1483,8 @@ function 更新技能鈕(){
   var btn=document.getElementById("skillBtn"),cd=document.getElementById("skillCd");
   if(!B)return;
   var disabled,label;
-  if(!B.hero){disabled=true;label="大尾流氓未下場";}
-  else if(B.hero.hp<=0){disabled=true;label="大尾流氓已擊倒";}
+  if(!B.hero){disabled=true;label="未下場";}
+  else if(B.hero.hp<=0){disabled=true;label="已擊倒";}
   else if(B.skillCd>0){disabled=true;label="冷卻 "+Math.ceil(B.skillCd)+" 秒";}
   else{disabled=false;label="可施放！";}
   if(btn.disabled!==disabled)btn.disabled=disabled;
