@@ -284,7 +284,59 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
   #sheet,#setMenu,#placeBar,.toast{transition:none}
   .skillBtn:not(:disabled){animation:none}
 }
+
+/* ===== v8 帳號・玩家對戰 ===== */
+.netHudBtn{flex:0 1 auto;min-height:36px;padding:6px 9px;font-size:13px;border-radius:10px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pvpBtn{background:linear-gradient(180deg,#d8543a,#a52f1e);border-color:#e88a6d;color:#fff}
+#netModal{position:fixed;inset:0;z-index:66;display:none;align-items:center;justify-content:center;padding:12px;
+  background:rgba(8,5,2,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#netModal.open{display:flex}
+#netBox{position:relative;width:min(520px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding:18px 16px 16px;border:2px solid var(--gold);border-radius:18px;
+  background:linear-gradient(180deg,#3a2b1a,#21170e);box-shadow:0 24px 70px rgba(0,0,0,.75);color:var(--ink)}
+#netBox h2{margin:0 0 10px;text-align:center;font-size:clamp(22px,5.4vw,28px);color:var(--gold2);letter-spacing:.06em}
+#netBox>button{display:block;width:100%;margin-top:10px;font-size:16px;min-height:44px}
+#netBox .netX{position:absolute;top:8px;right:8px;width:38px;min-height:38px;padding:0;margin:0;font-size:16px;border-radius:10px}
+.netSub{color:var(--mut);font-size:14px;line-height:1.6;margin:0 0 10px;text-align:center}
+.netTabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+.netTabs button{flex:1 1 0;min-height:38px;padding:5px 6px;font-size:13.5px;border-radius:10px;min-width:72px}
+.netTabs button.on{background:linear-gradient(180deg,#eec25e,#c9932c);color:#3a2705;border-color:#ffe1a0}
+.netCard{display:flex;flex-direction:column;gap:5px;padding:11px 12px;margin:8px 0;border:1px solid var(--line);border-radius:13px;
+  background:rgba(0,0,0,.26);font-size:14.5px;line-height:1.5;text-align:left}
+.netCard.rec{outline:2px solid var(--gold)}
+.netCard b{color:var(--gold2)}
+.netCard button{min-height:40px;font-size:15px;margin-top:4px}
+.netRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.netRow input{flex:1 1 120px}
+.netRow button{flex:0 0 auto;min-height:36px;padding:4px 12px;margin:0;font-size:14px}
+.fcode{font-size:20px;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+.netField{display:block;margin:8px 0;font-size:14px;color:var(--mut);text-align:left}
+.netField input,.netRow input{display:block;width:100%;margin-top:4px;padding:10px 12px;font-size:16px;border-radius:10px;
+  border:1px solid var(--line);background:#160f08;color:var(--ink);font-family:inherit}
+.netRow input{margin-top:0}
+.netNote{padding:9px 12px;margin:8px 0;border-radius:11px;background:rgba(232,182,76,.13);border:1px dashed var(--line);
+  font-size:14px;line-height:1.6;color:var(--ink);text-align:left}
+.netNote button{display:block;width:100%;margin-top:6px;min-height:38px;font-size:14px}
+.netErr{min-height:20px;color:#ff9b84;font-size:14px;text-align:left}
+.netMut{color:var(--mut);font-size:12.5px}
+.netBad{color:#ff9b84}
+.netList{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.logRow{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:11px;background:rgba(0,0,0,.26);border:1px solid rgba(232,182,76,.2);text-align:left}
+.logRow.me{outline:2px solid var(--gold);background:rgba(232,182,76,.16)}
+.logRow .logMain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.logRow .logMain b{font-size:14.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logRow small{color:var(--mut);font-size:12px;line-height:1.45}
+.logRow button{flex:0 0 auto;min-height:36px;padding:4px 10px;font-size:13px;margin:0}
+.logRow .badge{flex:0 0 auto;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-weight:700;font-size:14px}
+.badge.win{background:#3f6b2e;color:#e8ffd8}.badge.lose{background:#7a2a20;color:#ffe2da}
+.logRow .rank{flex:0 0 30px;text-align:center;font-size:16px;font-weight:700;color:var(--gold2)}
+.logRow .trophy{flex:0 0 auto;color:var(--gold2);font-size:15px}
+.tag{font-style:normal;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:6px;background:#3b4f6b;color:#dfeaff}
+.pvpStars{font-size:34px !important;color:var(--gold2) !important;letter-spacing:.12em;margin:0 !important}
+@media (max-width:480px){.netHudBtn{padding:6px 7px;font-size:12px;max-width:112px}}
+@media (max-width:380px){#pvpBtn .lbl{display:none}}
 </style>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div id="app">
@@ -297,6 +349,8 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
     </div>
     <div class="res"><span class="ic">軍</span><b id="stPop">30</b><span class="sub" id="stPopCap"></span></div>
     <div class="res"><span class="ic">城</span><b id="stMain">Lv1</b></div>
+    <button id="acctBtn" class="netHudBtn" type="button">👤 登入/註冊</button>
+    <button id="pvpBtn" class="netHudBtn" type="button">⚔️<span class="lbl"> 玩家對戰</span></button>
     <button id="setBtn" type="button">設定／工具</button>
   </div>
 
@@ -342,9 +396,12 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
 </div>
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
 <div id="heroModal" role="dialog" aria-modal="true" aria-labelledby="heroTitle"><div id="heroBox"></div></div>
+<div id="netModal" role="dialog" aria-modal="true"><div id="netBox"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
+/* ===== 伺服器設定：把下面兩串換成 Supabase 專案的 Project URL 與 anon public key 就會連線 ===== */
+const SUPABASE_CONFIG = { url: 'https://dtigduyddeorvzydljan.supabase.co', anonKey: 'sb_publishable_cvRgLVXgPVydmgyEjg3sZw_555lCBzR' };
 /* ===== 繁體中文常數表（照定案規格，三級為攻城標準局） ===== */
 var 城鎮格數=20, 戰場格數=36, 偏移=8, 攻城限時=180, 出兵點數上限=120;
 var 建築={
@@ -538,6 +595,7 @@ function 存檔(){
   S.savedAt=Date.now();
   try{localStorage.setItem(存檔鍵,JSON.stringify(S));}catch(e){}
   lastSaveText="已存檔 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  try{if(typeof 排程雲端存檔==="function")排程雲端存檔();}catch(e){}
 }
 function 讀檔(){
   try{var raw=localStorage.getItem(存檔鍵)||localStorage.getItem(舊存檔鍵); if(raw){var d=JSON.parse(raw); if(d&&d.buildings&&d.troops){S=d; uid=1+S.buildings.reduce(function(m,b){return Math.max(m,b.id)},0);
@@ -706,7 +764,7 @@ function unitSpritePath(type,lv,back){
 function getTroopVisualLv(enemy){
   var lv=0;
   try{
-    if(enemy){lv=(typeof 主城等級==="function")?主城等級():0;}
+    if(enemy){lv=(typeof B!=="undefined"&&B&&B.enemyLv)?B.enemyLv:((typeof 主城等級==="function")?主城等級():0);}
     else{lv=(typeof 最高兵營==="function")?最高兵營():0;
       if(!lv){S.buildings.forEach(function(b){if(b.type==="main")lv=Math.max(lv,b.lv);});}
       if(!lv&&typeof 主城等級==="function")lv=主城等級();}
@@ -2245,6 +2303,8 @@ function 綁定介面(){
   document.getElementById("retreatBtn").onclick=function(){結束戰鬥(false,true);};
   document.getElementById("battleRedBtn").onclick=function(){
     showRed=!showRed;刷新();hint(showRed?"紅區禁放兵，拆掉防禦塔可解除周圍 3 格。":"已隱藏紅區（仍不可在紅區下兵）。");};
+  document.getElementById("acctBtn").onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開帳號視窗();};
+  document.getElementById("pvpBtn").onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開對戰視窗();};
   建戰鬥兵種列(已選武將());
 }
 function 建戰鬥兵種列(heroIds){
@@ -2530,7 +2590,8 @@ function 敵城配置(){
     .forEach(function(p,i){add(i===17?"gate":"wall",p[0],p[1]);});
   return bs;
 }
-function 開始戰鬥(kind){
+function 開始戰鬥(kind,opts){
+  opts=opts||{};
   S.heroes=正規化武將(S.heroes);
   if(S.heroes.length<武將槽位()){檢查選將();toast("先選擇出戰武將，再進攻城");return;}
   var reserve,techSnap=JSON.parse(JSON.stringify(S.tech));
@@ -2540,7 +2601,7 @@ function 開始戰鬥(kind){
     if(total<=0){toast("駐軍是空的，先去兵營訓練部隊再出征");return;}}
   var src=kind==="drill"
     ?S.buildings.map(function(b){return{id:b.id,type:b.type,x:b.x+偏移,y:b.y+偏移,lv:b.lv,dir:b.dir};})
-    :敵城配置();
+    :(opts.layout?opts.layout.map(function(b){return{id:b.id,type:b.type,x:b.x+偏移,y:b.y+偏移,lv:b.lv,dir:b.dir};}):敵城配置());
   var buildings=src.map(function(b){var hp=建築[b.type].生命[b.lv-1];
     return{id:b.id,type:b.type,x:b.x,y:b.y,lv:b.lv,dir:b.dir,hp:hp,maxHp:hp,cd:0,total:1,floatAt:0};});
   var totalCount=buildings.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}).length;
@@ -2548,6 +2609,7 @@ function 開始戰鬥(kind){
      heroIds:S.heroes.slice(0,3),selUnit:"inf",selHeroId:null,heroUsed:{},heroUnits:{},shake:0,
      time:攻城限時,started:false,elapsed:0,over:false,deployed:{inf:0,arch:0,sap:0,cav:0,car:0},
      deaths:{inf:0,arch:0,sap:0,cav:0,car:0},points:0,tech:techSnap,guardTimer:6,totalCount:totalCount,destroyed:0};
+  B.pvp=opts.pvp||null;B.enemyLv=opts.enemyLv||null;
   B.red=計算紅區(buildings);建紅區快取(B.red);
   townCam={x:cam.x,y:cam.y,zoom:cam.zoom};
   mode="battle";selId=null;placing=null;movingId=null;ghost=null;showRed=true;
@@ -2555,7 +2617,8 @@ function 開始戰鬥(kind){
   document.body.classList.add("battle");
   document.getElementById("setMenu").classList.remove("open");
   關抽屜();建地形快取();置中(true,false);
-  hint(kind==="drill"?"防禦演練：單點派兵精準落在點選菱形格、長按連續派兵，拖曳移動地圖。下方武將卡可讓武將下場。":"出征攻城：破主城即勝！單點派兵精準落在點選菱形格、長按連續派兵。下方武將卡可讓武將下場。");
+  if(B.pvp&&B.pvp.type!=="npc")hint((kind==="friendly"?"好友切磋：":"玩家對戰：")+"進攻「"+B.pvp.nickname+"」的真實城池！破主城得 1 星、摧毀 50% 再 1 星、全滅 3 星。");
+  else hint(kind==="drill"?"防禦演練：單點派兵精準落在點選菱形格、長按連續派兵，拖曳移動地圖。下方武將卡可讓武將下場。":"出征攻城：破主城即勝！單點派兵精準落在點選菱形格、長按連續派兵。下方武將卡可讓武將下場。");
   建戰鬥兵種列(B.heroIds);建技能列();
   更新戰鬥頂欄();更新技能鈕();刷新();
 }
@@ -2984,6 +3047,7 @@ function 結束戰鬥(win,retreat){
   if(!B||B.over)return;B.over=true;G.type="none";
   var pct=B.totalCount?Math.round(B.destroyed/B.totalCount*100):0;
   var secs=Math.round(B.elapsed),reward=0,lossText="";
+  if(B.pvp&&B.pvp.type!=="npc"){玩家對戰結算(win,retreat,pct,secs);return;}
   if(B.kind==="expedition"){
     var base=600+主城等級()*200;
     reward=win?base+Math.round(pct*4):Math.round(base*.3);
@@ -3000,8 +3064,10 @@ function 結束戰鬥(win,retreat){
     (B.kind==="expedition"?"<p>資金獎勵 +"+reward+(win?"":"（保底獎勵）")+"</p><p>"+lossText+"</p>":"")+
     "<button class='gold' id='mBack'>確認，回到城鎮</button>";
   m.style.display="flex";
-  document.getElementById("mBack").onclick=function(){
-    m.style.display="none";B=null;mode="town";showRed=false;
+  document.getElementById("mBack").onclick=function(){m.style.display="none";戰後回城();};
+}
+function 戰後回城(){
+  {B=null;mode="town";showRed=false;
     document.body.classList.remove("battle");
     建技能列();
     floaters=[];particles=[];ripples=[];combatFx=[];
@@ -3010,6 +3076,478 @@ function 結束戰鬥(win,retreat){
     else 置中(true,false);
     hint("回到城鎮：收錢、補兵、調整布陣，再戰一場。");存檔();刷新();延遲檢查選將();};
 }
+
+/* ===== 帳號・雲端存檔・玩家對戰（Supabase；未設定或離線時自動退回本機模式） ===== */
+var NET={client:null,user:null,profile:null,sync:"local",lastSync:0,timer:null,lastUpload:0,lastSig:"",uploading:false,
+  merging:false,view:null,acctTab:"login",pvpTab:"match",exclude:[],opp:null,oppNote:"",friendOpp:null,busy:false,
+  logs:null,board:null,msg:"",form:{email:"",pass:"",nick:"",code:""},sdkFail:false};
+function 雲端已設定(){var c=SUPABASE_CONFIG;
+  return !!(c&&typeof c.url==="string"&&typeof c.anonKey==="string"&&c.url.indexOf("YOUR_")<0&&c.anonKey.indexOf("YOUR_")<0&&/^https?:\/\//.test(c.url));}
+function 雲端可用(){return !!NET.client;}
+function 已登入(){return !!(NET.client&&NET.user);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function 單列(d){return Array.isArray(d)?(d[0]||null):(d||null);}
+function 時間字(ts){if(!ts)return "—";var d=new Date(ts);if(isNaN(d))return "—";
+  return d.toLocaleString("zh-TW",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});}
+function 中文錯誤(err){
+  var m=String((err&&(err.message||err.error_description||err.msg))||err||"");
+  if(/Invalid login credentials/i.test(m))return "信箱或密碼不正確";
+  if(/already registered|already been registered|already exists/i.test(m))return "這個信箱已經註冊過，請直接登入";
+  if(/Password should|at least \d+ characters|weak.?password/i.test(m))return "密碼太短或太簡單，請至少輸入 6 個字元";
+  if(/Email not confirmed/i.test(m))return "信箱還沒完成驗證，請先到信箱點開確認信";
+  if(/invalid.*email|Unable to validate email|email.*invalid/i.test(m))return "信箱格式不正確";
+  if(/rate limit|too many|over_email_send_rate/i.test(m))return "操作太頻繁，請稍等一下再試";
+  if(/Failed to fetch|NetworkError|network|Load failed/i.test(m))return "網路連線失敗，請檢查網路後再試";
+  if(/not_logged_in|JWT|not authenticated|session/i.test(m))return "登入已過期，請重新登入";
+  if(/self_attack/.test(m))return "不能攻打自己的城池";
+  if(/too_fast/.test(m))return "戰果送出太頻繁，請稍候再試";
+  if(/no_revenge_right/.test(m))return "復仇期限已過（只能在 7 天內反擊）";
+  if(/no_opponent|no_profile/.test(m))return "找不到這位領主";
+  if(/save_too_large/.test(m))return "存檔太大，無法上傳";
+  return "伺服器暫時無法處理，請稍後再試";}
+/* ---- 初始化 ---- */
+function 雲端初始化(){
+  if(!雲端已設定()){NET.sync="offline";更新帳號鈕();return;}
+  if(!window.supabase||typeof window.supabase.createClient!=="function"){NET.sync="offline";NET.sdkFail=true;更新帳號鈕();return;}
+  try{NET.client=window.supabase.createClient(SUPABASE_CONFIG.url,SUPABASE_CONFIG.anonKey,
+    {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});}
+  catch(e){NET.client=null;NET.sync="offline";更新帳號鈕();return;}
+  NET.sync="local";
+  NET.client.auth.onAuthStateChange(function(evt,session){
+    var u=(session&&session.user)||null;
+    setTimeout(function(){ /* 不在回呼內直接呼叫雲端，避免卡住 */
+      if(u&&(!NET.user||NET.user.id!==u.id)){NET.user=u;登入後處理();}
+      else if(u){NET.user=u;}
+      else if(!u&&NET.user){NET.user=null;NET.profile=null;NET.sync="local";NET.logs=null;NET.opp=null;更新帳號鈕();重畫網路視窗();}
+    },0);
+  });
+  NET.client.auth.getSession().then(function(r){
+    var s=r&&r.data&&r.data.session;
+    if(s&&s.user&&!NET.user){NET.user=s.user;登入後處理();}else 更新帳號鈕();
+  }).catch(function(){更新帳號鈕();});
+  setInterval(function(){if(已登入()&&!document.hidden&&!NET.merging)檢查防禦戰報();},90000);
+  document.addEventListener("visibilitychange",function(){if(document.hidden&&已登入())雲端上傳(false,true);});
+  更新帳號鈕();
+}
+/* ---- 領主資料 ---- */
+async function 讀取個人資料(){
+  if(!已登入())return null;
+  try{var r=await NET.client.from("player_profiles").select("*").eq("id",NET.user.id).maybeSingle();
+    if(!r.error&&r.data)NET.profile=r.data;}catch(e){}
+  更新帳號鈕();return NET.profile;}
+async function 登入後處理(){
+  if(NET.merging||!已登入())return;
+  NET.merging=true;NET.sync="syncing";更新帳號鈕();重畫網路視窗();
+  try{
+    var md=NET.user.user_metadata||{};
+    var r=await NET.client.rpc("ensure_player_profile",{p_nickname:md.nickname||null});
+    if(r.error)throw r.error;
+    NET.profile=單列(r.data);
+    var v=await NET.client.from("player_villages").select("save_json,updated_at").eq("user_id",NET.user.id).maybeSingle();
+    if(v.error)throw v.error;
+    var cloud=v.data&&v.data.save_json;
+    if(!cloud||!Array.isArray(cloud.buildings)){
+      NET.merging=false;
+      if(await 雲端上傳(true,true))toast("本機進度已自動備份至雲端！");
+    }else{
+      await 合併存檔(cloud);
+    }
+    NET.merging=false;
+    await 檢查防禦戰報();
+    await 讀取個人資料();
+  }catch(e){NET.sync="error";toast("雲端同步失敗："+中文錯誤(e));}
+  NET.merging=false;更新帳號鈕();重畫網路視窗();
+}
+/* ---- 存檔比對與套用 ---- */
+function 進度摘要(d){
+  var bs=(d&&Array.isArray(d.buildings))?d.buildings:[],lv=1,sum=0;
+  bs.forEach(function(b){var l=Math.max(1,Math.min(5,b.lv|0||1));sum+=l;if(b.type==="main")lv=Math.max(lv,l);});
+  return{lv:lv,count:bs.length,sum:sum,funds:Math.floor(Number(d&&d.funds)||0),at:(d&&d.savedAt)||0,
+    score:lv*1000000+sum*1000+bs.length};}
+function 存檔簽章(d){
+  try{return JSON.stringify({b:d.buildings.map(function(b){return[b.id,b.type,b.x,b.y,b.lv,b.dir||"",(b.queue||[]).length];}),
+    t:d.troops,k:d.tech,h:d.heroes,f:Math.floor((Number(d.funds)||0)/100)});}catch(e){return String(Math.random());}}
+function 合併存檔(cloud){
+  return new Promise(function(resolve){
+    if(存檔簽章(cloud)===存檔簽章(S)){
+      S.pvpSeenDefense=Math.max(S.pvpSeenDefense|0,cloud.pvpSeenDefense|0);
+      NET.lastSig=存檔簽章(S);NET.sync="synced";NET.lastSync=Date.now();resolve();return;}
+    var c=進度摘要(cloud),l=進度摘要(S);
+    var 建議雲端=c.score>l.score||(c.score===l.score&&c.at>=l.at);
+    function card(t,x,rec){return "<div class='netCard"+(rec?" rec":"")+"'><b>"+t+(rec?" ⭐建議":"")+"</b>"+
+      "<span>主堡 Lv"+x.lv+"・建築 "+x.count+" 座・資金 "+x.funds+"</span><span>最後存檔："+時間字(x.at)+"</span></div>";}
+    NET.view="merge";
+    開網路視窗("<h2>選擇要保留的進度</h2><p class='netSub'>雲端與這台裝置的進度不同，請選一份繼續玩（另一份會被覆蓋）。</p>"+
+      card("☁️ 雲端進度",c,建議雲端)+card("📱 本機進度",l,!建議雲端)+
+      "<button id='mgCloud' class='"+(建議雲端?"gold":"")+"' type='button'>使用雲端進度</button>"+
+      "<button id='mgLocal' class='"+(建議雲端?"":"gold")+"' type='button'>使用本機進度並備份到雲端</button>");
+    document.getElementById("mgCloud").onclick=function(){
+      var seen=Math.max(S.pvpSeenDefense|0,cloud.pvpSeenDefense|0);
+      if(套用存檔資料(cloud)){S.pvpSeenDefense=seen;存檔();NET.lastSig=存檔簽章(S);NET.sync="synced";NET.lastSync=Date.now();
+        toast("已載入雲端進度（主堡 Lv"+c.lv+"）");}
+      else toast("雲端存檔格式有誤，保留本機進度");
+      關網路視窗();resolve();};
+    document.getElementById("mgLocal").onclick=function(){
+      S.pvpSeenDefense=Math.max(S.pvpSeenDefense|0,cloud.pvpSeenDefense|0);
+      關網路視窗();NET.merging=false;
+      雲端上傳(true,true).then(function(ok){if(ok)toast("本機進度已自動備份至雲端！");resolve();});};
+  });
+}
+function 套用存檔資料(d){
+  if(mode==="battle")return false;
+  if(!d||!Array.isArray(d.buildings)||!d.troops)return false;
+  var c=JSON.parse(JSON.stringify(d)),seen={},next=1;
+  c.buildings=c.buildings.filter(function(b){return b&&建築[b.type];});
+  if(!c.buildings.some(function(b){return b.type==="main";}))return false;
+  c.buildings.forEach(function(b){next=Math.max(next,(b.id|0)+1);});
+  c.buildings.forEach(function(b){
+    if(!(b.id>0)||seen[b.id])b.id=next++;seen[b.id]=1;
+    b.lv=Math.max(1,Math.min(5,b.lv|0||1));b.x=b.x|0;b.y=b.y|0;b.queue=Array.isArray(b.queue)?b.queue:[];
+    if(b.type==="wall"||b.type==="gate"){if(b.dir!=="ne"&&b.dir!=="nw")b.dir="auto";}});
+  var tr={};Object.keys(兵種).forEach(function(k){tr[k]=Math.max(0,(c.troops&&c.troops[k])|0);});c.troops=tr;
+  c.tech=c.tech||{atk:0,def:0,hp:0};c.heroes=正規化武將(c.heroes);c.funds=Math.max(0,Number(c.funds)||0);
+  S=c;uid=1+S.buildings.reduce(function(m,b){return Math.max(m,b.id)},0);
+  undoStack=[];selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;
+  if(mode==="edit")mode="town";
+  關抽屜();建地形快取();置中(true,false);存檔();刷新();延遲檢查選將();
+  return true;
+}
+/* ---- 雲端上傳（本機存檔後自動排程；約 3 秒防抖、最短 30 秒一次，內容沒變不重送） ---- */
+function 排程雲端存檔(){
+  if(!已登入()||NET.merging)return;
+  if(存檔簽章(S)===NET.lastSig)return;
+  if(NET.timer)return;
+  var wait=Math.max(3000,30000-(Date.now()-NET.lastUpload));
+  NET.timer=setTimeout(function(){NET.timer=null;雲端上傳(false,true);},wait);
+  if(NET.sync!=="syncing"){NET.sync="pending";更新同步顯示();}
+}
+async function 雲端上傳(force,quiet){
+  if(!已登入()||NET.uploading||NET.merging)return false;
+  var sig=存檔簽章(S);
+  if(!force&&sig===NET.lastSig)return true;
+  NET.uploading=true;NET.sync="syncing";更新同步顯示();
+  try{
+    var r=await NET.client.from("player_villages").upsert(
+      {user_id:NET.user.id,save_json:S,keep_level:主城等級()},{onConflict:"user_id"});
+    if(r.error)throw r.error;
+    NET.lastSig=sig;NET.lastUpload=NET.lastSync=Date.now();NET.sync="synced";
+  }catch(e){
+    NET.uploading=false;NET.sync="error";更新同步顯示();
+    if(!quiet)toast("雲端存檔失敗："+中文錯誤(e));
+    return false;}
+  NET.uploading=false;更新同步顯示();return true;
+}
+/* ---- 被攻擊時扣除被掠奪資金（只處理還沒看過的防守戰報） ---- */
+async function 檢查防禦戰報(){
+  if(!已登入())return;
+  try{
+    var last=S.pvpSeenDefense|0;
+    var r=await NET.client.from("battle_logs").select("id,attacker_name,stars,loot_gold,is_friendly")
+      .eq("defender_id",NET.user.id).gt("id",last).order("id",{ascending:true}).limit(50);
+    if(r.error||!r.data||!r.data.length)return;
+    var lost=0,n=0,names=[];
+    r.data.forEach(function(l){S.pvpSeenDefense=Math.max(S.pvpSeenDefense|0,l.id);
+      if(l.is_friendly)return;n++;lost+=Math.max(0,l.loot_gold|0);if(names.indexOf(l.attacker_name)<0)names.push(l.attacker_name);});
+    if(lost>0)S.funds=Math.max(0,S.funds-lost);
+    存檔();刷新數值();NET.logs=null;
+    if(n>0)toast("你的城池被 "+names.slice(0,3).join("、")+" 攻打 "+n+" 次，被掠奪 "+lost+" 資金！到「防禦戰報」可以復仇");
+    讀取個人資料();
+  }catch(e){}
+}
+/* ---- 頂欄按鈕 ---- */
+function 更新帳號鈕(){
+  var a=document.getElementById("acctBtn");if(!a)return;
+  if(已登入()&&NET.profile)a.textContent="👑 "+NET.profile.nickname+" 🏆"+NET.profile.trophies;
+  else if(已登入())a.textContent="👑 同步中…";
+  else a.textContent="👤 登入/註冊";
+  更新同步顯示();
+}
+function 同步文字(){
+  if(!雲端可用())return "尚未連線伺服器（本機模式）";
+  if(!已登入())return "訪客模式：進度只存在這台裝置";
+  if(NET.sync==="syncing")return "同步中...";
+  if(NET.sync==="pending")return "有新進度，稍後自動上傳";
+  if(NET.sync==="error")return "同步失敗，稍後會再試";
+  if(NET.sync==="synced")return "已同步・上次同步時間 "+時間字(NET.lastSync);
+  return "等待同步";}
+function 更新同步顯示(){var el=document.getElementById("netSyncText");if(el)el.textContent=同步文字();}
+/* ---- 視窗共用 ---- */
+function 開網路視窗(html){
+  var m=document.getElementById("netModal"),box=document.getElementById("netBox");
+  box.innerHTML="<button id='netClose' class='netX' type='button' aria-label='關閉'>✕</button>"+html;
+  m.classList.add("open");
+  document.getElementById("netClose").onclick=function(){if(NET.view==="merge")return;關網路視窗();};
+}
+function 關網路視窗(){NET.view=null;document.getElementById("netModal").classList.remove("open");}
+function 重畫網路視窗(){if(NET.view==="acct")畫帳號視窗();else if(NET.view==="pvp")畫對戰視窗();}
+function 離線提示(){
+  return "<div class='netNote'>尚未連線伺服器"+(NET.sdkFail?"（網路無法載入連線元件）":雲端已設定()?"":"（伺服器尚未設定）")+
+    "，目前以本機模式遊玩，進度只存在這台裝置。</div>";}
+function 綁定表單(){
+  ["fEmail","fPass","fNick","fCode"].forEach(function(id){var el=document.getElementById(id);if(!el)return;
+    var key={fEmail:"email",fPass:"pass",fNick:"nick",fCode:"code"}[id];
+    el.oninput=function(){NET.form[key]=el.value;};});}
+function 複製(text){
+  function ok(){toast("已複製好友代碼 "+text);}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok,fallback);return;}}catch(e){}
+  fallback();
+  function fallback(){try{var t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();
+    document.execCommand("copy");document.body.removeChild(t);ok();}catch(e){toast("請手動複製：" +text);}}
+}
+/* ---- 帳號與雲端存檔視窗 ---- */
+function 開帳號視窗(msg){NET.view="acct";NET.msg=msg||"";畫帳號視窗();}
+function 畫帳號視窗(){
+  var h="<h2>👤 帳號與雲端存檔</h2>";
+  if(!雲端可用()){
+    h+=離線提示()+"<button id='aGuest' class='gold' type='button'>繼續以本機模式遊玩</button>";
+    開網路視窗(h);document.getElementById("aGuest").onclick=關網路視窗;return;}
+  if(NET.msg)h+="<div class='netNote'>"+esc(NET.msg)+"</div>";
+  if(!已登入()){
+    var su=NET.acctTab==="signup";
+    h+="<div class='netTabs'><button type='button' data-atab='login' class='"+(su?"":"on")+"'>登入</button>"+
+      "<button type='button' data-atab='signup' class='"+(su?"on":"")+"'>註冊帳號</button></div>"+
+      "<label class='netField'>電子信箱<input id='fEmail' type='email' autocomplete='email' value='"+esc(NET.form.email)+"' placeholder='you@example.com'></label>"+
+      "<label class='netField'>密碼<input id='fPass' type='password' autocomplete='"+(su?"new-password":"current-password")+"' value='"+esc(NET.form.pass)+"' placeholder='至少 6 個字元'></label>"+
+      (su?"<label class='netField'>領主暱稱<input id='fNick' maxlength='12' value='"+esc(NET.form.nick)+"' placeholder='最多 12 字，例如：西楚霸主'></label>":"")+
+      "<div id='aErr' class='netErr'></div>"+
+      "<button id='aSubmit' class='gold' type='button'"+(NET.busy?" disabled":"")+">"+(NET.busy?"處理中…":su?"註冊並保留目前進度":"登入")+"</button>"+
+      "<button id='aGuest' type='button'>先當訪客試玩，之後隨時綁定帳號並保留進度</button>";
+    開網路視窗(h);綁定表單();
+    document.querySelectorAll("[data-atab]").forEach(function(b){b.onclick=function(){NET.acctTab=b.getAttribute("data-atab");畫帳號視窗();};});
+    document.getElementById("aGuest").onclick=function(){關網路視窗();toast("訪客模式：進度先存在這台裝置，之後登入會自動備份");};
+    document.getElementById("aSubmit").onclick=function(){送出帳號(su);};
+    return;}
+  var p=NET.profile||{nickname:"…",trophies:"…",wins:0,losses:0,friend_code:"……"};
+  h+="<div class='netCard'><label class='netField'>領主暱稱<span class='netRow'><input id='fNick' maxlength='12' value='"+esc(NET.form.nick||p.nickname)+"'>"+
+    "<button id='aNick' type='button'>儲存</button></span></label>"+
+    "<span>🏆 獎盃 <b>"+esc(p.trophies)+"</b>・戰績 <b>"+esc(p.wins)+" 勝 "+esc(p.losses)+" 敗</b></span>"+
+    "<span class='netRow'>好友代碼 <b class='fcode'>"+esc(p.friend_code)+"</b><button id='aCopy' type='button'>複製</button></span></div>"+
+    "<div class='netCard'><b>☁️ 雲端存檔</b><span id='netSyncText'>"+esc(同步文字())+"</span>"+
+    "<span class='netMut'>每次存檔後約 3 秒自動上傳（最短 30 秒一次）。</span></div>"+
+    "<button id='aUpload' class='gold' type='button'>☁️ 立即雲端存檔</button>"+
+    "<button id='aOut' type='button'>登出</button>";
+  開網路視窗(h);綁定表單();
+  document.getElementById("aCopy").onclick=function(){if(NET.profile)複製(NET.profile.friend_code);};
+  document.getElementById("aUpload").onclick=function(){雲端上傳(true,false).then(function(ok){if(ok)toast("已存到雲端！");});};
+  document.getElementById("aOut").onclick=function(){
+    顯示確認("登出帳號？","登出後仍可用本機進度繼續玩，重新登入會再次同步。",function(){
+      雲端上傳(true,true).finally(function(){NET.client.auth.signOut().finally(function(){
+        NET.user=null;NET.profile=null;NET.sync="local";NET.form.nick="";更新帳號鈕();重畫網路視窗();toast("已登出，遊戲繼續以本機進度進行");});});});};
+  document.getElementById("aNick").onclick=async function(){
+    var nick=(document.getElementById("fNick").value||"").trim().slice(0,12);
+    if(!nick){toast("暱稱不能空白");return;}
+    try{var r=await NET.client.from("player_profiles").update({nickname:nick}).eq("id",NET.user.id).select().maybeSingle();
+      if(r.error)throw r.error;if(r.data)NET.profile=r.data;NET.form.nick="";更新帳號鈕();畫帳號視窗();toast("暱稱已更新");}
+    catch(e){toast("暱稱更新失敗："+中文錯誤(e));}};
+}
+async function 送出帳號(signup){
+  var email=(NET.form.email||"").trim(),pass=NET.form.pass||"",nick=(NET.form.nick||"").trim().slice(0,12);
+  var err=document.getElementById("aErr");
+  function bad(t){if(err)err.textContent=t;}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return bad("請輸入正確的電子信箱");
+  if(pass.length<6)return bad("密碼至少需要 6 個字元");
+  if(signup&&!nick)return bad("請幫你的領主取個暱稱");
+  NET.busy=true;畫帳號視窗();
+  try{
+    if(signup){
+      var r=await NET.client.auth.signUp({email:email,password:pass,options:{data:{nickname:nick}}});
+      if(r.error)throw r.error;
+      if(!r.data||!r.data.session){NET.busy=false;NET.acctTab="login";NET.form.pass="";
+        NET.msg="註冊成功！請到信箱點開確認信，再回來登入（目前進度會保留在這台裝置）。";畫帳號視窗();return;}
+      toast("註冊成功，歡迎 "+nick+"！");
+    }else{
+      var r2=await NET.client.auth.signInWithPassword({email:email,password:pass});
+      if(r2.error)throw r2.error;
+      toast("登入成功！");
+    }
+    NET.busy=false;NET.form.pass="";NET.msg="";畫帳號視窗();
+  }catch(e){NET.busy=false;畫帳號視窗();var el=document.getElementById("aErr");if(el)el.textContent=中文錯誤(e);}
+}
+/* ---- 玩家對戰中心 ---- */
+function 開對戰視窗(tab){NET.view="pvp";if(tab)NET.pvpTab=tab;畫對戰視窗();
+  if(NET.pvpTab==="logs"&&!NET.logs)讀取戰報();if(NET.pvpTab==="board"&&!NET.board)讀取排行();}
+function 部隊總數(){return Object.keys(S.troops).reduce(function(s,k){return s+(S.troops[k]|0)},0);}
+function 整理對手(row,type){
+  if(!row)return null;
+  var sj=row.save_json||{},bs=Array.isArray(sj.buildings)?sj.buildings:[],layout=[];
+  bs.forEach(function(b,i){
+    if(!b||!建築[b.type])return;var d=建築[b.type],x=b.x|0,y=b.y|0;
+    if(x<0||y<0||x+d.寬>城鎮格數||y+d.高>城鎮格數)return;
+    layout.push({id:i+1,type:b.type,x:x,y:y,lv:Math.max(1,Math.min(5,b.lv|0||1)),
+      dir:(b.dir==="ne"||b.dir==="nw")?b.dir:(b.type==="wall"||b.type==="gate"?"auto":undefined)});});
+  if(!layout.some(function(b){return b.type==="main";}))return null;
+  var funds=Math.max(0,Number(sj.funds)||0);
+  return{type:type,id:row.defender_id,nickname:row.nickname||"無名領主",code:row.friend_code||"",trophies:row.trophies|0,
+    keep:Math.max(1,Math.min(5,row.keep_level|0||1)),layout:layout,
+    count:layout.filter(function(b){return b.type!=="wall"&&b.type!=="gate";}).length,
+    lootable:type==="friendly"?0:Math.floor(Math.min(50000,funds*0.3))};
+}
+function 模擬對手(){var lv=主城等級();
+  return{type:"npc",id:null,nickname:"模擬城池・練兵場",code:"",trophies:null,keep:lv,layout:null,
+    count:敵城配置().filter(function(b){return b.type!=="wall"&&b.type!=="gate";}).length,lootable:600+lv*200+400};}
+function 對手卡(o,btns){
+  return "<div class='netCard oppCard'><b>"+(o.type==="npc"?"🏯 ":"⚔️ ")+esc(o.nickname)+"</b>"+
+    "<span>主堡 Lv"+o.keep+"・🏆 "+(o.trophies==null?"—":o.trophies)+"・建築 "+o.count+" 座</span>"+
+    "<span>"+(o.type==="friendly"?"好友切磋：雙方不增減資源與獎盃":o.type==="npc"?"預估獎勵：最多約 "+o.lootable+" 資金":"預估可掠奪：最多約 "+o.lootable+" 資金")+"</span>"+
+    (o.type==="pvp"?"<span class='netMut'>勝利 +"+16+"～+"+28+" 獎盃，失敗 -10 獎盃</span>":"")+btns+"</div>";}
+function 畫對戰視窗(){
+  var t=NET.pvpTab,tabs=[["match","隨機配對攻城"],["friend","好友切磋"],["logs","防禦戰報"],["board","排行榜"]];
+  var h="<h2>⚔️ 玩家對戰</h2><div class='netTabs'>"+tabs.map(function(x){
+    return "<button type='button' data-ptab='"+x[0]+"' class='"+(t===x[0]?"on":"")+"'>"+x[1]+"</button>";}).join("")+"</div>";
+  if(!雲端可用())h+=離線提示();
+  else if(!已登入()&&t!=="board")h+="<div class='netNote'>登入帳號後才能和真人玩家對戰、記錄戰績。<button id='pLogin' type='button'>登入／註冊</button></div>";
+  if(t==="match"){
+    var tot=部隊總數();
+    h+="<div class='netCard'><span>我的獎盃 🏆 <b>"+(NET.profile?NET.profile.trophies:"—")+"</b>・主堡 Lv"+主城等級()+"</span>"+
+      "<span>出征部隊："+(tot>0?Object.keys(S.troops).filter(function(k){return S.troops[k]>0;}).map(function(k){return 兵種[k].名+" "+S.troops[k];}).join("、"):"<b class='netBad'>駐軍是空的，先到兵營訓練部隊</b>")+"</span>"+
+      "<span>出戰武將："+esc(武將名單文字(已選武將()))+"</span></div>";
+    if(NET.oppNote)h+="<div class='netNote'>"+esc(NET.oppNote)+"</div>";
+    if(NET.opp)h+=對手卡(NET.opp,"<button id='pGo' class='primary' type='button'>⚔️ 開始攻城</button><button id='pNext' type='button'"+(NET.busy?" disabled":"")+">🔄 換下一個對手</button>");
+    else h+="<button id='pFind' class='gold' type='button'"+(NET.busy?" disabled":"")+">"+(NET.busy?"搜尋中…":"🔍 尋找對手")+"</button>";
+  }else if(t==="friend"){
+    h+="<div class='netCard'><span class='netRow'>我的好友代碼 <b class='fcode'>"+esc(NET.profile?NET.profile.friend_code:"——")+"</b>"+
+      (NET.profile?"<button id='pCopy' type='button'>複製</button>":"")+"</span>"+
+      "<span class='netMut'>把代碼傳給朋友，互相輸入就能切磋。切磋不扣兵、不增減資源與獎盃。</span></div>"+
+      "<label class='netField'>好友的 6 碼代碼<input id='fCode' maxlength='6' value='"+esc(NET.form.code)+"' placeholder='例如 K7M2QX' style='text-transform:uppercase'></label>"+
+      "<button id='pFriend' class='gold' type='button'"+(NET.busy?" disabled":"")+">⚔️ 挑戰好友城池</button>";
+    if(NET.friendOpp)h+=對手卡(NET.friendOpp,"<button id='pFriendGo' class='primary' type='button'>⚔️ 開始切磋</button>");
+  }else if(t==="logs"){
+    if(!已登入())h+="";
+    else if(!NET.logs)h+="<div class='netNote'>讀取戰報中…</div>";
+    else if(!NET.logs.length)h+="<div class='netNote'>還沒有戰報，出征一場試試！</div>";
+    else{h+="<div class='netList'>";
+      NET.logs.forEach(function(l){
+        var atk=l.attacker_id===NET.user.id,win=atk?l.stars>=1:l.stars===0,opp=atk?l.defender_name:l.attacker_name;
+        var td=l.is_friendly?0:(atk?l.trophy_delta:-l.trophy_delta);
+        h+="<div class='logRow'><span class='badge "+(win?"win":"lose")+"'>"+(win?"勝":"敗")+"</span>"+
+          "<span class='logMain'><b>"+(atk?"進攻 ":"防守 ")+esc(opp)+"</b>"+(l.is_friendly?"<i class='tag'>切磋</i>":"")+
+          "<small>"+時間字(l.created_at)+"・"+"★".repeat(l.stars)+"☆".repeat(3-l.stars)+"・摧毀 "+l.destruction_pct+"%・獎盃 "+(td>0?"+":"")+td+
+          "・資金 "+(l.is_friendly?"0":(atk?"+":"-")+l.loot_gold)+"</small></span>"+
+          (!atk&&!l.is_friendly?"<button type='button' data-revenge='"+esc(l.attacker_id)+"'>🔥 復仇</button>":"")+"</div>";});
+      h+="</div><button id='pLogsRe' type='button'>重新整理</button>";}
+  }else if(t==="board"){
+    if(!雲端可用())h+="";
+    else if(!NET.board)h+="<div class='netNote'>讀取排行榜中…</div>";
+    else if(!NET.board.length)h+="<div class='netNote'>排行榜還沒有領主，成為第一位吧！</div>";
+    else{h+="<div class='netList'>";
+      NET.board.forEach(function(p,i){var me=已登入()&&p.id===NET.user.id;
+        h+="<div class='logRow"+(me?" me":"")+"'><span class='rank'>"+(i<3?["🥇","🥈","🥉"][i]:(i+1))+"</span>"+
+          "<span class='logMain'><b>"+esc(p.nickname)+(me?"（我）":"")+"</b><small>主堡 Lv"+p.keep_level+"・"+p.wins+" 勝 "+p.losses+" 敗</small></span>"+
+          "<b class='trophy'>🏆"+p.trophies+"</b></div>";});
+      h+="</div><button id='pBoardRe' type='button'>重新整理</button>";}
+  }
+  開網路視窗(h);綁定表單();
+  document.querySelectorAll("[data-ptab]").forEach(function(b){b.onclick=function(){開對戰視窗(b.getAttribute("data-ptab"));};});
+  function on(id,fn){var el=document.getElementById(id);if(el)el.onclick=fn;}
+  on("pLogin",function(){開帳號視窗();});
+  on("pFind",function(){尋找對手(false);});
+  on("pNext",function(){if(NET.opp&&NET.opp.id&&NET.exclude.indexOf(NET.opp.id)<0)NET.exclude.push(NET.opp.id);尋找對手(true);});
+  on("pGo",function(){開始玩家攻城(NET.opp);});
+  on("pCopy",function(){複製(NET.profile.friend_code);});
+  on("pFriend",function(){找好友();});
+  on("pFriendGo",function(){開始玩家攻城(NET.friendOpp);});
+  on("pLogsRe",function(){NET.logs=null;畫對戰視窗();讀取戰報();});
+  on("pBoardRe",function(){NET.board=null;畫對戰視窗();讀取排行();});
+  document.querySelectorAll("[data-revenge]").forEach(function(b){b.onclick=function(){復仇(b.getAttribute("data-revenge"));};});
+}
+async function 尋找對手(next){
+  NET.oppNote="";
+  if(!已登入()){
+    NET.opp=模擬對手();
+    NET.oppNote=雲端可用()?"尚未登入，先以模擬城池練兵；登入後就能和真人玩家對戰":"尚未連線伺服器，先以模擬城池練兵";
+    畫對戰視窗();return;}
+  NET.busy=true;NET.opp=null;畫對戰視窗();
+  try{
+    await 雲端上傳(false,true); /* 確保自己的城池也在配對池裡 */
+    var r=await NET.client.rpc("matchmake_opponent",{p_exclude_ids:NET.exclude});
+    if(r.error)throw r.error;
+    var row=單列(r.data);
+    if(!row&&NET.exclude.length){NET.exclude=[];
+      r=await NET.client.rpc("matchmake_opponent",{p_exclude_ids:[]});if(r.error)throw r.error;row=單列(r.data);
+      if(row)NET.oppNote="已看過所有可配對的領主，重新從頭配對";}
+    var o=整理對手(row,"pvp");
+    if(!o){NET.opp=模擬對手();NET.oppNote="目前線上尚無其他可配對玩家，已為你準備模擬城池練兵";}
+    else NET.opp=o;
+  }catch(e){NET.opp=模擬對手();NET.oppNote="配對失敗（"+中文錯誤(e)+"），已為你準備模擬城池練兵";}
+  NET.busy=false;if(NET.view==="pvp")畫對戰視窗();
+}
+async function 找好友(){
+  var code=(NET.form.code||"").trim().toUpperCase();
+  if(!已登入()){開帳號視窗("登入後才能和好友切磋");return;}
+  if(!/^[A-Z0-9]{6}$/.test(code)){toast("請輸入 6 碼好友代碼");return;}
+  if(NET.profile&&code===NET.profile.friend_code){toast("這是你自己的代碼喔");return;}
+  NET.busy=true;NET.friendOpp=null;畫對戰視窗();
+  try{var r=await NET.client.rpc("find_opponent_by_code",{p_code:code});if(r.error)throw r.error;
+    NET.friendOpp=整理對手(單列(r.data),"friendly");
+    if(!NET.friendOpp)toast("找不到這個代碼的城池，請確認代碼，或請好友先登入存檔一次");}
+  catch(e){toast(中文錯誤(e));}
+  NET.busy=false;if(NET.view==="pvp")畫對戰視窗();
+}
+async function 復仇(attackerId){
+  if(!已登入())return;
+  try{var r=await NET.client.rpc("get_revenge_target",{p_attacker_id:attackerId});if(r.error)throw r.error;
+    var o=整理對手(單列(r.data),"pvp");if(!o){toast("對方城池暫時無法攻打");return;}
+    o.revenge=true;開始玩家攻城(o);}
+  catch(e){toast("無法復仇："+中文錯誤(e));}
+}
+async function 讀取戰報(){
+  if(!已登入())return;
+  try{var me=NET.user.id;
+    var r=await NET.client.from("battle_logs").select("*").or("attacker_id.eq."+me+",defender_id.eq."+me)
+      .order("created_at",{ascending:false}).limit(30);
+    if(r.error)throw r.error;NET.logs=r.data||[];}
+  catch(e){NET.logs=[];toast("讀取戰報失敗："+中文錯誤(e));}
+  if(NET.view==="pvp"&&NET.pvpTab==="logs")畫對戰視窗();
+}
+async function 讀取排行(){
+  if(!雲端可用())return;
+  try{var r=await NET.client.rpc("get_leaderboard",{p_limit:50});if(r.error)throw r.error;NET.board=r.data||[];}
+  catch(e){NET.board=[];toast("讀取排行榜失敗："+中文錯誤(e));}
+  if(NET.view==="pvp"&&NET.pvpTab==="board")畫對戰視窗();
+}
+function 開始玩家攻城(o){
+  if(!o)return;
+  if(mode==="battle"){toast("正在戰鬥中");return;}
+  if(部隊總數()<=0){toast("駐軍是空的，先去兵營訓練部隊再出征");return;}
+  關網路視窗();
+  var pvp={type:o.type,id:o.id,nickname:o.nickname,keep:o.keep,lootable:o.lootable,revenge:!!o.revenge};
+  開始戰鬥(o.type==="friendly"?"friendly":"expedition",{layout:o.layout,pvp:pvp,enemyLv:o.keep});
+  if(o.type!=="npc"){NET.opp=null;NET.friendOpp=null;}
+}
+function 星星字(n){return "★".repeat(n)+"☆".repeat(3-n);}
+function 玩家對戰結算(win,retreat,pct,secs){
+  var p=B.pvp,friendly=p.type==="friendly";
+  var stars=(win?1:0)+(pct>=50?1:0)+(pct>=100?1:0);
+  var loot=friendly?0:Math.floor((p.lootable||0)*pct/100),lossText;
+  if(!friendly){var losses=[];
+    Object.keys(B.deaths).forEach(function(k){var d=Math.min(S.troops[k],B.deaths[k]);S.troops[k]-=d;if(d>0)losses.push(兵種[k].名+" -"+d);});
+    lossText=losses.length?"陣亡："+losses.join("、")+"（未下場部隊完整保留）":"無士兵陣亡";}
+  else lossText="好友切磋：不扣兵、不增減資源與獎盃";
+  存檔();
+  var m=document.getElementById("modal"),box=document.getElementById("modalBox");
+  box.innerHTML="<h2>"+(stars>=1?(friendly?"切磋獲勝！":"攻城勝利！"):retreat?"已撤退":(friendly?"切磋落敗":"攻城失敗"))+"</h2>"+
+    "<p class='pvpStars'>"+星星字(stars)+"</p>"+
+    "<p>對手："+esc(p.nickname)+(p.revenge?"（復仇戰）":"")+"</p>"+
+    "<p>摧毀率 "+pct+"%・用時 "+secs+" 秒</p>"+
+    "<p id='pvpSettle'>"+(friendly?"正在記錄切磋結果…":"正在回報戰果…")+"</p><p>"+lossText+"</p>"+
+    "<button class='gold' id='mBack'>確認，回到城鎮</button>";
+  m.style.display="flex";
+  document.getElementById("mBack").onclick=function(){m.style.display="none";戰後回城();};
+  function done(html){var el=document.getElementById("pvpSettle");if(el)el.innerHTML=html;}
+  if(!已登入()){done("尚未登入，本場不計獎盃與掠奪");return;}
+  NET.client.rpc("submit_battle_result",{p_defender_id:p.id,p_stars:stars,p_destruction_pct:pct,
+    p_loot_gold:loot,p_loot_food:0,p_loot_wood:0,p_is_friendly:friendly}).then(function(r){
+    if(r.error)throw r.error;
+    var d=單列(r.data)||{},delta=d.trophy_delta|0,lg=Math.max(0,d.loot_gold|0),gained=0;
+    if(!friendly&&lg>0){var before=S.funds;S.funds=Math.min(資金上限(),S.funds+lg);gained=Math.floor(S.funds-before);存檔();刷新數值();}
+    if(NET.profile&&d.new_trophies!=null)NET.profile.trophies=d.new_trophies;
+    更新帳號鈕();NET.logs=null;讀取個人資料();
+    if(friendly)done("切磋結果已記錄（不影響獎盃與資源）");
+    else done("獎盃 <b>"+(delta>0?"+":"")+delta+"</b>（目前 🏆"+(d.new_trophies!=null?d.new_trophies:"—")+"）<br>掠奪資金 <b>+"+gained+"</b>"+
+      (gained<lg?"（金庫已滿，溢出 "+(lg-gained)+"）":""));
+  }).catch(function(e){done("戰果回報失敗："+esc(中文錯誤(e))+"，本場不計獎盃與掠奪");});
+}
+
 /* ===== 主迴圈（每幀繪圖；每秒只 刷新數值） ===== */
 讀檔();
 綁定介面();
@@ -3024,6 +3562,8 @@ function 結束戰鬥(win,retreat){
 預載小兵貼圖();
 hint("點民居氣泡收 300 資金，拖曳移動地圖、雙指縮放。");
 延遲檢查選將(); /* 開局第一次／舊存檔依主堡等級自動跳出選將 */
+/* 連線元件以 defer 載入：DOM 解析完成後才初始化帳號；載不到就維持本機模式 */
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",雲端初始化);else 雲端初始化();
 window.addEventListener("resize",調整畫布);
 window.addEventListener("orientationchange",function(){setTimeout(調整畫布,60);});
 var lastT=performance.now(),saveTimer=0,uiTimer=0;
