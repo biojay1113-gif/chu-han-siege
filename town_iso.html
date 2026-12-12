@@ -92,34 +92,55 @@ body.placing #centerBtn,body.placing #undoBtn,body.dragging-building #centerBtn,
 #townDock .ic{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;
   background:rgba(200,64,46,.9);color:#fff;border-radius:7px;font-size:15px}
 #townDock button.gold .ic,#townDock button.primary .ic{background:rgba(0,0,0,.28)}
-/* 戰鬥兵種區：3×2 緊湊網格，嚴格鎖在螢幕寬度內，不橫滑、不突出、不裁切 */
+/* 戰鬥兵種區：5 兵種＋1～3 武將，緊湊兩排網格嚴格鎖在螢幕寬度內。
+   1 位武將共 6 張用 3 欄；2～3 位武將共 7～8 張改 4 欄，不橫滑、不突出、不裁切。 */
 #battleDock{display:none;width:100%;max-width:560px;margin-inline:auto;box-sizing:border-box;
   grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,44px);
   gap:6px;padding:8px 8px calc(8px + var(--safe-b));overflow:hidden;touch-action:manipulation;
   background:linear-gradient(180deg,rgba(20,14,8,0),rgba(20,14,8,.92) 18%)}
+#battleDock.cols4{grid-template-columns:repeat(4,minmax(0,1fr))}
 body.battle #townDock{display:none}
 body.battle #battleDock{display:grid}
 .unitCard{display:flex;align-items:center;gap:6px;min-width:0;height:44px;min-height:44px;
   padding:5px 7px;border-radius:12px;text-align:left;overflow:hidden}
 .unitCard .seal{display:inline-flex;flex:0 0 auto;width:24px;height:24px;align-items:center;justify-content:center;
   background:var(--red);color:#fff;border-radius:6px;font-size:14.5px}
-#heroCard .seal{background:linear-gradient(180deg,#eec25e,#c9932c);color:#3a2705}
+.unitCard.heroCard{border-color:rgba(246,212,136,.85);
+  background:linear-gradient(180deg,rgba(92,62,28,.95),rgba(52,36,18,.95))}
+.unitCard.heroCard .seal{background:linear-gradient(180deg,#eec25e,#c9932c);color:#3a2705}
+.heroThumb{position:relative;flex:0 0 auto;width:28px;height:32px;border-radius:7px;overflow:hidden;
+  border:1px solid rgba(255,225,160,.9);background:linear-gradient(180deg,#eec25e,#c9932c)}
+.heroThumb .seal{position:absolute;inset:0;width:auto;height:auto;border-radius:0}
+.heroThumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
 .unitCard .cardMain{display:flex;flex-direction:column;min-width:0;line-height:1.18}
 .unitCard .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .unitCard small{color:var(--gold2);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .unitCard.sel{outline:2.5px solid var(--gold);outline-offset:-2.5px;background:linear-gradient(180deg,#4d3a22,#332716)}
-/* ===== 霸王斬 ===== */
-/* 霸王斬：定位在兩排兵種網格正上方右側，完全不擋第 2 排卡片 */
-#skillBtn{position:absolute;right:max(12px,calc((100vw - 560px)/2 + 8px));
+#battleDock.cols4 .unitCard{gap:4px;padding:4px 5px}
+#battleDock.cols4 .unitCard .seal{width:21px;height:21px;font-size:13px}
+#battleDock.cols4 .heroThumb{width:24px;height:30px}
+#battleDock.cols4 .unitCard .nm{font-size:12px}
+#battleDock.cols4 .unitCard small{font-size:10.5px}
+/* ===== 武將主動技列（右下角，每位已下場武將一顆專屬技能鈕） ===== */
+#skillBar{position:absolute;right:max(10px,calc((100vw - 560px)/2 + 8px));
   bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));z-index:25;
-  width:86px;height:86px;border-radius:50%;display:none;flex-direction:column;align-items:center;justify-content:center;
-  background:radial-gradient(circle at 35% 30%,#ffb199,#c8402e 55%,#7d1f12);
-  border:3px solid #ffd9a8;color:#fff;font-size:19px;padding:4px;
-  box-shadow:0 0 22px rgba(232,87,63,.75),0 8px 24px rgba(0,0,0,.55)}
-body.battle #skillBtn{display:flex}
-#skillBtn small{font-size:11px;font-weight:400;white-space:nowrap}
-#skillBtn:disabled{filter:grayscale(.7);opacity:.78;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-#skillBtn:not(:disabled){animation:pulse 1.6s ease-in-out infinite}
+  display:none;flex-direction:column;align-items:flex-end;gap:8px}
+body.battle #skillBar{display:flex}
+.skillBtn{width:138px;height:54px;min-height:54px;border-radius:16px;padding:5px 9px 5px 6px;
+  display:flex;align-items:center;gap:8px;text-align:left;
+  background:radial-gradient(circle at 18% 25%,rgba(255,177,153,.95),rgba(200,64,46,.96) 55%,rgba(125,31,18,.97));
+  border:2px solid #ffd9a8;color:#fff;
+  box-shadow:0 0 18px rgba(232,87,63,.65),0 8px 22px rgba(0,0,0,.5)}
+.skillBtn .skillThumb{position:relative;flex:0 0 auto;width:40px;height:40px;border-radius:50%;overflow:hidden;
+  border:2px solid rgba(255,233,187,.95);background:linear-gradient(180deg,#eec25e,#c9932c)}
+.skillBtn .skillThumb .seal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#3a2705;font-size:18px}
+.skillBtn .skillThumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.skillBtn .skillMain{display:flex;flex-direction:column;min-width:0;line-height:1.18}
+.skillBtn .skillName{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skillBtn small{font-size:11px;font-weight:700;color:#ffe9bb;white-space:nowrap;font-variant-numeric:tabular-nums}
+.skillBtn:disabled{filter:grayscale(.72);opacity:.8;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.skillBtn:not(:disabled){animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 16px rgba(232,87,63,.6),0 8px 24px rgba(0,0,0,.55)}
   50%{box-shadow:0 0 34px rgba(255,150,80,.95),0 8px 24px rgba(0,0,0,.55)}}
 /* ===== 浮動小鈕：置中／復原 ===== */
@@ -195,12 +216,44 @@ body.battle #undoBtn{display:none}
 .modal h2{margin:0 0 8px;font-size:30px;color:var(--gold2);letter-spacing:.08em}
 .modal p{color:var(--ink);line-height:1.8;margin:4px 0;font-size:16px}
 .modal button{width:100%;margin-top:12px;font-size:17px}
+/* ===== 選將視窗（主堡 Lv1／Lv3／Lv5 階段解鎖） ===== */
+#heroModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
+  padding:12px;background:rgba(8,5,2,.8);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#heroModal.open{display:flex}
+#heroBox{width:min(920px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding:16px;border:2px solid var(--gold);border-radius:18px;
+  background:linear-gradient(180deg,#3a2b1a,#21170e);box-shadow:0 24px 70px rgba(0,0,0,.75)}
+#heroBox h2{margin:0;text-align:center;font-size:clamp(23px,5.6vw,34px);color:var(--gold2);letter-spacing:.04em}
+#heroBox .heroSub{margin:7px 0 13px;text-align:center;color:var(--mut);font-size:14px;line-height:1.6}
+#heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px}
+.heroPickCard{position:relative;display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden;
+  text-align:left;border-radius:14px;background:linear-gradient(180deg,rgba(70,50,30,.96),rgba(38,27,16,.98))}
+.heroPickCard.sel{outline:3px solid var(--gold);outline-offset:-3px;
+  background:linear-gradient(180deg,rgba(105,72,34,.98),rgba(54,37,19,.98))}
+.heroPickCard .pickBadge{position:absolute;top:8px;right:8px;z-index:2;display:none;padding:3px 8px;border-radius:999px;
+  background:var(--gold);color:#3a2705;font-size:12px;font-weight:700}
+.heroPickCard.sel .pickBadge{display:block}
+.heroPortrait{position:relative;height:154px;flex:0 0 auto;overflow:hidden;
+  background:radial-gradient(circle at 50% 32%,#8a6535,#3c2a17 72%)}
+.heroPortrait .seal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:rgba(246,212,136,.9);font-size:64px}
+.heroPortrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.heroPickBody{display:flex;flex-direction:column;gap:3px;padding:9px 10px 11px;line-height:1.42}
+.heroPickBody .heroName{font-size:19px;color:var(--gold2)}
+.heroPickBody .heroRole{font-size:12.5px;color:#ffb199;font-weight:700}
+.heroPickBody .heroSkill{font-size:13px;color:var(--ink);font-weight:400}
+.heroPickBody .heroSkill b{color:var(--gold2)}
+.heroPickBody .heroStats{font-size:11.5px;color:var(--mut);font-weight:400}
+#heroActions{position:sticky;bottom:-16px;display:flex;gap:9px;margin:14px -16px -16px;padding:12px 16px calc(12px + var(--safe-b));
+  background:linear-gradient(180deg,rgba(33,23,14,.72),rgba(33,23,14,.98) 34%)}
+#heroActions button{flex:1;font-size:16.5px}
+#heroActions #heroCancel{flex:0 0 112px}
 .toast{position:fixed;left:50%;bottom:calc(var(--dock-h) + 26px + var(--safe-b));z-index:60;
   transform:translateX(-50%) translateY(16px);background:#120d08;border:1px solid var(--gold);color:#ffe9bb;
   padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;
   font-size:15px;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
-body.battle .toast{bottom:calc(var(--battle-dock-h) + 110px + var(--safe-b));max-width:min(92vw,340px)}
+body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-width:min(62vw,340px)}
 @media (max-width:480px){
   #topbar{gap:6px;padding:6px 8px}
   .res{gap:4px;font-size:12px}
@@ -216,11 +269,15 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 110px + var(--safe-b));max
   .unitCard .seal{width:22px;height:22px;font-size:13.5px}
   .unitCard .nm{font-size:12.5px}
   .unitCard small{font-size:11px}
-  #skillBtn{width:80px;height:80px;font-size:17.5px}
+  .skillBtn{width:126px;height:52px;min-height:52px}
+  .skillBtn .skillThumb{width:36px;height:36px}
+  .skillBtn .skillName{font-size:14.5px}
+  #heroGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .heroPortrait{height:128px}
 }
 @media (prefers-reduced-motion:reduce){
   #sheet,#setMenu,#placeBar,.toast{transition:none}
-  #skillBtn:not(:disabled){animation:none}
+  .skillBtn:not(:disabled){animation:none}
 }
 </style>
 </head>
@@ -241,6 +298,7 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 110px + var(--safe-b));max
   <div id="setMenu">
     <button id="setRed" type="button">紅區預覽：關</button>
     <button id="setFunds" type="button">領測試資金 +2000</button>
+    <button id="setHeroes" type="button">重選武將（測試）</button>
     <button id="setExport" type="button">匯出 town.html</button>
     <button id="setReset" type="button">重置存檔</button>
     <div id="setInfo"></div>
@@ -264,7 +322,7 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 110px + var(--safe-b));max
     <button id="placeOk" class="gold" type="button">確認</button>
     <button id="placeCancel" type="button">取消</button></div>
 
-  <button id="skillBtn" type="button">霸王斬<small id="skillCd">未下場</small></button>
+  <div id="skillBar" aria-label="武將主動技"></div>
 
   <div class="dock" id="townDock">
     <button id="dockBuild" type="button"><span class="ic">建</span>建造</button>
@@ -278,13 +336,14 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 110px + var(--safe-b));max
   <div id="sheet" inert><div id="sheetHandle" role="slider" tabindex="-1" aria-label="拖曳調整面板高度，點按切換精簡與展開，往下拉到底關閉" aria-valuemin="22" aria-valuemax="78" aria-valuenow="36"><div class="grip"></div><span class="gripLabel">拖曳調整高度</span></div><div id="sheetContent"></div></div>
 </div>
 <div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div id="heroModal" role="dialog" aria-modal="true" aria-labelledby="heroTitle"><div id="heroBox"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
 /* ===== 繁體中文常數表（照定案規格，三級為攻城標準局） ===== */
 var 城鎮格數=20, 戰場格數=36, 偏移=8, 攻城限時=180, 出兵點數上限=120;
 var 建築={
- main:{名:"主城",字:"城",寬:4,高:4,色:"#8c2f22",頂:"#5d1d14",費用:[0,600,1500,3200,6500],生命:[6000,9000,12000,16000,21000],攻擊:[40,55,70,85,105],間隔:1,射程:6,紅區:3,上限:[1,1,1,1,1],述:"城鎮核心，被摧毀即防守失敗。升級解鎖更多建築與等級上限，並收稅。"},
+ main:{名:"主城",字:"城",寬:4,高:4,色:"#8c2f22",頂:"#5d1d14",費用:[0,600,1500,3200,6500],生命:[6000,9000,12000,16000,21000],攻擊:[40,55,70,85,105],間隔:1,射程:6,紅區:3,上限:[1,1,1,1,1],述:"城鎮核心，被摧毀即防守失敗。升級解鎖更多建築與等級上限，並收稅。主堡 Lv3 解鎖第 2 位武將、Lv5 解鎖第 3 位武將（最多 3 位出戰）。"},
  house:{名:"民居",字:"居",寬:2,高:2,色:"#b07a3f",頂:"#7c5226",費用:[150,250,450,800,1400],生命:[400,550,750,1000,1350],產量:[30,45,65,90,120],儲存:[300,500,800,1200,1800],紅區:2,上限:[2,3,4,5,6],述:"定時產出資金，頭頂氣泡點一下收取。離線也會累積（最多 8 小時）。"},
  barracks:{名:"兵營",字:"營",寬:3,高:3,色:"#5b6e46",頂:"#3d4c2e",費用:[300,500,900,1600,2800],生命:[800,1100,1500,2000,2700],駐軍:[30,45,60,80,100],紅區:2,上限:[1,1,2,2,3],述:"排隊訓練部隊。2 級解鎖破牆工兵、3 級西楚重騎、4 級攻城車。"},
  drill:{名:"校場",字:"校",寬:3,高:3,色:"#6a5a8c",頂:"#463a63",費用:[400,700,1200,2100,3600],生命:[700,950,1300,1750,2300],紅區:2,上限:[0,1,1,1,1],述:"主城 2 級解鎖。獨立升級攻擊／防禦／血量三條科技，開戰時鎖定套用。"},
@@ -303,6 +362,40 @@ var 兵種={
 };
 var 科技費用=[200,400,800,1500,2800];
 var 科技={atk:{名:"攻擊力",加成:[0,4,8,12,16,20]},def:{名:"防禦力（減傷）",加成:[0,3,6,9,12,15]},hp:{名:"血量",加成:[0,5,10,15,20,25]}};
+/* ===== 7 位定案武將（主堡 Lv1 選第 1 位、Lv3 選第 2 位、Lv5 選第 3 位，最多 3 位出戰） =====
+   素材固定放在 assets/heroes/：portrait 頭像立繪、front 2.5D 正面小人、back 2.5D 背面小人。
+   圖片未載入或載入失敗時一律退回金色徽章／圓圈顯示，絕不報錯。 */
+var 武將順序=["dawei","afeng","lei","qianhui","shi","wen","xiaoyang"];
+var 武將={
+ dawei:{id:"dawei",名:"大尾流氓",字:"氓",定位:"霸王猛將・近戰高攻",
+  portrait:"assets/heroes/dawei_portrait.jpg",front:"assets/heroes/dawei_front.png",back:"assets/heroes/dawei_back.png",
+  hp:4200,atk:190,間隔:.9,射程:.9,速度:2.5,技能:"霸王斬",cd:18,
+  技能述:"自身與周圍友軍回復 350 血量，對半徑 4.5 格內敵方建築造成 600 傷害。"},
+ afeng:{id:"afeng",名:"阿豐",字:"豐",定位:"漢帝統帥・全軍光環",
+  portrait:"assets/heroes/afeng_portrait.jpg",front:"assets/heroes/afeng_front.png",back:"assets/heroes/afeng_back.png",
+  hp:3600,atk:150,間隔:.95,射程:1.1,速度:2.4,技能:"漢旗號令",cd:20,
+  技能述:"全場友軍 8 秒內攻擊力 +35%、攻速 +25%，並回復 200 血量。"},
+ lei:{id:"lei",名:"雷萬鈞",字:"雷",定位:"拆城狂戰・建築剋星",
+  portrait:"assets/heroes/lei_portrait.jpg",front:"assets/heroes/lei_front.png",back:"assets/heroes/lei_back.png",
+  hp:4600,atk:210,間隔:1.05,射程:.95,速度:2.2,技能:"天雷撼地",cd:18,
+  技能述:"普攻對城牆／防禦塔額外 1.5 倍傷害。對半徑 4.2 格內敵方建築造成 900 拆遷傷害（對城牆 1.5 倍）。"},
+ qianhui:{id:"qianhui",名:"千慧女神",字:"慧",定位:"群體治癒・續航輔助",
+  portrait:"assets/heroes/qianhui_portrait.jpg",front:"assets/heroes/qianhui_front.png",back:"assets/heroes/qianhui_back.png",
+  hp:3000,atk:110,間隔:1.1,射程:3.6,速度:2.4,技能:"甘露普降",cd:16,
+  技能述:"半徑 6 格內所有友軍回復 550 血量，並獲得 5 秒減傷 30%。"},
+ shi:{id:"shi",名:"石敢當",字:"石",定位:"鐵壁坦克・扛塔神器",
+  portrait:"assets/heroes/shi_portrait.jpg",front:"assets/heroes/shi_front.png",back:"assets/heroes/shi_back.png",
+  hp:6500,atk:135,間隔:1,射程:.9,速度:2.1,技能:"不動如山",cd:20,
+  技能述:"常駐減傷 20%。自身獲得 8 秒減傷 60% 並回復 600 血量，嘲諷半徑 6 格內箭塔／砲塔優先攻擊自己。"},
+ wen:{id:"wen",名:"聞天鼓",字:"鼓",定位:"衝鋒號手・快攻節奏",
+  portrait:"assets/heroes/wen_portrait.jpg",front:"assets/heroes/wen_front.png",back:"assets/heroes/wen_back.png",
+  hp:3900,atk:155,間隔:.9,射程:1.2,速度:2.6,技能:"震天戰鼓",cd:18,
+  技能述:"半徑 6.5 格內友軍 6 秒內移速 +45%、攻速 +40%。"},
+ xiaoyang:{id:"xiaoyang",名:"小楊",字:"楊",定位:"遠程狙殺・拆塔專家",
+  portrait:"assets/heroes/xiaoyang_portrait.jpg",front:"assets/heroes/xiaoyang_front.png",back:"assets/heroes/xiaoyang_back.png",
+  hp:2800,atk:185,間隔:.85,射程:4.5,速度:2.7,技能:"百步穿楊",cd:16,
+  技能述:"超遠程優先鎖定箭塔／砲塔。對最靠近自己的敵方防禦塔（無防禦塔則最近建築）射出三連貫穿箭，總計 1100 傷害。"}
+};
 var 存檔鍵="梁王宮之富邦天下存檔_v1", 舊存檔鍵="楚漢覺醒城鎮存檔_v1"; /* 更名後自動沿用舊存檔 */
 /* ===== 狀態 ===== */
 var S=null, mode="town", selId=null, placing=null, movingId=null, ghost=null, showRed=false;
@@ -311,6 +404,7 @@ var S=null, mode="town", selId=null, placing=null, movingId=null, ghost=null, sh
 var placingDir="auto", ghostDir=null;
 var undoStack=[], uid=1, taxAcc=0, lastSaveText="尚未存檔";
 var sheetType=null; /* null | "building" | "build" */
+var heroPick=null, heroPickSel=null; /* 選將流程：{mode:"unlock"|"reselect",temp:[],target:n}；heroPickSel 為目前點選待確認的武將 id */
 var sheetFrac=.36, sheetScrollReset=false; /* 抽屜高度佔螢幕比例，預設 36% 不擋建築 */
 function 預設城鎮(){
   uid=1; var bs=[];
@@ -320,7 +414,7 @@ function 預設城鎮(){
   add("barracks",8,13); add("arrow",5,5); add("arrow",13,5); add("cannon",12,11);
   var wallPos=[[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[4,7],[4,8],[4,9],[15,7],[15,8],[15,9],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12]];
   wallPos.forEach(function(p,i){add(i===17?"gate":"wall",p[0],p[1]);});
-  return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},savedAt:Date.now()};
+  return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},heroes:[],savedAt:Date.now()};
 }
 function 主城(){return S.buildings.filter(function(b){return b.type==="main"})[0];}
 function 主城等級(){var m=主城();return m?m.lv:1;}
@@ -333,6 +427,108 @@ function 駐軍上限(){var n=0;S.buildings.forEach(function(b){if(b.type==="bar
 function 每分鐘產量(){var n=稅收表[主城等級()-1];S.buildings.forEach(function(b){if(b.type==="house")n+=建築.house.產量[b.lv-1];});return n;}
 function 最高兵營(){var n=0;S.buildings.forEach(function(b){if(b.type==="barracks")n=Math.max(n,b.lv);});return n;}
 function 找建築(id){return S.buildings.filter(function(b){return b.id===id})[0]||null;}
+/* ===== 武將選將與解鎖（寫入存檔 S.heroes，最多 3 位） ===== */
+function 正規化武將(list){
+  if(!Array.isArray(list))return[];
+  var out=[];
+  list.forEach(function(id){if(武將[id]&&out.indexOf(id)<0&&out.length<3)out.push(id);});
+  return out;
+}
+function 武將槽位(){var lv=主城等級();return lv>=5?3:(lv>=3?2:1);}
+function 已選武將(){return 正規化武將(S?S.heroes:[]);}
+function 武將名單文字(ids){return ids.length?ids.map(function(id){return 武將[id].名;}).join("、"):"尚未選擇";}
+function 檢查選將(){
+  /* 主堡 Lv1 尚未選過、升 Lv3 未滿 2 位、升 Lv5 未滿 3 位時自動跳出選將；
+     舊存檔若主堡已 Lv5 且一位都沒選，會依序連續選滿 3 位。 */
+  if(!S||mode==="battle"||heroPick)return false;
+  S.heroes=正規化武將(S.heroes);
+  if(S.heroes.length>=武將槽位())return false;
+  開啟選將("unlock",[],武將槽位());
+  return true;
+}
+function 延遲檢查選將(){setTimeout(function(){檢查選將();},550);}
+function 重選武將(){
+  /* 開發測試便利：依目前主堡等級重新選將；全部選完才覆寫存檔，中途取消保留原武將。 */
+  if(mode==="battle"){toast("戰鬥中不能重選武將，先撤退回城鎮");return;}
+  if(檢查選將())return;
+  開啟選將("reselect",[],武將槽位());
+}
+function 開啟選將(pickMode,temp,target){
+  heroPick={mode:pickMode,temp:(temp||[]).slice(),target:target};
+  heroPickSel=null;
+  var menu=document.getElementById("setMenu");if(menu)menu.classList.remove("open");
+  畫選將();
+  document.getElementById("heroModal").classList.add("open");
+}
+function 關閉選將(){
+  heroPick=null;heroPickSel=null;
+  document.getElementById("heroModal").classList.remove("open");
+}
+function 畫選將(){
+  if(!heroPick)return;
+  var isReselect=heroPick.mode==="reselect";
+  var slotIndex=isReselect?heroPick.temp.length:S.heroes.length;
+  var excluded=isReselect?heroPick.temp:S.heroes;
+  var candidates=武將順序.filter(function(id){return excluded.indexOf(id)<0;});
+  var title,sub;
+  if(isReselect){
+    title="重選武將（測試）";
+    sub="依目前主堡 Lv"+主城等級()+" 重新選擇第 "+(slotIndex+1)+" / "+heroPick.target+
+      " 位武將；全部選完才會覆寫存檔，中途取消保留原武將。";
+  }else if(slotIndex===0){
+    title="選擇你的初始主帥（7 選 1）";
+    sub="點選一位武將查看定位與主動技，按「確認選擇」後鎖入存檔。主堡升到 Lv3 解鎖第 2 位、Lv5 解鎖第 3 位。";
+  }else if(slotIndex===1){
+    title="主堡 Lv3 解鎖新武將！";
+    sub="從尚未擁有的 "+candidates.length+" 位武將中選 1 位加入出戰陣容（第 2 位，最多 3 位）。目前已選："+武將名單文字(S.heroes)+"。";
+  }else{
+    title="主堡 Lv5 解鎖第三位武將！";
+    sub="從尚未擁有的 "+candidates.length+" 位武將中選 1 位加入出戰陣容（第 3 位，最多 3 位）。目前已選："+武將名單文字(S.heroes)+"。";
+  }
+  var html="<h2 id='heroTitle'>"+title+"</h2><p class='heroSub'>"+sub+"</p><div id='heroGrid'>";
+  candidates.forEach(function(id){
+    var h=武將[id];
+    html+="<button class='heroPickCard"+(heroPickSel===id?" sel":"")+"' type='button' data-hero-pick='"+id+"' aria-pressed='"+(heroPickSel===id)+"'>"+
+      "<span class='pickBadge'>已選</span>"+
+      "<span class='heroPortrait'><span class='seal'>"+h.字+"</span>"+
+      "<img src='"+h.portrait+"' alt='"+h.名+"立繪' loading='lazy' onerror=\"this.style.display='none'\"></span>"+
+      "<span class='heroPickBody'><span class='heroName'>"+h.名+"</span>"+
+      "<span class='heroRole'>"+h.定位+"</span>"+
+      "<span class='heroSkill'><b>「"+h.技能+"」</b>（CD "+h.cd+" 秒）"+h.技能述+"</span>"+
+      "<span class='heroStats'>血量 "+h.hp+"・攻擊 "+h.atk+"・間隔 "+h.間隔+" 秒・射程 "+h.射程+"・速度 "+h.速度+"</span>"+
+      "</span></button>";
+  });
+  html+="</div><div id='heroActions'>"+
+    (isReselect?"<button id='heroCancel' type='button'>取消</button>":"")+
+    "<button id='heroConfirm' class='gold' type='button'"+(heroPickSel?"":" disabled")+">"+
+    (heroPickSel?"確認選擇「"+武將[heroPickSel].名+"」":"先點選一位武將")+"</button></div>";
+  var box=document.getElementById("heroBox");
+  box.innerHTML=html;box.scrollTop=0;
+  box.querySelectorAll("[data-hero-pick]").forEach(function(btn){
+    btn.onclick=function(){heroPickSel=btn.getAttribute("data-hero-pick");畫選將();};
+  });
+  var cancel=document.getElementById("heroCancel");
+  if(cancel)cancel.onclick=function(){關閉選將();toast("已取消重選，原武將保留："+武將名單文字(S.heroes));};
+  document.getElementById("heroConfirm").onclick=確認選將;
+}
+function 確認選將(){
+  if(!heroPick||!heroPickSel||!武將[heroPickSel])return;
+  var id=heroPickSel,h=武將[id];
+  if(heroPick.mode==="reselect"){
+    heroPick.temp.push(id);heroPickSel=null;
+    if(heroPick.temp.length<heroPick.target){畫選將();return;}
+    S.heroes=heroPick.temp.slice(0,3);
+    關閉選將();存檔();刷新();
+    toast("武將已重選："+武將名單文字(S.heroes));
+    hint("出戰武將："+武將名單文字(S.heroes)+"。進攻城後在下方點武將卡，再點空地下場。");
+    return;
+  }
+  if(S.heroes.indexOf(id)<0&&S.heroes.length<3)S.heroes.push(id);
+  關閉選將();存檔();刷新();
+  toast(h.名+"加入出戰陣容！目前武將："+武將名單文字(S.heroes));
+  hint("已選武將："+武將名單文字(S.heroes)+"。進攻城後在下方點武將卡，再點空地（非紅區）下場，右下角施放專屬主動技。");
+  延遲檢查選將(); /* 舊存檔主堡已 Lv3／Lv5 時，連續補選下一位 */
+}
 function 存檔(){
   S.savedAt=Date.now();
   try{localStorage.setItem(存檔鍵,JSON.stringify(S));}catch(e){}
@@ -342,6 +538,9 @@ function 讀檔(){
   try{var raw=localStorage.getItem(存檔鍵)||localStorage.getItem(舊存檔鍵); if(raw){var d=JSON.parse(raw); if(d&&d.buildings&&d.troops){S=d; uid=1+S.buildings.reduce(function(m,b){return Math.max(m,b.id)},0);
     /* 舊存檔沒有 dir 欄位：城牆／城門一律補 "auto"，載入後自動依相鄰牆段對齊；手動方向原樣保留 */
     S.buildings.forEach(function(b){if((b.type==="wall"||b.type==="gate")&&b.dir!=="ne"&&b.dir!=="nw")b.dir="auto";});
+    /* 舊存檔沒有 heroes 欄位：正規化為空陣列，載入後依目前主堡等級自動補觸發選將，
+       不動既有建築、城牆轉向 dir 與資源。 */
+    S.heroes=正規化武將(S.heroes);
     var hrs=Math.min(8,Math.max(0,(Date.now()-(S.savedAt||Date.now()))/3600000));
     if(hrs>0.01){var gain=0;S.buildings.forEach(function(b){if(b.type==="house"){var add=建築.house.產量[b.lv-1]*60*hrs;var before=b.stored||0;b.stored=Math.min(建築.house.儲存[b.lv-1],before+add);gain+=b.stored-before;}});
       if(gain>=1)setTimeout(function(){toast("離線補算：民居累積了 "+Math.floor(gain)+" 資金，點氣泡收取");},600);}
@@ -353,7 +552,7 @@ var lastHint="";
 function hint(msg){if(msg===lastHint)return;lastHint=msg;document.getElementById("hint").textContent=msg;}
 function 震動(){try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}}
 function 推復原(){undoStack.push(JSON.stringify({funds:S.funds,buildings:S.buildings}));if(undoStack.length>20)undoStack.shift();}
-function 復原(){if(!undoStack.length){toast("沒有可復原的步驟");return;}var d=JSON.parse(undoStack.pop());S.funds=d.funds;S.buildings=d.buildings;selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;關抽屜();存檔();刷新();toast("已復原上一步");}
+function 復原(){if(!undoStack.length){toast("沒有可復原的步驟");return;}var d=JSON.parse(undoStack.pop());S.funds=d.funds;S.buildings=d.buildings;selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;關抽屜();存檔();刷新();toast("已復原上一步");延遲檢查選將();}
 /* ===== 擺放檢查 ===== */
 function 檢查擺放(type,x,y,ignoreId){
   var d=建築[type];
@@ -1008,6 +1207,16 @@ function 畫菱形格(x,y,w,h,fill,stroke,lw){
     fill,stroke,lw);
 }
 function 深度鍵建築(b){var d=建築[b.type];return b.x+d.寬+b.y+d.高;} /* 底角（南角）深度 */
+function 設定朝向(u,dx,dy){
+  /* 邏輯位移轉螢幕方向：screenDx ∝ dx-dy、screenDy ∝ dx+dy（2:1 等角投影）。
+     往畫面上方／遠離鏡頭（screenDy<0）顯示背面小人，往畫面下方／朝向鏡頭顯示正面；
+     往畫面左方水平鏡像，讓朝向自然。門檻避免近水平移動時正背面閃爍。 */
+  var screenDx=dx-dy,screenDy=dx+dy;
+  if(screenDy<-.03)u.faceBack=true;
+  else if(screenDy>.03)u.faceBack=false;
+  if(screenDx<-.03)u.faceFlip=true;
+  else if(screenDx>.03)u.faceFlip=false;
+}
 function 畫單位(u){
   var tw=格寬(),pos=gridToScreen(u.x,u.y);
   var r=Math.max(7,tw*(u.hero?.46:.31));
@@ -1015,19 +1224,63 @@ function 畫單位(u){
      點哪個菱形格，士兵就站在那個菱形格裡，不往下偏移。 */
   ctx.fillStyle="rgba(0,0,0,.32)";
   ctx.beginPath();ctx.ellipse(pos.x,pos.y+r*.1,r*.95,r*.42,0,0,7);ctx.fill();
+  if(u.hero){
+    var h=武將[u.heroId]||武將.dawei;
+    /* 增益／護盾／嘲諷狀態圈：金=增益、藍=減傷護盾、紅=嘲諷 */
+    var ring=(u.tauntT>0)?"rgba(255,90,60,.9)":(u.shieldT>0)?"rgba(120,190,255,.9)":
+      ((u.buffAtkT>0||u.buffHasteT>0||u.buffMoveT>0)?"rgba(246,212,136,.9)":null);
+    if(ring){ctx.strokeStyle=ring;ctx.lineWidth=2.2;ctx.beginPath();
+      ctx.ellipse(pos.x,pos.y+tw*.05,tw*.52,tw*.26,0,0,7);ctx.stroke();}
+    var img=載入貼圖(u.faceBack?h.back:h.front);
+    var topY;
+    if(img&&img.complete&&img.naturalWidth>0&&img.naturalHeight>0){
+      /* 2.5D 透明小人：高度約 tw*1.45，腳底對齊格子落點，寬度依原圖比例不變形 */
+      var spriteH=tw*1.45,spriteW=spriteH*img.naturalWidth/img.naturalHeight;
+      var feetY=pos.y+tw*.08;
+      ctx.save();
+      ctx.translate(pos.x,feetY);
+      if(u.faceFlip)ctx.scale(-1,1);
+      ctx.drawImage(img,-spriteW/2,-spriteH,spriteW,spriteH);
+      ctx.restore();
+      topY=feetY-spriteH;
+    }else{
+      /* 圖片尚未載入完成或載入失敗：安全退回原本紅圓圈徽章，絕不報錯 */
+      var cy0=pos.y-r*.82;
+      ctx.fillStyle="#c8402e";
+      ctx.beginPath();ctx.arc(pos.x,cy0,r,0,7);ctx.fill();
+      ctx.strokeStyle="#ffd9a8";ctx.lineWidth=2.6;ctx.stroke();
+      ctx.fillStyle="#fff";ctx.font="bold "+Math.round(r*1.05)+"px 'Noto Serif TC',serif";
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(h.字,pos.x,cy0+1);
+      topY=cy0-r;
+    }
+    /* 上方金色血條＋姓名標籤（常駐顯示，方便辨識 1～3 位武將） */
+    var bw=Math.max(46,tw*1.08),bh=6,barY=topY-bh-3;
+    ctx.fillStyle="rgba(0,0,0,.68)";ctx.fillRect(pos.x-bw/2,barY,bw,bh);
+    ctx.fillStyle="#e8b64c";
+    ctx.fillRect(pos.x-bw/2+1,barY+1,(bw-2)*Math.max(0,Math.min(1,u.hp/u.maxHp)),bh-2);
+    ctx.strokeStyle="rgba(255,233,187,.85)";ctx.lineWidth=1;
+    ctx.strokeRect(pos.x-bw/2,barY,bw,bh);
+    ctx.font="bold "+Math.max(11,Math.min(14,Math.round(tw*.34)))+"px 'Noto Serif TC',sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="bottom";
+    ctx.lineWidth=3.2;ctx.strokeStyle="rgba(20,12,4,.88)";
+    ctx.strokeText(h.名,pos.x,barY-2);
+    ctx.fillStyle="#ffe9bb";ctx.fillText(h.名,pos.x,barY-2);
+    return;
+  }
   var cy=pos.y-r*.82;
-  ctx.fillStyle=u.enemy?"#7a2e22":(u.hero?"#c8402e":"#2e4a6b");
+  ctx.fillStyle=u.enemy?"#7a2e22":"#2e4a6b";
   ctx.beginPath();ctx.arc(pos.x,cy,r,0,7);ctx.fill();
-  ctx.strokeStyle=u.hero?"#ffd9a8":"rgba(255,255,255,.65)";
-  ctx.lineWidth=u.hero?2.6:1.4;ctx.stroke();
+  ctx.strokeStyle="rgba(255,255,255,.65)";
+  ctx.lineWidth=1.4;ctx.stroke();
   ctx.fillStyle="#fff";ctx.font="bold "+Math.round(r*1.05)+"px 'Noto Serif TC',serif";
   ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(u.hero?"氓":兵種[u.type].字,pos.x,cy+1);
+  ctx.fillText(兵種[u.type].字,pos.x,cy+1);
   if(u.hp<u.maxHp){
-    var bw=r*2,bh=Math.max(4,tw*.14);
-    ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(pos.x-bw/2,cy-r-bh-4,bw,bh);
+    var bw2=r*2,bh2=Math.max(4,tw*.14);
+    ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(pos.x-bw2/2,cy-r-bh2-4,bw2,bh2);
     ctx.fillStyle="#7fb069";
-    ctx.fillRect(pos.x-bw/2+1,cy-r-bh-3,(bw-2)*Math.max(0,u.hp/u.maxHp),bh-2);
+    ctx.fillRect(pos.x-bw2/2+1,cy-r-bh2-3,(bw2-2)*Math.max(0,u.hp/u.maxHp),bh2-2);
   }
 }
 function 畫地圖(){
@@ -1164,7 +1417,8 @@ function 更新狀態列(){
   document.getElementById("stMain").textContent="Lv"+主城等級();
   document.getElementById("setInfo").textContent=
     (mode==="battle"?"攻城中":mode==="edit"?"編輯城鎮":"城鎮經營")+"・主城稅收 "+稅收表[主城等級()-1]+"/分"+
-    "・資金上限 "+資金上限()+"・科技 攻"+S.tech.atk+" 防"+S.tech.def+" 血"+S.tech.hp+"・"+lastSaveText;
+    "・資金上限 "+資金上限()+"・科技 攻"+S.tech.atk+" 防"+S.tech.def+" 血"+S.tech.hp+
+    "・武將 "+武將名單文字(已選武將())+"（"+已選武將().length+"/"+武將槽位()+"）・"+lastSaveText;
   document.getElementById("setRed").textContent="紅區預覽："+(showRed?"開":"關");
   var undo=document.getElementById("undoBtn");
   var showUndo=mode!=="battle"&&undoStack.length>0;
@@ -1321,7 +1575,8 @@ function 綁定抽屜把手(){
 }
 function 建築功能文字(b){
   var d=建築[b.type],s="生命 "+d.生命[b.lv-1];
-  if(b.type==="main")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 6・資金上限 "+資金上限表[b.lv-1]+"・稅收 "+稅收表[b.lv-1]+"/分";
+  if(b.type==="main")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 6・資金上限 "+資金上限表[b.lv-1]+"・稅收 "+稅收表[b.lv-1]+"/分"+
+    "・出戰武將 "+武將名單文字(已選武將())+"（"+已選武將().length+"/"+武將槽位()+"，Lv3 第 2 位、Lv5 第 3 位）";
   if(b.type==="house")s+="・產量 "+d.產量[b.lv-1]+"/分・儲存上限 "+d.儲存[b.lv-1]+"・已存 <span id='pStored'>"+Math.floor(b.stored||0)+"</span>";
   if(b.type==="barracks")s+="・每座駐軍上限 "+d.駐軍[b.lv-1]+"・全城上限 "+駐軍上限();
   if(b.type==="cannon")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 "+d.射程[b.lv-1]+"・間隔 "+d.間隔[b.lv-1]+" 秒・盲區 3";
@@ -1435,7 +1690,8 @@ function 畫建築抽屜(){
     if(S.funds<cost){toast("資金不足：升級需要 "+cost+"，先收錢或出征");return;}
     推復原();S.funds-=cost;b.lv++;
     慶祝(b.x+d.寬/2,b.y+d.高/2,"Lv"+b.lv+" 升級！");
-    存檔();刷新();toast(d.名+"已升到 Lv"+b.lv);});
+    存檔();刷新();toast(d.名+"已升到 Lv"+b.lv);
+    if(b.type==="main"&&(b.lv===3||b.lv===5))延遲檢查選將(); /* 主堡 Lv3／Lv5 自動跳出解鎖選將 */});
   c.querySelectorAll("[data-train]").forEach(function(btn){btn.onclick=function(){
     var k=btn.getAttribute("data-train"),u=兵種[k];
     if(S.funds<u.造價){toast("資金不足，訓練"+u.名+"需要 "+u.造價);return;}
@@ -1490,7 +1746,10 @@ function 匯出(){
   if(cloneSheet){cloneSheet.removeAttribute("style");cloneSheet.setAttribute("inert","");}
   var cloneContent=clone.querySelector("#sheetContent");if(cloneContent)cloneContent.innerHTML="";
   var cloneHandle=clone.querySelector("#sheetHandle");if(cloneHandle)cloneHandle.tabIndex=-1;
-  var cloneDock=clone.querySelector("#battleDock");if(cloneDock)cloneDock.innerHTML="";
+  var cloneDock=clone.querySelector("#battleDock");if(cloneDock){cloneDock.innerHTML="";cloneDock.classList.remove("cols4");}
+  var cloneSkillBar=clone.querySelector("#skillBar");if(cloneSkillBar)cloneSkillBar.innerHTML="";
+  var cloneHeroModal=clone.querySelector("#heroModal");
+  if(cloneHeroModal){cloneHeroModal.classList.remove("open");var cloneHeroBox=clone.querySelector("#heroBox");if(cloneHeroBox)cloneHeroBox.innerHTML="";}
   var cloneHint=clone.querySelector("#hint");if(cloneHint)cloneHint.textContent="點民居氣泡收錢，點建築查看與升級。";
   var cloneRotate=clone.querySelector("#placeRotate");
   if(cloneRotate){cloneRotate.style.display="none";cloneRotate.textContent="轉向・自動";}
@@ -1527,12 +1786,14 @@ function 綁定介面(){
   document.getElementById("setFunds").onclick=function(){
     S.funds=Math.min(資金上限(),S.funds+2000);setMenu.classList.remove("open");
     toast("已領取測試資金，現有 "+Math.floor(S.funds));存檔();刷新();};
+  document.getElementById("setHeroes").onclick=function(){setMenu.classList.remove("open");重選武將();};
   document.getElementById("setExport").onclick=function(){setMenu.classList.remove("open");匯出();};
   document.getElementById("setReset").onclick=function(){
     setMenu.classList.remove("open");
     顯示確認("重置存檔？","城鎮、資金與駐軍將回到開局配置，無法復原。",function(){
       S=預設城鎮();undoStack=[];selId=null;placing=null;movingId=null;ghost=null;mode="town";
-      floaters=[];particles=[];ripples=[];關抽屜();置中(true,false);存檔();刷新();toast("已重置為開局城鎮");});};
+      floaters=[];particles=[];ripples=[];關抽屜();置中(true,false);存檔();刷新();toast("已重置為開局城鎮");
+      延遲檢查選將();});};
   document.getElementById("dockBuild").onclick=function(){
     if(mode==="battle")return;
     if(sheetType==="build"){關抽屜();return;}
@@ -1577,24 +1838,36 @@ function 綁定介面(){
   document.getElementById("retreatBtn").onclick=function(){結束戰鬥(false,true);};
   document.getElementById("battleRedBtn").onclick=function(){
     showRed=!showRed;刷新();hint(showRed?"紅區禁放兵，拆掉防禦塔可解除周圍 3 格。":"已隱藏紅區（仍不可在紅區下兵）。");};
-  /* 戰鬥兵種卡只建立一次，之後只就地更新數量與選取狀態 */
+  建戰鬥兵種列(已選武將());
+}
+function 建戰鬥兵種列(heroIds){
+  /* 底部出兵列：5 種兵＋依 S.heroes 動態產生 1～3 張武將卡（頭像縮圖＋名稱＋下場狀態）。
+     只在開戰前重建（武將組合可能已變更）；戰鬥中派兵只就地更新數量／狀態，不重建 DOM，
+     確保長按連續派兵零漏接。 */
   var dock=document.getElementById("battleDock"),html="";
+  var ids=正規化武將(heroIds);
+  dock.classList.toggle("cols4",ids.length>=2);
   Object.keys(兵種).forEach(function(k){var u=兵種[k];
     html+="<button class='unitCard' data-unit-card='"+k+"' type='button'>"+
       "<span class='seal'>"+u.字+"</span><span class='cardMain'><span class='nm'>"+u.名+"</span>"+
       "<small>×<span data-reserve='"+k+"'>0</span></small></span></button>";});
-  html+="<button class='unitCard' id='heroCard' type='button'>"+
-    "<span class='seal'>氓</span><span class='cardMain'><span class='nm'>大尾流氓</span>"+
-    "<small id='heroCardSub'>下場一次</small></span></button>";
+  ids.forEach(function(id){var h=武將[id];
+    html+="<button class='unitCard heroCard' data-hero-card='"+id+"' type='button'>"+
+      "<span class='heroThumb'><span class='seal'>"+h.字+"</span>"+
+      "<img src='"+h.portrait+"' alt='' onerror=\"this.style.display='none'\"></span>"+
+      "<span class='cardMain'><span class='nm'>"+h.名+"</span>"+
+      "<small data-hero-card-sub='"+id+"'>下場一次</small></span></button>";});
   dock.innerHTML=html;
   dock.querySelectorAll("[data-unit-card]").forEach(function(btn){btn.onclick=function(){
-    if(!B)return;B.selUnit=btn.getAttribute("data-unit-card");B.selHero=false;
+    if(!B)return;B.selUnit=btn.getAttribute("data-unit-card");B.selHeroId=null;
     hint("已選"+兵種[B.selUnit].名+"（"+兵種[B.selUnit].述+"・人口 "+兵種[B.selUnit].人口+"）：單點空地派 1 名，士兵精準落在點選的菱形格；長按連續派兵，拖曳移動地圖。");
     更新兵種卡數值();};});
-  document.getElementById("heroCard").onclick=function(){
-    if(!B||B.heroUsed)return;B.selHero=true;
-    hint("已選大尾流氓：單點空地（非紅區）讓他下場，之後用右下角「霸王斬」。");
-    更新兵種卡數值();};
+  dock.querySelectorAll("[data-hero-card]").forEach(function(btn){btn.onclick=function(){
+    var id=btn.getAttribute("data-hero-card");
+    if(!B||B.heroUsed[id])return;
+    B.selHeroId=id;var h=武將[id];
+    hint("已選"+h.名+"（"+h.定位+"）：單點空地（非紅區）讓他下場，之後用右下角「"+h.技能+"」。每位武將每場各下場一次。");
+    更新兵種卡數值();};});
 }
 function 擺放確認(){
   if(!placing||!ghost)return;
@@ -1849,6 +2122,8 @@ function 敵城配置(){
   return bs;
 }
 function 開始戰鬥(kind){
+  S.heroes=正規化武將(S.heroes);
+  if(S.heroes.length<武將槽位()){檢查選將();toast("先選擇出戰武將，再進攻城");return;}
   var reserve,techSnap=JSON.parse(JSON.stringify(S.tech));
   if(kind==="drill")reserve={inf:40,arch:30,sap:8,cav:10,car:2};
   else{reserve=JSON.parse(JSON.stringify(S.troops));
@@ -1861,7 +2136,7 @@ function 開始戰鬥(kind){
     return{id:b.id,type:b.type,x:b.x,y:b.y,lv:b.lv,dir:b.dir,hp:hp,maxHp:hp,cd:0,total:1,floatAt:0};});
   var totalCount=buildings.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}).length;
   B={kind:kind,buildings:buildings,units:[],projectiles:[],effects:[],reserve:reserve,
-     selUnit:"inf",selHero:false,heroUsed:false,hero:null,skillCd:0,shake:0,
+     heroIds:S.heroes.slice(0,3),selUnit:"inf",selHeroId:null,heroUsed:{},heroUnits:{},shake:0,
      time:攻城限時,started:false,elapsed:0,over:false,deployed:{inf:0,arch:0,sap:0,cav:0,car:0},
      deaths:{inf:0,arch:0,sap:0,cav:0,car:0},points:0,tech:techSnap,guardTimer:6,totalCount:totalCount,destroyed:0};
   B.red=計算紅區(buildings);建紅區快取(B.red);
@@ -1871,7 +2146,8 @@ function 開始戰鬥(kind){
   document.body.classList.add("battle");
   document.getElementById("setMenu").classList.remove("open");
   關抽屜();建地形快取();置中(true,false);
-  hint(kind==="drill"?"防禦演練：單點派兵精準落在點選菱形格、長按連續派兵，拖曳移動地圖。":"出征攻城：破主城即勝！單點派兵精準落在點選菱形格、長按連續派兵。");
+  hint(kind==="drill"?"防禦演練：單點派兵精準落在點選菱形格、長按連續派兵，拖曳移動地圖。下方武將卡可讓武將下場。":"出征攻城：破主城即勝！單點派兵精準落在點選菱形格、長按連續派兵。下方武將卡可讓武將下場。");
+  建戰鬥兵種列(B.heroIds);建技能列();
   更新戰鬥頂欄();更新技能鈕();刷新();
 }
 function 戰場佔用(x,y){
@@ -1884,15 +2160,21 @@ function 嘗試派兵(gx,gy){
   if(cx<0||cy<0||cx>=戰場格數||cy>=戰場格數)return false;
   if(B.red[cy][cx]||戰場佔用(gx,gy)){hint("紅區禁放兵：拆掉防禦塔可解除周圍 3 格紅區，往外圍下兵。");return false;}
   var atkMul=1+科技.atk.加成[B.tech.atk]/100,hpMul=1+科技.hp.加成[B.tech.hp]/100,defMul=1-科技.def.加成[B.tech.def]/100;
-  if(B.selHero){
-    if(B.heroUsed)return false;
-    B.heroUsed=true;B.selHero=false;B.started=true;
+  if(B.selHeroId){
+    var heroId=B.selHeroId,h=武將[heroId];
+    if(!h||B.heroUsed[heroId])return false;
+    B.heroUsed[heroId]=true;B.selHeroId=null;B.started=true;
     B.deployMark={x:cx,y:cy,t:.55}; /* 落點標記：亮起被點選的那一格菱形 */
-    var hero={type:"inf",hero:true,enemy:false,x:gx,y:gy,hp:4200,maxHp:4200,atk:190,間隔:.9,射程:.9,速度:2.5,cd:0,firstHit:false,defMul:1};
-    B.units.push(hero);B.hero=hero;
-    慶祝(gx,gy,"大尾流氓下場！");
-    hint("大尾流氓已下場！右下角「霸王斬」可回血並造成範圍 600 傷害。");
-    更新兵種卡數值();更新技能鈕();return true;
+    var hero={type:"inf",hero:true,heroId:heroId,enemy:false,x:gx,y:gy,
+      hp:h.hp,maxHp:h.hp,atk:h.atk,間隔:h.間隔,射程:h.射程,速度:h.速度,cd:0,firstHit:false,
+      defMul:heroId==="shi"?.8:1, /* 石敢當常駐減傷 20% */
+      skillCd:0,buffAtkT:0,buffAtkMul:1,buffHasteT:0,buffHasteMul:1,
+      buffMoveT:0,buffMoveMul:1,shieldT:0,shieldMul:1,tauntT:0,
+      faceBack:true,faceFlip:false}; /* 下場先朝敵城（畫面上方）顯示背面小人，移動後依方向切換 */
+    B.units.push(hero);B.heroUnits[heroId]=hero;
+    慶祝(gx,gy,h.名+"下場！");
+    hint(h.名+"已下場！右下角「"+h.技能+"」可立即施放（CD "+h.cd+" 秒）。");
+    建技能列();更新兵種卡數值();更新技能鈕();return true;
   }
   var k=B.selUnit,u=兵種[k];
   if(B.reserve[k]<=0){hint(u.名+"已派完，換一種兵。");return false;}
@@ -1914,11 +2196,15 @@ function 更新兵種卡數值(){
     if(s)s.textContent=B.reserve[k];
     var btn=document.querySelector("[data-unit-card='"+k+"']");
     if(btn){btn.disabled=B.reserve[k]<=0;
-      btn.classList.toggle("sel",!B.selHero&&B.selUnit===k);}
+      btn.classList.toggle("sel",!B.selHeroId&&B.selUnit===k);}
   });
-  var hero=document.getElementById("heroCard");
-  if(hero){hero.disabled=B.heroUsed;hero.classList.toggle("sel",B.selHero);
-    document.getElementById("heroCardSub").textContent=B.heroUsed?"已下場":"下場一次";}
+  document.querySelectorAll("[data-hero-card]").forEach(function(btn){
+    var id=btn.getAttribute("data-hero-card"),used=!!B.heroUsed[id];
+    btn.disabled=used;
+    btn.classList.toggle("sel",B.selHeroId===id);
+    var sub=document.querySelector("[data-hero-card-sub='"+id+"']");
+    if(sub)sub.textContent=used?"已下場":"下場一次";
+  });
 }
 function 更新戰鬥頂欄(){
   if(!B)return;
@@ -1942,7 +2228,16 @@ function 選目標(u){
   var alive=B.buildings.filter(function(b){return b.hp>0});
   var guards=B.units.filter(function(x){return x.enemy&&x.hp>0});
   function nearest(list){var best=null,bd=1e9;list.forEach(function(b){var dd=建築距離(u,b);if(dd<bd){bd=dd;best=b;}});return best;}
-  if(u.hero)return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}))||nearest(alive);
+  if(u.hero){
+    var towers=alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"});
+    var nonWall=alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"});
+    if(u.heroId==="lei") /* 拆城狂戰：優先拆最近的城牆／城門／防禦塔 */
+      return nearest(alive.filter(function(b){return b.type==="wall"||b.type==="gate"||b.type==="arrow"||b.type==="cannon"}))||nearest(nonWall)||nearest(alive);
+    if(u.heroId==="qianhui") /* 遠程輔助：隔牆輸出非牆建築，不主動貼塔 */
+      return nearest(nonWall)||nearest(alive);
+    /* 大尾流氓／阿豐／石敢當／聞天鼓／小楊：優先鎖定防禦塔（小楊拆塔專家、石敢當扛塔） */
+    return nearest(towers)||nearest(nonWall)||nearest(alive);
+  }
   if(u.type==="sap")return nearest(alive.filter(function(b){return b.type==="gate"}))||nearest(alive.filter(function(b){return b.type==="wall"}))||nearest(alive);
   if(u.type==="cav")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="barracks"||b.type==="main"}))||nearest(alive);
   if(u.type==="car")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="main"}))||nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}));
@@ -1966,6 +2261,32 @@ function 傷害建築(b,dmg){
     更新戰鬥頂欄();
     if(b.type==="main")結束戰鬥(true,false);}
 }
+/* ===== 武將增益／回復（阿豐、千慧女神、聞天鼓、石敢當技能共用） ===== */
+function 單位攻擊(u){return u.atk*(u.buffAtkT>0?(u.buffAtkMul||1):1);}
+function 單位間隔(u){return u.間隔/(u.buffHasteT>0?(u.buffHasteMul||1):1);}
+function 單位速度(u){return u.速度*(u.buffMoveT>0?(u.buffMoveMul||1):1);}
+function 套增益(u,kind,dur,mul){
+  /* kind: atk 攻擊力／haste 攻速／move 移速；重複施放取較長剩餘時間與較高倍率，不無限疊乘 */
+  var tKey="buff"+kind+"T",mKey="buff"+kind+"Mul";
+  if(!(u[tKey]>0))u[mKey]=mul;
+  else u[mKey]=Math.max(u[mKey]||1,mul);
+  u[tKey]=Math.max(u[tKey]||0,dur);
+}
+function 套護盾(u,dur,damageMul){
+  /* damageMul 為受傷倍率（減傷 30% = .7、減傷 60% = .4）；取較強護盾與較長剩餘時間 */
+  if(!(u.shieldT>0))u.shieldMul=damageMul;
+  else u.shieldMul=Math.min(u.shieldMul||1,damageMul);
+  u.shieldT=Math.max(u.shieldT||0,dur);
+}
+function 回復單位(u,amt,showText){
+  if(!u||u.hp<=0||amt<=0)return 0;
+  var before=u.hp;
+  u.hp=Math.min(u.maxHp,u.hp+amt);
+  var healed=Math.round(u.hp-before);
+  if(showText&&healed>0)飄字(u.x,u.y-.6,"+"+healed,"#b7d977",.42);
+  return healed;
+}
+function 友軍清單(){return B.units.filter(function(u){return !u.enemy&&u.hp>0;});}
 function 戰鬥更新(dt){
   if(!B||B.over)return;
   if(B.deployMark&&B.deployMark.t>0)B.deployMark.t-=dt;
@@ -1974,13 +2295,19 @@ function 戰鬥更新(dt){
     G.type="battleDeploy";G.lastDeploy=0;
   }
   if(G.type==="battleDeploy"){
-    var now=Date.now(),interval=B.selHero?400:(兵種[B.selUnit]?兵種[B.selUnit].長按*1000:300);
+    var now=Date.now(),interval=B.selHeroId?400:(兵種[B.selUnit]?兵種[B.selUnit].長按*1000:300);
     if(now-G.lastDeploy>=interval){
       嘗試派兵(G.worldX,G.worldY);G.lastDeploy=now;
     }
   }
   if(B.started){B.elapsed+=dt;B.time-=dt;if(B.time<=0){B.time=0;結束戰鬥(false,false);return;}}
-  if(B.skillCd>0)B.skillCd=Math.max(0,B.skillCd-dt);
+  /* 每位武將各自的主動技冷卻＋增益／護盾／嘲諷計時 */
+  B.units.forEach(function(u){
+    if(u.skillCd>0)u.skillCd=Math.max(0,u.skillCd-dt);
+    ["buffAtkT","buffHasteT","buffMoveT","shieldT","tauntT"].forEach(function(k){
+      if(u[k]>0)u[k]=Math.max(0,u[k]-dt);
+    });
+  });
   if(B.shake>0)B.shake=Math.max(0,B.shake-dt*26);
   B.effects=B.effects.filter(function(e){e.t-=dt*1.4;e.r+=dt*7;return e.t>0;});
   /* 守軍 */
@@ -1999,10 +2326,20 @@ function 戰鬥更新(dt){
     var targets=B.units.filter(function(u){return !u.enemy&&u.hp>0&&建築距離(u,b)<=range&&(b.type!=="cannon"||建築距離(u,b)>=d.盲區);});
     if(!targets.length)return;
     var bc=建築中心(b),tgt;
+    /* 石敢當「不動如山」嘲諷：半徑 6 格內箭塔／砲塔優先攻擊石敢當
+       （仍受該塔射程與砲塔盲區限制，targets 已先篩選） */
+    if(b.type==="arrow"||b.type==="cannon"){
+      var taunter=targets.filter(function(u){
+        return u.hero&&u.heroId==="shi"&&u.tauntT>0&&建築距離(u,b)<=6;
+      })[0];
+      if(taunter)tgt=taunter;
+    }
+    if(!tgt){
     if(b.type==="cannon"){var bestScore=-1;
       targets.forEach(function(u){var s=targets.filter(function(o){return 距離(u,o.x,o.y)<=d.濺射[b.lv-1]}).length;if(s>bestScore){bestScore=s;tgt=u;}});}
     else tgt=targets.sort(function(a,c){var pa=(a.type==="car"?0:a.type==="sap"?1:a.type==="cav"?2:3),pc=(c.type==="car"?0:c.type==="sap"?1:c.type==="cav"?2:3);
       var da=建築距離(a,b),dc=建築距離(c,b);return Math.abs(da-dc)<1.2?pa-pc:da-dc;})[0];
+    }
     b.cd=interval;
     B.projectiles.push({x:bc.x,y:bc.y,tx:tgt.x,ty:tgt.y,t:0,dur:Math.max(.18,距離({x:bc.x,y:bc.y},tgt.x,tgt.y)/16),
       dmg:atk,from:b.type,splash:b.type==="cannon"?d.濺射[b.lv-1]:0,color:b.type==="cannon"?"#ffb199":"#ffe9bb"});
@@ -2031,7 +2368,8 @@ function 戰鬥更新(dt){
     }
     var tgt=選目標(u);if(!tgt)return;
     if(tgt.guy){var gd=距離(u,tgt.guy.x,tgt.guy.y);
-      if(gd<=u.射程+.35){if(u.cd<=0){u.cd=u.間隔;打單位(tgt.guy,u.atk,"unit");}}
+      if(u.hero)設定朝向(u,tgt.guy.x-u.x,tgt.guy.y-u.y);
+      if(gd<=u.射程+.35){if(u.cd<=0){u.cd=單位間隔(u);打單位(tgt.guy,單位攻擊(u),"unit");}}
       else 移動(u,tgt.guy.x,tgt.guy.y,dt);
       return;}
     var dist=建築距離(u,tgt),tc=建築中心(tgt);
@@ -2043,22 +2381,28 @@ function 戰鬥更新(dt){
       return;
     }
     if(dist<=u.射程+.25){
-      if(u.cd<=0){u.cd=u.間隔;
+      if(u.hero)設定朝向(u,tc.x-u.x,tc.y-u.y); /* 停下攻擊時面向目標切換正／背面小人 */
+      if(u.cd<=0){u.cd=單位間隔(u);
+        /* 英雄對建築沿用原 0.85 係數；雷萬鈞普攻對城牆／防禦塔再額外 1.5 倍 */
         var mul=u.hero?.85:(u.type==="cav"?(tgt.type==="arrow"||tgt.type==="cannon"?.7:.5):(兵種[u.type].打建築||.4));
-        var dmg=u.atk*mul;if(u.firstHit){dmg*=2;u.firstHit=false;}
+        if(u.hero&&u.heroId==="lei"&&(tgt.type==="wall"||tgt.type==="arrow"||tgt.type==="cannon"))mul*=1.5;
+        var dmg=單位攻擊(u)*mul;if(u.firstHit){dmg*=2;u.firstHit=false;}
         傷害建築(tgt,dmg);
         if(u.射程>1.5)B.projectiles.push({x:u.x,y:u.y,tx:tc.x,ty:tc.y,t:0,dur:.25,dmg:0,from:"none",splash:0,color:"#cfe8ff"});
       }
     }else{
       /* 牆擋路：近戰單位改打擋路的牆 */
-      var step=u.速度*dt,dirx=tc.x-u.x,diry=tc.y-u.y,len=Math.hypot(dirx,diry)||1;
+      var step=單位速度(u)*dt,dirx=tc.x-u.x,diry=tc.y-u.y,len=Math.hypot(dirx,diry)||1;
       var nx=u.x+dirx/len*Math.min(step,len),ny=u.y+diry/len*Math.min(step,len);
       var blocker=B.buildings.filter(function(b){return b.hp>0&&(b.type==="wall"||b.type==="gate")&&
         nx>=b.x-.25&&nx<b.x+1.25&&ny>=b.y-.25&&ny<b.y+1.25&&b!==tgt;})[0];
       if(blocker&&u.射程<=1.5){
-        if(建築距離(u,blocker)<=1.15){if(u.cd<=0){u.cd=u.間隔;
+        if(建築距離(u,blocker)<=1.15){
+          if(u.hero){var bc2=建築中心(blocker);設定朝向(u,bc2.x-u.x,bc2.y-u.y);}
+          if(u.cd<=0){u.cd=單位間隔(u);
           var m2=u.hero?.85:(u.type==="cav"?.5:(兵種[u.type].打建築||.35));
-          傷害建築(blocker,u.atk*m2);}}
+          if(u.hero&&u.heroId==="lei"&&blocker.type==="wall")m2*=1.5;
+          傷害建築(blocker,單位攻擊(u)*m2);}}
         else 移動(u,建築中心(blocker).x,建築中心(blocker).y,dt);
       }else 移動(u,tc.x,tc.y,dt);
     }
@@ -2068,7 +2412,8 @@ function 戰鬥更新(dt){
 }
 function 移動(u,tx,ty,dt){
   var dx=tx-u.x,dy=ty-u.y,len=Math.hypot(dx,dy);if(len<.01)return;
-  var step=Math.min(len,u.速度*dt);
+  if(u.hero)設定朝向(u,dx,dy); /* 依移動方向切換 2.5D 正／背面與水平鏡像 */
+  var step=Math.min(len,單位速度(u)*dt);
   var nx=u.x+dx/len*step,ny=u.y+dy/len*step;
   var blocked=B.buildings.some(function(b){if(b.hp<=0||b.type==="wall"||b.type==="gate")return false;var d=建築[b.type];
     return nx>b.x-.2&&nx<b.x+d.寬+.2&&ny>b.y-.2&&ny<b.y+d.高+.2;});
@@ -2078,39 +2423,129 @@ function 移動(u,tx,ty,dt){
 }
 function 打單位(u,dmg,from){
   if(u.hp<=0)return;
-  var d=dmg*(u.defMul||1);
+  /* 減傷取最強一層：石敢當常駐 20%（defMul .8）、甘露護盾 30%（.7）、不動如山 60%（.4） */
+  var mul=u.defMul||1;
+  if(u.shieldT>0)mul=Math.min(mul,u.shieldMul||1);
+  var d=dmg*mul;
   if(from==="arrow"&&u.type==="inf"&&!u.hero)d*=.8;
   u.hp-=d;
   if(u.hp<=0){u.hp=0;
     粒子(u.x,u.y,u.enemy?"#e0573f":"#9db8d9",8);
     if(!u.enemy&&!u.hero&&B.kind==="expedition")B.deaths[u.type]++;
-    if(u.hero)toast("大尾流氓被擊倒，本場無法再下場");}
+    if(u.hero){toast((武將[u.heroId]?武將[u.heroId].名:"武將")+"被擊倒，本場無法再下場");更新技能鈕();}}
+}
+function 建技能列(){
+  /* 右下角主動技列：每位已下場武將一顆專屬技能鈕（小頭像＋技能名稱＋冷卻倒數）。
+     只在開戰／武將下場時重建；戰鬥中只就地更新 disabled 與倒數文字。 */
+  var bar=document.getElementById("skillBar");
+  if(!bar)return;
+  if(!B){bar.innerHTML="";return;}
+  var html="";
+  B.heroIds.forEach(function(id){
+    if(!B.heroUsed[id])return;
+    var h=武將[id];
+    html+="<button class='skillBtn' type='button' data-hero-skill='"+id+"' aria-label='"+h.名+"主動技"+h.技能+"'>"+
+      "<span class='skillThumb'><span class='seal'>"+h.字+"</span>"+
+      "<img src='"+h.portrait+"' alt='' onerror=\"this.style.display='none'\"></span>"+
+      "<span class='skillMain'><span class='skillName'>"+h.技能+"</span>"+
+      "<small data-hero-skill-cd='"+id+"'>可施放！</small></span></button>";
+  });
+  bar.innerHTML=html;
 }
 function 更新技能鈕(){
-  var btn=document.getElementById("skillBtn"),cd=document.getElementById("skillCd");
   if(!B)return;
-  var disabled,label;
-  if(!B.hero){disabled=true;label="未下場";}
-  else if(B.hero.hp<=0){disabled=true;label="已擊倒";}
-  else if(B.skillCd>0){disabled=true;label="冷卻 "+Math.ceil(B.skillCd)+" 秒";}
-  else{disabled=false;label="可施放！";}
-  if(btn.disabled!==disabled)btn.disabled=disabled;
-  if(cd.textContent!==label)cd.textContent=label;
+  document.querySelectorAll("[data-hero-skill]").forEach(function(btn){
+    var id=btn.getAttribute("data-hero-skill"),u=B.heroUnits[id];
+    var disabled,label;
+    if(!u){disabled=true;label="未下場";}
+    else if(u.hp<=0){disabled=true;label="已擊倒";}
+    else if(u.skillCd>0){disabled=true;label="冷卻 "+Math.ceil(u.skillCd)+" 秒";}
+    else{disabled=false;label="可施放！";}
+    if(btn.disabled!==disabled)btn.disabled=disabled;
+    var cd=document.querySelector("[data-hero-skill-cd='"+id+"']");
+    if(cd&&cd.textContent!==label)cd.textContent=label;
+  });
 }
-document.getElementById("skillBtn").addEventListener("pointerdown",function(e){
-  e.stopPropagation();e.preventDefault();
-  if(!B||!B.hero||B.hero.hp<=0||B.skillCd>0)return;
-  B.skillCd=12;B.shake=14;震動();
-  var hx=B.hero.x,hy=B.hero.y;
-  B.effects.push({x:hx,y:hy,r:.6,t:1});
-  慶祝(hx,hy-1,"霸王斬！");
-  B.units.forEach(function(u){if(u.hp<=0)return;var dd=距離(u,hx,hy);
-    if(!u.enemy&&dd<=5){u.hp=Math.min(u.maxHp,u.hp+350);
-      if(u!==B.hero)飄字(u.x,u.y-.6,"+350","#b7d977",.42);}
-    if(u.enemy&&dd<=4.5){飄字(u.x,u.y-.6,"-600","#ffb199",.46);打單位(u,600,"skill");}});
-  B.buildings.slice().forEach(function(b){if(b.hp>0&&建築距離(B.hero,b)<=4.5)傷害建築(b,600);});
-  toast("霸王斬！範圍 600 傷害，友軍回復 350");
+function 施放技能(heroId){
+  if(!B||B.over)return;
+  var u=B.heroUnits[heroId],h=武將[heroId];
+  if(!u||!h||u.hp<=0||u.skillCd>0)return;
+  u.skillCd=h.cd;震動();
+  var hx=u.x,hy=u.y;
+  function 範圍特效(r){B.effects.push({x:hx,y:hy,r:.6,t:1});波紋(hx,hy);粒子(hx,hy,"#f6d488",18);}
+  if(heroId==="dawei"){
+    /* 霸王斬：自身與周圍友軍回血 +350，半徑 4.5 格內敵方建築 600 傷害 */
+    B.shake=14;範圍特效(4.5);慶祝(hx,hy-1,"霸王斬！");
+    友軍清單().forEach(function(o){if(距離(o,hx,hy)<=5)回復單位(o,350,o!==u);});
+    B.buildings.slice().forEach(function(b){
+      if(!B.over&&b.hp>0&&建築距離(u,b)<=4.5)傷害建築(b,600);
+    });
+    toast("霸王斬！範圍建築 600 傷害，周圍友軍回復 350");
+  }else if(heroId==="afeng"){
+    /* 漢旗號令：全場友軍 8 秒攻擊力 +35%、攻速 +25%，回復 200 */
+    範圍特效(6.5);慶祝(hx,hy-1,"漢旗號令！");
+    友軍清單().forEach(function(o){
+      套增益(o,"Atk",8,1.35);套增益(o,"Haste",8,1.25);回復單位(o,200,o!==u);
+    });
+    toast("漢旗號令！全場友軍攻擊 +35%、攻速 +25%（8 秒），回復 200");
+  }else if(heroId==="lei"){
+    /* 天雷撼地：半徑 4.2 格內建築 900 拆遷傷害，對城牆 1.5 倍（1350） */
+    B.shake=18;範圍特效(4.2);慶祝(hx,hy-1,"天雷撼地！");
+    B.buildings.slice().forEach(function(b){
+      if(!B.over&&b.hp>0&&建築距離(u,b)<=4.2)
+        傷害建築(b,b.type==="wall"?1350:900);
+    });
+    toast("天雷撼地！範圍建築 900 拆遷傷害（城牆 1350）");
+  }else if(heroId==="qianhui"){
+    /* 甘露普降：半徑 6 格內友軍回復 550，5 秒減傷 30% */
+    範圍特效(6);慶祝(hx,hy-1,"甘露普降！");
+    友軍清單().forEach(function(o){
+      if(距離(o,hx,hy)<=6){回復單位(o,550,o!==u);套護盾(o,5,.7);}
+    });
+    toast("甘露普降！範圍友軍回復 550，5 秒減傷 30%");
+  }else if(heroId==="shi"){
+    /* 不動如山：自身 8 秒減傷 60%＋回復 600，嘲諷半徑 6 格內箭塔／砲塔 */
+    範圍特效(6);慶祝(hx,hy-1,"不動如山！");
+    套護盾(u,8,.4);u.tauntT=8;回復單位(u,600,false);
+    toast("不動如山！石敢當 8 秒減傷 60%、回復 600，嘲諷周圍防禦塔");
+  }else if(heroId==="wen"){
+    /* 震天戰鼓：半徑 6.5 格內友軍 6 秒移速 +45%、攻速 +40% */
+    範圍特效(6.5);慶祝(hx,hy-1,"震天戰鼓！");
+    友軍清單().forEach(function(o){
+      if(距離(o,hx,hy)<=6.5){套增益(o,"Move",6,1.45);套增益(o,"Haste",6,1.4);}
+    });
+    toast("震天戰鼓！範圍友軍移速 +45%、攻速 +40%（6 秒）");
+  }else if(heroId==="xiaoyang"){
+    /* 百步穿楊：最靠近自己的防禦塔（無塔則最近建築）三連貫穿箭，總計 1100 */
+    var alive=B.buildings.filter(function(b){return b.hp>0;});
+    var towers=alive.filter(function(b){return b.type==="arrow"||b.type==="cannon";});
+    var pool=towers.length?towers:alive;
+    var tgt=null,bd=1e9;
+    pool.forEach(function(b){var dd=建築距離(u,b);if(dd<bd){bd=dd;tgt=b;}});
+    if(!tgt){u.skillCd=0;toast("百步穿楊：場上已無可攻擊的建築");更新技能鈕();return;}
+    var tc=建築中心(tgt);
+    設定朝向(u,tc.x-hx,tc.y-hy);
+    慶祝(hx,hy-1,"百步穿楊！");
+    for(var i=0;i<3;i++)
+      B.projectiles.push({x:hx,y:hy,tx:tc.x+(i-1)*.22,ty:tc.y+(i-1)*.14,t:0,
+        dur:.28+i*.07,dmg:0,from:"none",splash:0,color:"#ffe9bb"});
+    粒子(tc.x,tc.y,"#ffe9bb",16);波紋(tc.x,tc.y,"rgba(255,190,90,");
+    飄字(tc.x,tgt.y-.35,"-1100","#ffb199",.52);
+    傷害建築(tgt,1100);
+    toast("百步穿楊！三連貫穿箭命中"+建築[tgt.type].名+"，總計 1100 傷害");
+  }
   更新技能鈕();
+}
+document.getElementById("skillBar").addEventListener("pointerdown",function(e){
+  var btn=e.target.closest?e.target.closest("[data-hero-skill]"):null;
+  if(!btn)return;
+  e.stopPropagation();e.preventDefault();
+  施放技能(btn.getAttribute("data-hero-skill"));
+});
+document.getElementById("skillBar").addEventListener("click",function(e){
+  /* 鍵盤／輔助點擊走 click；滑鼠與觸控已在 pointerdown 施放並進入冷卻，不會重複施放 */
+  var btn=e.target.closest?e.target.closest("[data-hero-skill]"):null;
+  if(btn)施放技能(btn.getAttribute("data-hero-skill"));
 });
 function 結束戰鬥(win,retreat){
   if(!B||B.over)return;B.over=true;G.type="none";
@@ -2135,11 +2570,12 @@ function 結束戰鬥(win,retreat){
   document.getElementById("mBack").onclick=function(){
     m.style.display="none";B=null;mode="town";showRed=false;
     document.body.classList.remove("battle");
+    建技能列();
     floaters=[];particles=[];ripples=[];
     建地形快取();
     if(townCam){cam.x=townCam.x;cam.y=townCam.y;cam.zoom=townCam.zoom;夾鏡頭();}
     else 置中(true,false);
-    hint("回到城鎮：收錢、補兵、調整布陣，再戰一場。");存檔();刷新();};
+    hint("回到城鎮：收錢、補兵、調整布陣，再戰一場。");存檔();刷新();延遲檢查選將();};
 }
 /* ===== 主迴圈（每幀繪圖；每秒只 刷新數值） ===== */
 讀檔();
@@ -2148,7 +2584,11 @@ function 結束戰鬥(win,retreat){
 建地形快取();
 置中(true,false);
 刷新();
+/* 預載 7 位武將頭像與 2.5D 正／背面小人，開戰下場時直接顯示；載入失敗自動退回徽章／圓圈 */
+武將順序.forEach(function(id){var h=武將[id];
+  載入貼圖(h.portrait);載入貼圖(h.front);載入貼圖(h.back);});
 hint("點民居氣泡收 300 資金，拖曳移動地圖、雙指縮放。");
+延遲檢查選將(); /* 開局第一次／舊存檔依主堡等級自動跳出選將 */
 window.addEventListener("resize",調整畫布);
 window.addEventListener("orientationchange",function(){setTimeout(調整畫布,60);});
 var lastT=performance.now(),saveTimer=0,uiTimer=0;
