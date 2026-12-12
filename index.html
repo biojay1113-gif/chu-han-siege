@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
+  <title>楚漢覺醒 - 攻城戰原型</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      background-color: #1a1614;
+      color: #e6dfd3;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100vw;
+      touch-action: none;
+    }
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      max-height: 860px;
+      background-color: #2b261f;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 20px rgba(0,0,0,0.8);
+      overflow: hidden;
+    }
+    /* 頂部 HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, rgba(20,16,14,0.92) 0%, rgba(20,16,14,0.6) 80%, rgba(20,16,14,0) 100%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .hud-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #f1cf88;
+      text-shadow: 1px 1px 2px #000;
+    }
+    .hud-controls {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-small {
+      background: #4a3828;
+      border: 1px solid #96704b;
+      color: #f5e6d3;
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+    .btn-small:active {
+      background: #735338;
+      transform: translateY(1px);
+    }
+    .status-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .bar-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .bar-bg {
+      flex: 1;
+      height: 12px;
+      background: rgba(0,0,0,0.6);
+      border: 1px solid #555;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill-hp {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #c0392b, #e74c3c);
+      transition: width 0.2s ease-out;
+    }
+    .bar-fill-rate {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f39c12, #f1c40f);
+      transition: width 0.2s ease-out;
+    }
+    .bar-text {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      font-size: 10px;
+      line-height: 12px;
+      color: #fff;
+      text-shadow: 0 0 2px #000;
+    }
+    /* 戰場 Canvas */
+    #canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* 提示訊息浮層 */
+    #msg-toast {
+      position: absolute;
+      top: 25%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(192, 41, 43, 0.9);
+      color: #fff;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 20;
+      border: 1px solid #ff7b7b;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    /* 底部卡牌區 */
+    #card-bar {
+      height: 105px;
+      background: #191410;
+      border-top: 2px solid #5c432d;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 4px 6px;
+      gap: 4px;
+      z-index: 10;
+    }
+    .card {
+      flex: 1;
+      height: 95px;
+      background: #2e241c;
+      border: 2px solid #5a4533;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 2px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s, border-color 0.1s;
+    }
+    .card.active {
+      border-color: #f1cf88;
+      background: #3e3125;
+      transform: translateY(-4px);
+      box-shadow: 0 0 8px rgba(241, 207, 136, 0.4);
+    }
+    .card.disabled {
+      opacity: 0.4;
+      filter: grayscale(0.8);
+      cursor: not-allowed;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #ecd5b1;
+    }
+    .card-icon {
+      font-size: 20px;
+      margin: 2px 0;
+    }
+    .card-count {
+      font-size: 14px;
+      font-weight: bold;
+      color: #2ecc71;
+    }
+    .card-pref {
+      font-size: 9px;
+      color: #aa9782;
+      text-align: center;
+      line-height: 1;
+    }
+    .skill-btn {
+      background: linear-gradient(135deg, #8e44ad, #c0392b);
+      border: 2px solid #f1c40f;
+      animation: pulse 1.5s infinite alternate;
+    }
+    @keyframes pulse {
+      from { box-shadow: 0 0 4px #f1c40f; }
+      to { box-shadow: 0 0 12px #f1c40f; }
+    }
+    /* 結算 Modal */
+    #result-modal {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.85);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-box {
+      width: 90%;
+      max-width: 360px;
+      background: #2a221b;
+      border: 2px solid #8c6a49;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(0,0,0,0.9);
+    }
+    .modal-title {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+    .modal-title.win { color: #f1c40f; }
+    .modal-title.lose { color: #e74c3c; }
+    .modal-stats {
+      margin: 15px 0;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.8;
+      border-top: 1px solid #44372c;
+      border-bottom: 1px solid #44372c;
+      padding: 10px 0;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .btn-large {
+      background: #735338;
+      border: 1px solid #c79a6d;
+      color: #fff;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-large:active {
+      background: #96704b;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- 頂部 HUD -->
+    <div id="hud">
+      <div class="hud-row">
+        <div class="hud-title">《楚漢覺醒》攻城戰</div>
+        <div class="hud-controls">
+          <button class="btn-small" id="btn-speed">1倍速</button>
+          <button class="btn-small" id="btn-layout">切換陣型</button>
+          <button class="btn-small" id="btn-reset">重玩</button>
+        </div>
+      </div>
+      <div class="status-bars">
+        <div class="bar-container">
+          <span>漢王宮</span>
+          <div class="bar-bg">
+            <div class="bar-fill-hp" id="hp-fill"></div>
+            <div class="bar-text" id="hp-text">100%</div>
+          </div>
+          <span id="timer-text" style="width: 45px; text-align: right; color: #f39c12;">120s</span>
+        </div>
+        <div class="bar-container">
+          <span>破壞率</span>
+          <div class="bar-bg">
+            <div class="bar-fill-rate" id="rate-fill"></div>
+            <div class="bar-text" id="rate-text">0%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 戰場畫布 -->
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="msg-toast">此處不可下兵</div>
+    </div>
+
+    <!-- 底部兵種卡牌 -->
+    <div id="card-bar">
+      <!-- JS 動態渲染或靜態結構 -->
+    </div>
+
+    <!-- 結算畫面 -->
+    <div id="result-modal">
+      <div class="modal-box">
+        <div class="modal-title" id="res-title">大獲全勝</div>
+        <div class="modal-stats" id="res-stats">
+          <!-- 數據 -->
+        </div>
+        <div class="modal-actions">
+          <button class="btn-large" id="btn-res-retry">再戰一局</button>
+          <button class="btn-large" id="btn-res-layout">換陣型重玩</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- 遊戲組態與資料設定 ---
+    const TROOP_CONFIGS = {
+      infantry: {
+        id: 'infantry',
+        name: '步卒',
+        icon: '🛡️',
+        count: 40,
+        pref: '最近建築',
+        hp: 350,
+        speed: 45,
+        range: 18,
+        dps: 30,
+        attackSpeed: 1.0,
+        radius: 7,
+        color: '#3498db',
+        type: 'ground'
+      },
+      breaker: {
+        id: 'breaker',
+        name: '破牆工兵',
+        icon: '💣',
+        count: 12,
+        pref: '優先城牆',
+        hp: 180,
+        speed: 75,
+        range: 15,
+        dps: 15,
+        attackSpeed: 0.5,
+        wallMultiplier: 5,
+        radius: 6,
+        color: '#e67e22',
+        type: 'breaker'
+      },
+      archer: {
+        id: 'archer',
+        name: '弓弩手',
+        icon: '🏹',
+        count: 35,
+        pref: '隔牆遠程',
+        hp: 140,
+        speed: 50,
+        range: 130,
+        dps: 35,
+        attackSpeed: 0.9,
+        radius: 6,
+        color: '#2ecc71',
+        type: 'ranged'
+      },
+      cavalry: {
+        id: 'cavalry',
+        name: '西楚重騎',
+        icon: '🐎',
+        count: 15,
+        pref: '優先防禦',
+        hp: 750,
+        speed: 70,
+        range: 20,
+        dps: 55,
+        attackSpeed: 1.1,
+        radius: 9,
+        color: '#e74c3c',
+        type: 'ground'
+      },
+      hero: {
+        id: 'hero',
+        name: '項羽',
+        icon: '👑',
+        count: 1,
+        pref: '霸王降臨',
+        hp: 2800,
+        speed: 55,
+        range: 25,
+        dps: 160,
+        attackSpeed: 1.2,
+        radius: 12,
+        color: '#9b59b6',
+        type: 'hero'
+      }
+    };
+
+    // 遊戲狀態 Variables
+    let canvas, ctx;
+    let gameSpeed = 1;
+    let currentLayout = 0; // 0: 滎陽標準城防, 1: 關中雙層重防
+    let gameTime = 120;
+    let isGameOver = false;
+    let lastTime = 0;
+    let spawnTimer = 0;
+
+    // 兵種數量與選中
+    let troopCounts = {};
+    let selectedTroop = 'infantry';
+    let heroSpawned = false;
+    let heroInstance = null;
+    let heroSkillUsed = false;
+
+    // 按壓連續出兵
+    let isTouching = false;
+    let touchPos = { x: 0, y: 0 };
+    let toastTimer = 0;
+
+    // 實體列表
+    let buildings = [];
+    let troops = [];
+    let projectiles = [];
+    let particles = [];
+    let floatTexts = [];
+    let rippleEffects = [];
+
+    // 禁下兵紅線邊界定義 (邏輯座標 0~1000)
+    let redZone = { minX: 200, maxX: 800, minY: 200, maxY: 650 };
+    let initialTotalBuildingHp = 0;
+    let mainCastleMaxHp = 10000;
+
+    // --- 初始化與 DOM 掛載 ---
+    window.addEventListener('load', () => {
+      canvas = document.getElementById('gameCanvas');
+      ctx = canvas.getContext('2d');
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      setupUIEvents();
+      initGame();
+      requestAnimationFrame(gameLoop);
+    });
+
+    function resizeCanvas() {
+      const wrap = document.getElementById('canvas-wrap');
+      canvas.width = wrap.clientWidth;
+      canvas.height = wrap.clientHeight;
+    }
+
+    function initGame() {
+      isGameOver = false;
+      gameTime = 120;
+      heroSpawned = false;
+      heroInstance = null;
+      heroSkillUsed = false;
+      
+      // 初始化兵數
+      for (let k in TROOP_CONFIGS) {
+        troopCounts[k] = TROOP_CONFIGS[k].count;
+      }
+      selectedTroop = 'infantry';
+
+      buildings = [];
+      troops = [];
+      projectiles = [];
+      particles = [];
+      floatTexts = [];
+      rippleEffects = [];
+
+      buildMapLayout(currentLayout);
+      renderCardBar();
+      updateHUD();
+      document.getElementById('result-modal').style.display = 'none';
+    }
+
+    // --- 陣型地圖地塊設置 (以相對座標 0~1000 設計) ---
+    function buildMapLayout(layoutIdx) {
+      buildings = [];
+      if (layoutIdx === 0) {
+        // 陣型 1: 滎陽標準城防
+        redZone = { minX: 220, maxX: 780, minY: 220, maxY: 660 };
+
+        // 主堡
+        buildings.push({ id: 'main', type: 'main', name: '漢王宮', x: 500, y: 400, w: 100, h: 100, hp: 8000, maxHp: 8000, isDef: true, isWall: false, color: '#d35400' });
+        
+        // 防禦塔
+        buildings.push({ id: 'tower1', type: 'arrow', name: '左箭塔', x: 340, y: 320, w: 45, h: 45, hp: 1200, maxHp: 1200, range: 180, dps: 45, attackSpeed: 0.7, isDef: true, isWall: false, color: '#27ae60' });
+        buildings.push({ id: 'tower2', type: 'arrow', name: '右箭塔', x: 660, y: 320, w: 45, h: 45, hp: 1200, maxHp: 1200, range: 180, dps: 45, attackSpeed: 0.7, isDef: true, isWall: false, color: '#27ae60' });
+        buildings.push({ id: 'tower3', type: 'arrow', name: '後箭塔', x: 500, y: 260, w: 45, h: 45, hp: 1200, maxHp: 1200, range: 180, dps: 45, attackSpeed: 0.7, isDef: true, isWall: false, color: '#27ae60' });
+
+        buildings.push({ id: 'cannon1', type: 'cannon', name: '前門投石車', x: 420, y: 520, w: 50, h: 50, hp: 1500, maxHp: 1500, range: 240, minRange: 70, splash: 50, dps: 60, attackSpeed: 2.2, isDef: true, isWall: false, color: '#8e44ad' });
+        buildings.push({ id: 'cannon2', type: 'cannon', name: '側翼投石車', x: 580, y: 520, w: 50, h: 50, hp: 1500, maxHp: 1500, range: 240, minRange: 70, splash: 50, dps: 60, attackSpeed: 2.2, isDef: true, isWall: false, color: '#8e44ad' });
+
+        // 外圍營帳糧倉
+        buildings.push({ id: 'camp1', type: 'camp', name: '大漢糧倉', x: 300, y: 600, w: 60, h: 50, hp: 900, maxHp: 900, isDef: false, isWall: false, color: '#f39c12' });
+        buildings.push({ id: 'camp2', type: 'camp', name: '軍需營帳', x: 700, y: 600, w: 60, h: 50, hp: 900, maxHp: 900, isDef: false, isWall: false, color: '#f39c12' });
+
+        // 城牆矩形環繞
+        createWallRect(260, 270, 740, 580, [ {x: 500, y: 580} ]); // 保留前門缺口或防禦
+      } else {
+        // 陣型 2: 關中雙層重防
+        redZone = { minX: 160, maxX: 840, minY: 160, maxY: 720 };
+
+        buildings.push({ id: 'main', type: 'main', name: '漢王宮', x: 500, y: 360, w: 110, h: 110, hp: 12000, maxHp: 12000, isDef: true, isWall: false, color: '#c0392b' });
+
+        // 四座箭塔
+        buildings.push({ id: 'tower1', type: 'arrow', name: '西北箭塔', x: 300, y: 260, w: 45, h: 45, hp: 1500, maxHp: 1500, range: 190, dps: 50, attackSpeed: 0.6, isDef: true, isWall: false, color: '#27ae60' });
+        buildings.push({ id: 'tower2', type: 'arrow', name: '東北箭塔', x: 700, y: 260, w: 45, h: 45, hp: 1500, maxHp: 1500, range: 190, dps: 50, attackSpeed: 0.6, isDef: true, isWall: false, color: '#27ae60' });
+        buildings.push({ id: 'tower3', type: 'arrow', name: '西南箭塔', x: 320, y: 480, w: 45, h: 45, hp: 1500, maxHp: 1500, range: 190, dps: 50, attackSpeed: 0.6, isDef: true, isWall: false, color: '#27ae60' });
+        buildings.push({ id: 'tower4', type: 'arrow', name: '東南箭塔', x: 680, y: 480, w: 45, h: 45, hp: 1500, maxHp: 1500, range: 190, dps: 50, attackSpeed: 0.6, isDef: true, isWall: false, color: '#27ae60' });
+
+        // 三座重砲
+        buildings.push({ id: 'cannon1', type: 'cannon', name: '天雷巨砲', x: 500, y: 240, w: 55, h: 55, hp: 1800, maxHp: 1800, range: 270, minRange: 80, splash: 60, dps: 75, attackSpeed: 2.4, isDef: true, isWall: false, color: '#8e44ad' });
+        buildings.push({ id: 'cannon2', type: 'cannon', name: '左重砲', x: 400, y: 380, w: 50, h: 50, hp: 1600, maxHp: 1600, range: 240, minRange: 60, splash: 50, dps: 65, attackSpeed: 2.0, isDef: true, isWall: false, color: '#8e44ad' });
+        buildings.push({ id: 'cannon3', type: 'cannon', name: '右重砲', x: 600, y: 380, w: 50, h: 50, hp: 1600, maxHp: 1600, range: 240, minRange: 60, splash: 50, dps: 65, attackSpeed: 2.0, isDef: true, isWall: false, color: '#8e44ad' });
+
+        // 糧倉營帳
+        buildings.push({ id: 'camp1', type: 'camp', name: '前線營帳', x: 500, y: 620, w: 70, h: 50, hp: 1000, maxHp: 1000, isDef: false, isWall: false, color: '#f39c12' });
+
+        // 內外兩層城牆
+        createWallRect(360, 290, 640, 440, []);
+        createWallRect(220, 200, 780, 650, [{x: 500, y: 650}]);
+      }
+
+      // 補全建築屬性
+      buildings.forEach(b => {
+        b.lastAttack = 0;
+        b.target = null;
+        b.flashTime = 0;
+      });
+
+      const mainB = buildings.find(b => b.type === 'main');
+      mainCastleMaxHp = mainB ? mainB.maxHp : 10000;
+      initialTotalBuildingHp = buildings.reduce((sum, b) => sum + b.hp, 0);
+    }
+
+    function createWallRect(left, top, right, bottom, gaps = []) {
+      const step = 25;
+      for (let x = left; x <= right; x += step) {
+        if (!isGap(x, top, gaps)) addWall(x, top);
+        if (!isGap(x, bottom, gaps)) addWall(x, bottom);
+      }
+      for (let y = top + step; y < bottom; y += step) {
+        if (!isGap(left, y, gaps)) addWall(left, y);
+        if (!isGap(right, y, gaps)) addWall(right, y);
+      }
+    }
+
+    function isGap(x, y, gaps) {
+      return gaps.some(g => Math.hypot(g.x - x, g.y - y) < 25);
+    }
+
+    function addWall(x, y) {
+      buildings.push({
+        id: 'wall_' + x + '_' + y,
+        type: 'wall',
+        name: '城牆',
+        x: x,
+        y: y,
+        w: 24,
+        h: 24,
+        hp: 1200,
+        maxHp: 1200,
+        isDef: false,
+        isWall: true,
+        color: '#7f8c8d'
+      });
+    }
+
+    // --- UI 觸發與事件處置 ---
+    function setupUIEvents() {
+      document.getElementById('btn-speed').addEventListener('click', () => {
+        gameSpeed = (gameSpeed === 1) ? 2 : 1;
+        document.getElementById('btn-speed').innerText = gameSpeed + '倍速';
+      });
+
+      document.getElementById('btn-layout').addEventListener('click', () => {
+        currentLayout = (currentLayout === 0) ? 1 : 0;
+        initGame();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        initGame();
+      });
+
+      document.getElementById('btn-res-retry').addEventListener('click', () => {
+        initGame();
+      });
+
+      document.getElementById('btn-res-layout').addEventListener('click', () => {
+        currentLayout = (currentLayout === 0) ? 1 : 0;
+        initGame();
+      });
+
+      // 戰場觸控與滑鼠
+      const c = canvas;
+      c.addEventListener('pointerdown', handlePointerDown);
+      c.addEventListener('pointermove', handlePointerMove);
+      c.addEventListener('pointerup', handlePointerUp);
+      c.addEventListener('pointercancel', handlePointerUp);
+    }
+
+    function handlePointerDown(e) {
+      if (isGameOver) return;
+      isTouching = true;
+      const pos = getCanvasPos(e);
+      touchPos = pos;
+      trySpawnTroop(pos.x, pos.y);
+    }
+
+    function handlePointerMove(e) {
+      if (!isTouching || isGameOver) return;
+      touchPos = getCanvasPos(e);
+    }
+
+    function handlePointerUp() {
+      isTouching = false;
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+      const clientY = e.clientY || (e.touches && e.touches[0].clientY) || 0;
+      // 轉換成 0~1000 邏輯座標
+      const lx = ((clientX - rect.left) / rect.width) * 1000;
+      const ly = ((clientY - rect.top) / rect.height) * 1000;
+      return { x: lx, y: ly };
+    }
+
+    function isInsideRedZone(x, y) {
+      return (x >= redZone.minX && x <= redZone.maxX && y >= redZone.minY && y <= redZone.maxY);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('msg-toast');
+      toast.innerText = msg;
+      toast.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 1000);
+    }
+
+    function trySpawnTroop(x, y) {
+      if (selectedTroop === 'hero' && heroSpawned) {
+        triggerHeroSkill();
+        return;
+      }
+
+      if (isInsideRedZone(x, y)) {
+        showToast('此處不可下兵');
+        return;
+      }
+
+      if (troopCounts[selectedTroop] <= 0) {
+        return;
+      }
+
+      // 出兵
+      troopCounts[selectedTroop]--;
+      const cfg = TROOP_CONFIGS[selectedTroop];
+      const troop = {
+        id: 'troop_' + Date.now() + '_' + Math.random(),
+        type: cfg.id,
+        name: cfg.name,
+        x: x,
+        y: y,
+        hp: cfg.hp,
+        maxHp: cfg.hp,
+        speed: cfg.speed,
+        range: cfg.range,
+        dps: cfg.dps,
+        attackSpeed: cfg.attackSpeed,
+        radius: cfg.radius,
+        color: cfg.color,
+        pref: cfg.pref,
+        wallMultiplier: cfg.wallMultiplier || 1,
+        lastAttack: 0,
+        target: null,
+        flashTime: 0,
+        buffTimer: 0
+      };
+
+      troops.push(troop);
+      if (cfg.id === 'hero') {
+        heroSpawned = true;
+        heroInstance = troop;
+      }
+
+      // 下兵點擊波紋特效
+      rippleEffects.push({ x: x, y: y, r: 5, maxR: 25, alpha: 1.0 });
+
+      renderCardBar();
+    }
+
+    function triggerHeroSkill() {
+      if (!heroInstance || heroInstance.hp <= 0 || heroSkillUsed) return;
+      heroSkillUsed = true;
+      
+      // 霸王斬特效與傷害
+      heroInstance.hp = Math.min(heroInstance.maxHp, heroInstance.hp + 800);
+      heroInstance.buffTimer = 5.0; // 加速 5 秒
+
+      // 範圍爆發傷害
+      buildings.forEach(b => {
+        const dist = Math.hypot(b.x - heroInstance.x, b.y - heroInstance.y);
+        if (dist < 150) {
+          b.hp -= 600;
+          b.flashTime = 0.2;
+          floatTexts.push({ x: b.x, y: b.y, text: '-600', color: '#ff3333', life: 1.0 });
+        }
+      });
+
+      // 震撼粒子波
+      for (let i = 0; i < 30; i++) {
+        const angle = (Math.PI * 2 / 30) * i;
+        particles.push({
+          x: heroInstance.x,
+          y: heroInstance.y,
+          vx: Math.cos(angle) * 180,
+          vy: Math.sin(angle) * 180,
+          color: '#f1c40f',
+          size: 4,
+          life: 0.6
+        });
+      }
+
+      floatTexts.push({ x: heroInstance.x, y: heroInstance.y - 20, text: '霸王斬！', color: '#f1c40f', life: 1.2 });
+      renderCardBar();
+    }
+
+    // --- UI 渲染卡牌列 ---
+    function renderCardBar() {
+      const cardBar = document.getElementById('card-bar');
+      cardBar.innerHTML = '';
+
+      for (let k in TROOP_CONFIGS) {
+        const cfg = TROOP_CONFIGS[k];
+        const count = troopCounts[k];
+        const isHero = (k === 'hero');
+
+        const card = document.createElement('div');
+        card.className = 'card' + (selectedTroop === k ? ' active' : '') + (count <= 0 && (!isHero || heroSpawned) ? ' disabled' : '');
+        
+        if (isHero && heroSpawned && !heroSkillUsed && heroInstance && heroInstance.hp > 0) {
+          card.classList.add('skill-btn');
+          card.innerHTML = `
+            <div class="card-title" style="color:#fff;">項羽</div>
+            <div class="card-icon">⚔️</div>
+            <div class="card-count" style="color:#f1c40f; font-size:12px;">霸王斬</div>
+            <div class="card-pref" style="color:#fff;">點擊發動</div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="card-title">${cfg.name}</div>
+            <div class="card-icon">${cfg.icon}</div>
+            <div class="card-count">${count}</div>
+            <div class="card-pref">${cfg.pref}</div>
+          `;
+        }
+
+        card.addEventListener('click', () => {
+          if (isHero && heroSpawned) {
+            triggerHeroSkill();
+          } else {
+            selectedTroop = k;
+            renderCardBar();
+          }
+        });
+
+        cardBar.appendChild(card);
+      }
+    }
+
+    // --- 遊戲核心主迴圈 ---
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      let dt = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+
+      if (dt > 0.1) dt = 0.1; // 防止背景切換積壓
+      dt *= gameSpeed;
+
+      if (!isGameOver) {
+        updateGame(dt);
+      }
+      renderGame();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // --- 邏輯更新 ---
+    function updateGame(dt) {
+      // 倒數計時
+      gameTime -= dt;
+      if (gameTime <= 0) {
+        gameTime = 0;
+        checkGameOver(false, '限時 120 秒已到，未能攻破漢王宮！');
+      }
+
+      // 長按連續出兵 (約 0.16 秒間隔)
+      if (isTouching) {
+        spawnTimer += dt;
+        if (spawnTimer >= 0.16) {
+          spawnTimer = 0;
+          trySpawnTroop(touchPos.x, touchPos.y);
+        }
+      } else {
+        spawnTimer = 0.16;
+      }
+
+      // 1. 更新建築與防禦塔攻擊
+      buildings.forEach(b => {
+        if (b.hp <= 0) return;
+        if (b.flashTime > 0) b.flashTime -= dt;
+
+        if (b.isDef) {
+          b.lastAttack += dt;
+          if (!b.target || b.target.hp <= 0 || Math.hypot(b.target.x - b.x, b.target.y - b.y) > b.range) {
+            b.target = findDefenseTarget(b);
+          }
+
+          if (b.target) {
+            const dist = Math.hypot(b.target.x - b.x, b.target.y - b.y);
+            // 砲塔盲區檢查
+            const inMinRange = (b.minRange && dist < b.minRange);
+            if (!inMinRange && b.lastAttack >= b.attackSpeed) {
+              b.lastAttack = 0;
+              fireProjectile(b, b.target);
+            }
+          }
+        }
+      });
+
+      // 2. 更新攻方部隊 AI 與移動
+      troops.forEach(t => {
+        if (t.hp <= 0) return;
+        if (t.flashTime > 0) t.flashTime -= dt;
+        if (t.buffTimer > 0) t.buffTimer -= dt;
+
+        t.lastAttack += dt;
+        const currentSpeed = t.speed * (t.buffTimer > 0 ? 1.5 : 1.0);
+
+        // 尋找目標
+        if (!t.target || t.target.hp <= 0) {
+          t.target = findTroopTarget(t);
+        }
+
+        if (t.target) {
+          const dist = Math.hypot(t.target.x - t.x, t.target.y - t.y);
+          if (dist <= t.range) {
+            // 在射程內，進行攻擊
+            if (t.lastAttack >= t.attackSpeed) {
+              t.lastAttack = 0;
+              const damage = t.dps * t.attackSpeed * (t.target.isWall ? t.wallMultiplier : 1.0);
+              t.target.hp -= damage;
+              t.target.flashTime = 0.15;
+              floatTexts.push({ x: t.target.x, y: t.target.y, text: '-' + Math.round(damage), color: '#ff4444', life: 0.6 });
+
+              // 破牆工兵自爆處理
+              if (t.type === 'breaker') {
+                t.hp = 0;
+                // 牆面 Splash
+                buildings.forEach(wall => {
+                  if (wall.isWall && Math.hypot(wall.x - t.x, wall.y - t.y) < 45) {
+                    wall.hp -= damage * 0.8;
+                    wall.flashTime = 0.15;
+                  }
+                });
+                createExplosion(t.x, t.y, '#e67e22', 20);
+              }
+            }
+          } else {
+            // 沿目標方向移動
+            let dx = t.target.x - t.x;
+            let dy = t.target.y - t.y;
+            const len = Math.hypot(dx, dy);
+
+            // 防城牆卡位撞擊 (近戰非工兵遇城牆阻擋)
+            let finalVx = (dx / len) * currentSpeed * dt;
+            let finalVy = (dy / len) * currentSpeed * dt;
+
+            // 簡單障礙物推擠避開城牆
+            if (t.type !== 'breaker' && t.type !== 'ranged') {
+              const blockingWall = checkWallCollision(t.x + finalVx * 10, t.y + finalVy * 10);
+              if (blockingWall && blockingWall !== t.target) {
+                // 如果被擋住，轉而鎖定該城牆破牆
+                t.target = blockingWall;
+              }
+            }
+
+            t.x += finalVx;
+            t.y += finalVy;
+          }
+        }
+      });
+
+      // 3. 更新投射物
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.progress += dt * p.speed;
+
+        if (p.type === 'arrow') {
+          p.x = p.startX + (p.targetX - p.startX) * p.progress;
+          p.y = p.startY + (p.targetY - p.startY) * p.progress;
+        } else if (p.type === 'cannon') {
+          p.x = p.startX + (p.targetX - p.startX) * p.progress;
+          p.y = p.startY + (p.targetY - p.startY) * p.progress - Math.sin(p.progress * Math.PI) * 60; // 拋物線
+        }
+
+        if (p.progress >= 1.0) {
+          // 命中效果
+          if (p.type === 'arrow') {
+            if (p.targetRef && p.targetRef.hp > 0) {
+              p.targetRef.hp -= p.damage;
+              p.targetRef.flashTime = 0.15;
+              floatTexts.push({ x: p.targetRef.x, y: p.targetRef.y, text: '-' + Math.round(p.damage), color: '#ffdd55', life: 0.5 });
+            }
+          } else if (p.type === 'cannon') {
+            // 濺射傷害
+            createExplosion(p.targetX, p.targetY, '#e74c3c', 25);
+            troops.forEach(tr => {
+              if (tr.hp > 0 && Math.hypot(tr.x - p.targetX, tr.y - p.targetY) <= p.splash) {
+                tr.hp -= p.damage;
+                tr.flashTime = 0.15;
+                floatTexts.push({ x: tr.x, y: tr.y, text: '-' + Math.round(p.damage), color: '#ff6666', life: 0.5 });
+              }
+            });
+          }
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // 4. 清除死亡建築並產生倒塌碎片
+      for (let i = buildings.length - 1; i >= 0; i--) {
+        const b = buildings[i];
+        if (b.hp <= 0) {
+          createExplosion(b.x, b.y, b.color, 15);
+          if (b.type === 'main') {
+            checkGameOver(true, '攻破大漢城寨！漢王宮已被完全摧毀！');
+          }
+          buildings.splice(i, 1);
+        }
+      }
+
+      // 5. 清除死亡士兵
+      for (let i = troops.length - 1; i >= 0; i--) {
+        if (troops[i].hp <= 0) {
+          particles.push({ x: troops[i].x, y: troops[i].y, vx: 0, vy: -10, color: '#999', size: 3, life: 0.4 });
+          troops.splice(i, 1);
+        }
+      }
+
+      // 6. 更新特效粒子與文字
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatTexts.length - 1; i >= 0; i--) {
+        const ft = floatTexts[i];
+        ft.y -= 15 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatTexts.splice(i, 1);
+      }
+
+      for (let i = rippleEffects.length - 1; i >= 0; i--) {
+        const rp = rippleEffects[i];
+        rp.r += 40 * dt;
+        rp.alpha -= 1.5 * dt;
+        if (rp.alpha <= 0) rippleEffects.splice(i, 1);
+      }
+
+      // 7. 檢查敗北條件 (兵用光且場上無存活攻方)
+      const remainingTroopStock = Object.values(troopCounts).reduce((a, b) => a + b, 0);
+      if (remainingTroopStock === 0 && troops.length === 0) {
+        const mainB = buildings.find(b => b.type === 'main');
+        if (mainB && mainB.hp > 0) {
+          checkGameOver(false, '兵力耗盡！西楚全軍覆沒，未能攻破漢王宮！');
+        }
+      }
+
+      updateHUD();
+    }
+
+    // --- 尋敵 AI ---
+    function findDefenseTarget(b) {
+      let closest = null;
+      let minD = b.range;
+      troops.forEach(t => {
+        if (t.hp > 0) {
+          const dist = Math.hypot(t.x - b.x, t.y - b.y);
+          if (dist <= minD) {
+            minD = dist;
+            closest = t;
+          }
+        }
+      });
+      return closest;
+    }
+
+    function findTroopTarget(t) {
+      const activeBuildings = buildings.filter(b => b.hp > 0);
+      if (activeBuildings.length === 0) return null;
+
+      // 偏好 1: 破牆工兵優先尋找城牆
+      if (t.type === 'breaker') {
+        const walls = activeBuildings.filter(b => b.isWall);
+        if (walls.length > 0) return getClosest(t, walls);
+      }
+
+      // 偏好 2: 重騎兵優先尋找防禦建築 (箭塔/砲塔)
+      if (t.type === 'cavalry') {
+        const defs = activeBuildings.filter(b => b.isDef && !b.isWall);
+        if (defs.length > 0) return getClosest(t, defs);
+      }
+
+      // 預設與備選: 尋找最近非城牆建築，若只剩城牆則攻城牆
+      const nonWalls = activeBuildings.filter(b => !b.isWall);
+      if (nonWalls.length > 0) {
+        return getClosest(t, nonWalls);
+      }
+      return getClosest(t, activeBuildings);
+    }
+
+    function getClosest(t, list) {
+      let closest = null;
+      let minD = Infinity;
+      list.forEach(b => {
+        const dist = Math.hypot(b.x - t.x, b.y - t.y);
+        if (dist < minD) {
+          minD = dist;
+          closest = b;
+        }
+      });
+      return closest;
+    }
+
+    function checkWallCollision(x, y) {
+      return buildings.find(b => b.isWall && b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 18);
+    }
+
+    function fireProjectile(tower, target) {
+      const isArrow = tower.type === 'arrow';
+      projectiles.push({
+        startX: tower.x,
+        startY: tower.y,
+        x: tower.x,
+        y: tower.y,
+        targetX: target.x,
+        targetY: target.y,
+        targetRef: target,
+        damage: tower.dps * tower.attackSpeed,
+        splash: tower.splash || 0,
+        type: tower.type,
+        progress: 0,
+        speed: isArrow ? 3.0 : 1.2
+      });
+    }
+
+    function createExplosion(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = 20 + Math.random() * 80;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
+          color: color,
+          size: 2 + Math.random() * 4,
+          life: 0.3 + Math.random() * 0.4
+        });
+      }
+    }
+
+    // --- HUD 與 畫面繪製 ---
+    function updateHUD() {
+      const mainB = buildings.find(b => b.type === 'main');
+      const currentMainHp = mainB ? Math.max(0, mainB.hp) : 0;
+      const mainHpPercent = Math.round((currentMainHp / mainCastleMaxHp) * 100);
+
+      document.getElementById('hp-fill').style.width = mainHpPercent + '%';
+      document.getElementById('hp-text').innerText = mainHpPercent + '%';
+
+      const currentTotalHp = buildings.reduce((sum, b) => sum + Math.max(0, b.hp), 0);
+      const destroyRate = Math.min(100, Math.round(((initialTotalBuildingHp - currentTotalHp) / initialTotalBuildingHp) * 100));
+
+      document.getElementById('rate-fill').style.width = destroyRate + '%';
+      document.getElementById('rate-text').innerText = destroyRate + '%';
+
+      document.getElementById('timer-text').innerText = Math.ceil(gameTime) + 's';
+    }
+
+    function renderGame() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const scaleX = w / 1000;
+      const scaleY = h / 1000;
+
+      ctx.save();
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. 草地背景與網格
+      ctx.fillStyle = '#2b361e';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // 2. 禁下兵紅線邊界繪製
+      const rMinX = redZone.minX * scaleX;
+      const rMaxX = redZone.maxX * scaleX;
+      const rMinY = redZone.minY * scaleY;
+      const rMaxY = redZone.maxY * scaleY;
+
+      ctx.strokeStyle = 'rgba(231, 76, 60, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(rMinX, rMinY, rMaxX - rMinX, rMaxY - rMinY);
+      ctx.fillStyle = 'rgba(231, 76, 60, 0.05)';
+      ctx.fillRect(rMinX, rMinY, rMaxX - rMinX, rMaxY - rMinY);
+      ctx.setLineDash([]);
+
+      // 3. 點擊波紋特效
+      rippleEffects.forEach(rp => {
+        ctx.strokeStyle = `rgba(241, 196, 15, ${rp.alpha})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rp.x * scaleX, rp.y * scaleY, rp.r * scaleX, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // 4. 繪製建築物
+      buildings.forEach(b => {
+        if (b.hp <= 0) return;
+        const bx = b.x * scaleX;
+        const by = b.y * scaleY;
+        const bw = b.w * scaleX;
+        const bh = b.h * scaleY;
+
+        ctx.save();
+        ctx.translate(bx, by);
+
+        if (b.flashTime > 0) {
+          ctx.fillStyle = '#ffffff';
+        } else {
+          ctx.fillStyle = b.color;
+        }
+
+        if (b.isWall) {
+          ctx.fillRect(-bw/2, -bh/2, bw, bh);
+          ctx.strokeStyle = '#333';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-bw/2, -bh/2, bw, bh);
+        } else if (b.type === 'main') {
+          // 主堡宮殿樣式
+          ctx.fillRect(-bw/2, -bh/2, bw, bh);
+          ctx.fillStyle = '#f1c40f';
+          ctx.fillRect(-bw/4, -bh/4, bw/2, bh/2);
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-bw/2, -bh/2, bw, bh);
+
+          // 名稱
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.name, 0, -bh/2 - 6);
+        } else {
+          // 一般防禦塔 / 營帳
+          ctx.beginPath();
+          ctx.arc(0, 0, bw/2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          if (b.type === 'arrow') {
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏹', 0, 4);
+          } else if (b.type === 'cannon') {
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('💣', 0, 4);
+          }
+        }
+
+        // 建築血條
+        if (!b.isWall || b.hp < b.maxHp) {
+          const barW = Math.max(bw, 24);
+          const hpPct = b.hp / b.maxHp;
+          ctx.fillStyle = 'rgba(0,0,0,0.7)';
+          ctx.fillRect(-barW/2, bh/2 + 4, barW, 4);
+          ctx.fillStyle = hpPct > 0.4 ? '#2ecc71' : '#e74c3c';
+          ctx.fillRect(-barW/2, bh/2 + 4, barW * hpPct, 4);
+        }
+
+        ctx.restore();
+      });
+
+      // 5. 繪製攻方部隊
+      troops.forEach(t => {
+        if (t.hp <= 0) return;
+        const tx = t.x * scaleX;
+        const ty = t.y * scaleY;
+        const tr = t.radius * scaleX;
+
+        ctx.save();
+        ctx.translate(tx, ty);
+
+        if (t.flashTime > 0) {
+          ctx.fillStyle = '#ffffff';
+        } else {
+          ctx.fillStyle = t.color;
+        }
+
+        ctx.beginPath();
+        ctx.arc(0, 0, tr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = t.buffTimer > 0 ? '#f1c40f' : '#000';
+        ctx.lineWidth = t.buffTimer > 0 ? 2.5 : 1;
+        ctx.stroke();
+
+        // 血條
+        const hpPct = t.hp / t.maxHp;
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(-tr, -tr - 6, tr * 2, 3);
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillRect(-tr, -tr - 6, tr * 2 * hpPct, 3);
+
+        ctx.restore();
+      });
+
+      // 6. 繪製投射物
+      projectiles.forEach(p => {
+        const px = p.x * scaleX;
+        const py = p.y * scaleY;
+        ctx.save();
+        if (p.type === 'arrow') {
+          ctx.fillStyle = '#f1c40f';
+          ctx.beginPath();
+          ctx.arc(px, py, 3, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#333';
+          ctx.beginPath();
+          ctx.arc(px, py, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e74c3c';
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // 7. 粒子與浮動數字
+      particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x * scaleX, pt.y * scaleY, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      floatTexts.forEach(ft => {
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x * scaleX, ft.y * scaleY);
+      });
+
+      ctx.restore();
+    }
+
+    // --- 遊戲結算 ---
+    function checkGameOver(isWin, reason) {
+      if (isGameOver) return;
+      isGameOver = true;
+
+      const currentTotalHp = buildings.reduce((sum, b) => sum + Math.max(0, b.hp), 0);
+      const destroyRate = Math.min(100, Math.round(((initialTotalBuildingHp - currentTotalHp) / initialTotalBuildingHp) * 100));
+      const remainingTroops = Object.values(troopCounts).reduce((a, b) => a + b, 0) + troops.length;
+      const timeSpent = 120 - Math.ceil(gameTime);
+
+      const modal = document.getElementById('result-modal');
+      const title = document.getElementById('res-title');
+      const stats = document.getElementById('res-stats');
+
+      if (isWin) {
+        title.innerText = '⚔️ 大獲全勝 ⚔️';
+        title.className = 'modal-title win';
+      } else {
+        title.innerText = '🛡️ 攻城失敗 🛡️';
+        title.className = 'modal-title lose';
+      }
+
+      stats.innerHTML = `
+        <div><b>原因：</b>${reason}</div>
+        <div><b>戰場陣型：</b>${currentLayout === 0 ? '滎陽標準城防' : '關中雙層重防'}</div>
+        <div><b>耗時：</b>${timeSpent} 秒</div>
+        <div><b>破壞率：</b>${destroyRate}%</div>
+        <div><b>剩餘總兵力：</b>${remainingTroops} 名</div>
+      `;
+
+      modal.style.display = 'flex';
+    }
+  </script>
+</body>
+</html>
