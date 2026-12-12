@@ -1,0 +1,1976 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="梁王宮之富邦天下">
+<meta name="theme-color" content="#171310">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>梁王宮之富邦天下・城鎮試玩版</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --gold:#e8b64c;--gold2:#f6d488;--red:#c8402e;--ink:#f3e7cf;--mut:#c9b48c;
+  --glass:rgba(24,17,11,.78);--line:rgba(232,182,76,.45);
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  --dock-h:74px;
+  --battle-dock-h:110px; /* 戰鬥 3×2 兵種網格總高（不含 safe-area）：8+44+6+44+8 */
+}
+html,body{margin:0;padding:0;height:100dvh;width:100vw;overflow:hidden;overscroll-behavior:none;
+  background:#14100c;color:var(--ink);
+  font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+#app{position:fixed;inset:0;height:100dvh;width:100vw;overflow:hidden}
+#cv{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--line);color:var(--ink);
+  background:linear-gradient(180deg,rgba(58,44,30,.92),rgba(38,28,18,.92));
+  border-radius:12px;padding:9px 12px;font-size:15px;min-height:44px;font-weight:700;
+  touch-action:manipulation;transition:transform .08s ease,filter .12s ease}
+button:active{transform:scale(.95)}
+button.primary{background:linear-gradient(180deg,#d8543a,#a52f1e);border-color:#e88a6d;color:#fff}
+button.gold{background:linear-gradient(180deg,#eec25e,#c9932c);border-color:#ffe1a0;color:#3a2705}
+button.on{outline:2px solid var(--gold);color:var(--gold2)}
+button:disabled{opacity:.42;cursor:not-allowed}
+/* ===== 頂部懸浮資源條 ===== */
+#topbar{position:absolute;left:8px;right:8px;top:calc(8px + var(--safe-t));z-index:20;
+  display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;
+  background:var(--glass);border:1px solid var(--line);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden}
+.res{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut);min-width:0}
+.res .ic{display:inline-flex;width:22px;height:22px;flex:0 0 auto;align-items:center;justify-content:center;
+  background:var(--red);color:#fff;border-radius:6px;font-size:13px;font-weight:700}
+.res b{font-size:16px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.res .sub{font-size:11.5px}
+#fundsWrap{flex:1 1 auto;min-width:0}
+#fundsBar{display:block;height:5px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;margin-top:3px;min-width:44px}
+#fundsBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#c9932c,var(--gold2));border-radius:3px}
+#setBtn{flex:0 0 auto;min-height:36px;padding:6px 10px;font-size:13.5px;border-radius:10px}
+body.battle #topbar{display:none}
+/* ===== 設定／工具選單 ===== */
+#setMenu{position:absolute;right:8px;top:calc(62px + var(--safe-t));z-index:40;width:230px;
+  background:rgba(30,21,13,.96);border:1px solid var(--gold);border-radius:14px;padding:8px;
+  box-shadow:0 16px 40px rgba(0,0,0,.6);
+  display:none;transform-origin:top right}
+#setMenu.open{display:block;animation:popIn .16s ease}
+@keyframes popIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+#setMenu button{display:block;width:100%;text-align:left;margin:4px 0;min-height:42px;font-size:14.5px}
+#setInfo{color:var(--mut);font-size:12px;line-height:1.6;padding:4px 6px 2px;white-space:normal}
+/* ===== 提示膠囊 ===== */
+#hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(62px + var(--safe-t));z-index:15;
+  max-width:min(94vw,560px);background:rgba(20,14,8,.78);border:1px solid rgba(232,182,76,.5);
+  color:#ffe9bb;border-radius:999px;padding:6px 14px;font-size:13px;text-align:center;pointer-events:none;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+body.battle #hint{top:calc(62px + var(--safe-t))}
+/* ===== 戰鬥頂欄 ===== */
+#battleTop{position:absolute;left:8px;right:8px;top:calc(8px + var(--safe-t));z-index:20;
+  display:none;align-items:center;gap:8px}
+body.battle #battleTop{display:flex}
+#retreatBtn{min-height:40px;padding:7px 14px;font-size:14.5px}
+#battleInfo{flex:1;display:flex;align-items:center;gap:9px;padding:7px 12px;border-radius:12px;
+  background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font-size:13.5px;white-space:nowrap;overflow:hidden}
+#battleInfo b{color:var(--gold2);font-variant-numeric:tabular-nums}
+#progBar{flex:1;height:7px;min-width:22px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden}
+#progBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#d8543a,var(--gold2))}
+#battleRedBtn{min-height:40px;padding:7px 10px;font-size:13px}
+/* ===== 底部 Dock ===== */
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:20;
+  padding:8px 8px calc(8px + var(--safe-b));
+  background:linear-gradient(180deg,rgba(20,14,8,0),rgba(20,14,8,.88) 34%);
+  display:flex;gap:7px;transition:transform .24s ease,opacity .24s ease}
+/* 移動／擺放／直接拖曳建築時：抽屜與底部 Dock 全收起，地圖 100% 露出，只留頂部提示與確認／取消列 */
+body.placing #townDock,body.dragging-building #townDock{transform:translateY(115%);opacity:0;pointer-events:none}
+body.placing #centerBtn,body.placing #undoBtn,body.dragging-building #centerBtn,body.dragging-building #undoBtn{opacity:0;pointer-events:none}
+#centerBtn,#undoBtn{transition:opacity .2s ease}
+#townDock button{flex:1;min-height:58px;padding:6px 2px;border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13.5px;line-height:1.15}
+#townDock .ic{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;
+  background:rgba(200,64,46,.9);color:#fff;border-radius:7px;font-size:15px}
+#townDock button.gold .ic,#townDock button.primary .ic{background:rgba(0,0,0,.28)}
+/* 戰鬥兵種區：3×2 緊湊網格，嚴格鎖在螢幕寬度內，不橫滑、不突出、不裁切 */
+#battleDock{display:none;width:100%;max-width:560px;margin-inline:auto;box-sizing:border-box;
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,44px);
+  gap:6px;padding:8px 8px calc(8px + var(--safe-b));overflow:hidden;touch-action:manipulation;
+  background:linear-gradient(180deg,rgba(20,14,8,0),rgba(20,14,8,.92) 18%)}
+body.battle #townDock{display:none}
+body.battle #battleDock{display:grid}
+.unitCard{display:flex;align-items:center;gap:6px;min-width:0;height:44px;min-height:44px;
+  padding:5px 7px;border-radius:12px;text-align:left;overflow:hidden}
+.unitCard .seal{display:inline-flex;flex:0 0 auto;width:24px;height:24px;align-items:center;justify-content:center;
+  background:var(--red);color:#fff;border-radius:6px;font-size:14.5px}
+#heroCard .seal{background:linear-gradient(180deg,#eec25e,#c9932c);color:#3a2705}
+.unitCard .cardMain{display:flex;flex-direction:column;min-width:0;line-height:1.18}
+.unitCard .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unitCard small{color:var(--gold2);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.unitCard.sel{outline:2.5px solid var(--gold);outline-offset:-2.5px;background:linear-gradient(180deg,#4d3a22,#332716)}
+/* ===== 霸王斬 ===== */
+/* 霸王斬：定位在兩排兵種網格正上方右側，完全不擋第 2 排卡片 */
+#skillBtn{position:absolute;right:max(12px,calc((100vw - 560px)/2 + 8px));
+  bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));z-index:25;
+  width:86px;height:86px;border-radius:50%;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#ffb199,#c8402e 55%,#7d1f12);
+  border:3px solid #ffd9a8;color:#fff;font-size:19px;padding:4px;
+  box-shadow:0 0 22px rgba(232,87,63,.75),0 8px 24px rgba(0,0,0,.55)}
+body.battle #skillBtn{display:flex}
+#skillBtn small{font-size:11px;font-weight:400;white-space:nowrap}
+#skillBtn:disabled{filter:grayscale(.7);opacity:.78;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#skillBtn:not(:disabled){animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 16px rgba(232,87,63,.6),0 8px 24px rgba(0,0,0,.55)}
+  50%{box-shadow:0 0 34px rgba(255,150,80,.95),0 8px 24px rgba(0,0,0,.55)}}
+/* ===== 浮動小鈕：置中／復原 ===== */
+.fab{position:absolute;z-index:18;width:46px;height:46px;min-height:46px;border-radius:50%;
+  padding:0;font-size:13px;display:flex;align-items:center;justify-content:center;
+  background:rgba(24,17,11,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#centerBtn{right:12px;bottom:calc(var(--dock-h) + 22px + var(--safe-b))}
+body.battle #centerBtn{right:auto;left:max(12px,calc((100vw - 560px)/2 + 8px));
+  bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b))}
+#undoBtn{left:12px;bottom:calc(var(--dock-h) + 22px + var(--safe-b));display:none;width:auto;
+  border-radius:999px;padding:0 16px}
+#undoBtn.show{display:flex}
+body.battle #undoBtn{display:none}
+/* ===== 擺放確認列 ===== */
+#placeBar{position:absolute;left:50%;transform:translate(-50%,16px);z-index:22;
+  bottom:calc(16px + var(--safe-b));
+  display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;max-width:94vw;
+  background:rgba(24,17,11,.92);border:1px solid var(--gold);box-shadow:0 12px 32px rgba(0,0,0,.55);
+  white-space:nowrap}
+#placeBar.show{display:flex;transform:translate(-50%,0);animation:placeIn .16s ease}
+@keyframes placeIn{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+#placeBar span{font-size:14px;color:#ffe9bb}
+#placeBar button{min-height:42px}
+/* ===== 底部抽屜 Bottom Sheet ===== */
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:30;height:36dvh;max-height:78dvh;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(180deg,rgba(46,36,24,.97),rgba(30,21,13,.98));
+  border-top:2px solid var(--gold);border-radius:20px 20px 0 0;
+  box-shadow:0 -14px 44px rgba(0,0,0,.6);
+  transform:translateY(105%);visibility:hidden;
+  transition:transform .28s cubic-bezier(.32,.9,.35,1),visibility 0s linear .28s}
+#sheet.open{transform:translateY(0);visibility:visible;transition:transform .28s cubic-bezier(.32,.9,.35,1),visibility 0s}
+#sheet.anim{transition:transform .28s cubic-bezier(.32,.9,.35,1),height .28s cubic-bezier(.32,.9,.35,1),visibility 0s}
+/* 可拖曳把手區：38px 高好抓，touch-action:none 讓手指拖曳即時改變抽屜高度 */
+#sheetHandle{flex:0 0 38px;height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:none;
+  background:rgba(232,182,76,.07);border-bottom:1px solid rgba(232,182,76,.22);border-radius:20px 20px 0 0}
+#sheetHandle:active,#sheet.dragging #sheetHandle{cursor:grabbing;background:rgba(232,182,76,.16)}
+#sheetHandle:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+#sheet .grip{width:58px;height:6px;border-radius:3px;background:rgba(246,212,136,.85);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#sheetHandle .gripLabel{font-size:10.5px;line-height:1;color:var(--mut);letter-spacing:.14em}
+#sheetContent{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;
+  padding:4px 14px calc(14px + var(--safe-b))}
+#sheet h3{margin:0;font-size:20px;color:var(--gold2)}
+#sheet p{margin:3px 0;color:var(--mut);font-size:14px;line-height:1.55}
+#sheet .sheetHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#sheet .sheetHead h3{flex:1;min-width:0}
+#sheet .sheetClose{flex:0 0 auto;min-height:38px;padding:5px 14px}
+#sheet .sheetStats{margin-top:2px}
+#sheet .sheetDesc{font-size:13px;margin-top:8px}
+#sheet .row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+#sheet .row button{flex:1 1 118px}
+#sheet .sheetActions{margin-top:8px}
+.bar{height:12px;background:#171008;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:5px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#7fb069,#b7d977);width:0%}
+.qitem{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);border-radius:9px;padding:7px 9px;margin:6px 0;font-size:14px}
+.qitem .bar{flex:1}
+.qitem button{min-height:38px;padding:4px 10px;font-size:13px;flex:0 0 auto}
+.buildRow{display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;
+  scrollbar-width:none;touch-action:pan-x}
+.buildRow::-webkit-scrollbar{display:none}
+.buildCard{flex:0 0 auto;width:118px;text-align:left;padding:10px;line-height:1.35;border-radius:14px}
+.buildCard .seal{display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;
+  background:var(--red);color:#fff;border-radius:7px;margin-right:5px;font-size:16px;vertical-align:-7px}
+.buildCard .nm{font-size:16px}
+.buildCard small{display:block;color:var(--mut);font-size:12px;font-weight:400;margin-top:3px}
+.buildCard.sel{outline:2.5px solid var(--gold)}
+/* ===== 結算／確認彈窗與提示 ===== */
+.modal{position:fixed;inset:0;background:rgba(10,6,3,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .box{background:linear-gradient(180deg,#372a1c,#241a10);border:2px solid var(--gold);border-radius:18px;
+  padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.modal h2{margin:0 0 8px;font-size:30px;color:var(--gold2);letter-spacing:.08em}
+.modal p{color:var(--ink);line-height:1.8;margin:4px 0;font-size:16px}
+.modal button{width:100%;margin-top:12px;font-size:17px}
+.toast{position:fixed;left:50%;bottom:calc(var(--dock-h) + 26px + var(--safe-b));z-index:60;
+  transform:translateX(-50%) translateY(16px);background:#120d08;border:1px solid var(--gold);color:#ffe9bb;
+  padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;
+  font-size:15px;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+body.battle .toast{bottom:calc(var(--battle-dock-h) + 110px + var(--safe-b));max-width:min(92vw,340px)}
+@media (max-width:480px){
+  #topbar{gap:6px;padding:6px 8px}
+  .res{gap:4px;font-size:12px}
+  .res .ic{width:20px;height:20px;font-size:12px}
+  .res b{font-size:15px}
+  .res .sub{font-size:11px}
+  #setBtn{padding:6px 8px;font-size:12.5px}
+  #hint{font-size:12.5px;padding:5px 12px}
+}
+@media (max-width:380px){
+  /* 窄螢幕（360px 級）：縮小徽章與字級，4 字兵種名＋數量仍完整不裁切 */
+  .unitCard{gap:5px;padding:5px 6px}
+  .unitCard .seal{width:22px;height:22px;font-size:13.5px}
+  .unitCard .nm{font-size:12.5px}
+  .unitCard small{font-size:11px}
+  #skillBtn{width:80px;height:80px;font-size:17.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  #sheet,#setMenu,#placeBar,.toast{transition:none}
+  #skillBtn:not(:disabled){animation:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <div id="topbar">
+    <div class="res" id="fundsWrap"><span class="ic">金</span>
+      <span><b id="stFunds">800</b> <span class="sub" id="stRate"></span>
+      <span id="fundsBar"><i id="fundsFill"></i></span></span>
+    </div>
+    <div class="res"><span class="ic">軍</span><b id="stPop">30</b><span class="sub" id="stPopCap"></span></div>
+    <div class="res"><span class="ic">城</span><b id="stMain">Lv1</b></div>
+    <button id="setBtn" type="button">設定／工具</button>
+  </div>
+
+  <div id="setMenu">
+    <button id="setRed" type="button">紅區預覽：關</button>
+    <button id="setFunds" type="button">領測試資金 +2000</button>
+    <button id="setExport" type="button">匯出 town.html</button>
+    <button id="setReset" type="button">重置存檔</button>
+    <div id="setInfo"></div>
+  </div>
+
+  <div id="battleTop">
+    <button id="retreatBtn" class="primary" type="button">撤退</button>
+    <div id="battleInfo"><span id="battleTime">派兵開始計時</span>
+      <span id="progBar"><i id="progFill"></i></span><b id="battlePct">0%</b>
+      <span id="battlePoints"></span></div>
+    <button id="battleRedBtn" type="button">紅區</button>
+  </div>
+
+  <div id="hint">點民居氣泡收錢，點建築查看與升級。</div>
+
+  <button id="centerBtn" class="fab" type="button" title="地圖置中">置中</button>
+  <button id="undoBtn" class="fab" type="button">復原</button>
+
+  <div id="placeBar"><span id="placeText"></span>
+    <button id="placeOk" class="gold" type="button">確認</button>
+    <button id="placeCancel" type="button">取消</button></div>
+
+  <button id="skillBtn" type="button">霸王斬<small id="skillCd">未下場</small></button>
+
+  <div class="dock" id="townDock">
+    <button id="dockBuild" type="button"><span class="ic">建</span>建造</button>
+    <button id="dockEdit" type="button"><span class="ic">編</span><span id="dockEditLabel">編輯模式</span></button>
+    <button id="dockCollect" class="gold" type="button"><span class="ic">收</span>一鍵收錢</button>
+    <button id="dockDrill" type="button"><span class="ic">演</span>防禦演練</button>
+    <button id="dockExpedition" class="primary" type="button"><span class="ic">征</span>出征攻城</button>
+  </div>
+  <div class="dock" id="battleDock"></div>
+
+  <div id="sheet" inert><div id="sheetHandle" role="slider" tabindex="-1" aria-label="拖曳調整面板高度，點按切換精簡與展開，往下拉到底關閉" aria-valuemin="22" aria-valuemax="78" aria-valuenow="36"><div class="grip"></div><span class="gripLabel">拖曳調整高度</span></div><div id="sheetContent"></div></div>
+</div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ===== 繁體中文常數表（照定案規格，三級為攻城標準局） ===== */
+var 城鎮格數=20, 戰場格數=36, 偏移=8, 攻城限時=180, 出兵點數上限=120;
+var 建築={
+ main:{名:"主城",字:"城",寬:4,高:4,色:"#8c2f22",頂:"#5d1d14",費用:[0,600,1500,3200,6500],生命:[6000,9000,12000,16000,21000],攻擊:[40,55,70,85,105],間隔:1,射程:6,紅區:3,上限:[1,1,1,1,1],述:"城鎮核心，被摧毀即防守失敗。升級解鎖更多建築與等級上限，並收稅。"},
+ house:{名:"民居",字:"居",寬:2,高:2,色:"#b07a3f",頂:"#7c5226",費用:[150,250,450,800,1400],生命:[400,550,750,1000,1350],產量:[30,45,65,90,120],儲存:[300,500,800,1200,1800],紅區:2,上限:[2,3,4,5,6],述:"定時產出資金，頭頂氣泡點一下收取。離線也會累積（最多 8 小時）。"},
+ barracks:{名:"兵營",字:"營",寬:3,高:3,色:"#5b6e46",頂:"#3d4c2e",費用:[300,500,900,1600,2800],生命:[800,1100,1500,2000,2700],駐軍:[30,45,60,80,100],紅區:2,上限:[1,1,2,2,3],述:"排隊訓練部隊。2 級解鎖破牆工兵、3 級西楚重騎、4 級攻城車。"},
+ drill:{名:"校場",字:"校",寬:3,高:3,色:"#6a5a8c",頂:"#463a63",費用:[400,700,1200,2100,3600],生命:[700,950,1300,1750,2300],紅區:2,上限:[0,1,1,1,1],述:"主城 2 級解鎖。獨立升級攻擊／防禦／血量三條科技，開戰時鎖定套用。"},
+ cannon:{名:"砲塔",字:"砲",寬:2,高:2,色:"#7a4a56",頂:"#4e2c36",費用:[350,600,1000,1750,3000],生命:[1200,1600,2000,2500,3200],攻擊:[130,175,220,275,340],射程:[7,7.5,8,8.5,9],間隔:[3,2.9,2.8,2.7,2.6],濺射:[1.6,1.7,1.8,1.9,2],盲區:3,紅區:3,上限:[1,1,2,3,4],述:"範圍濺射、專打密集部隊，但有 3 格最小盲區，貼身打不到。"},
+ arrow:{名:"箭塔",字:"箭",寬:2,高:2,色:"#4a6b7a",頂:"#2e4652",費用:[200,350,600,1050,1800],生命:[900,1250,1600,2050,2600],攻擊:[55,72,90,112,140],射程:[6,6.5,7,7.5,8],間隔:[.8,.75,.7,.65,.6],紅區:3,上限:[2,3,4,5,6],述:"單體高攻速遠程，優先打攻城車與破牆工兵。步卒受其傷害降低 20%。"},
+ wall:{名:"城牆",字:"牆",寬:1,高:1,色:"#9a8d7a",頂:"#6e6252",費用:[10,20,35,55,85],生命:[800,1250,1800,2500,3400],紅區:1,上限:[20,28,36,48,64],述:"阻擋地面部隊路徑。點城牆可補差價改成城門。按住拖曳可連續鋪設。"},
+ gate:{名:"城門",字:"門",寬:1,高:1,色:"#a8895a",頂:"#75592f",費用:[15,30,50,80,120],生命:[650,1000,1400,1950,2650],紅區:1,上限:[1,1,2,2,3],述:"牆線中的突破口，生命比城牆低，是攻方破牆工兵的首要目標。"}
+};
+var 資金上限表=[3000,6000,10000,16000,25000], 稅收表=[10,20,30,40,50];
+var 兵種={
+ inf:{名:"步卒",字:"步",造價:20,秒:3,人口:1,生命:650,攻擊:55,間隔:1,射程:.8,速度:1.6,打建築:.35,長按:.18,解鎖:1,述:"肉盾抗傷"},
+ arch:{名:"弓弩手",字:"弩",造價:30,秒:4,人口:1,生命:320,攻擊:70,間隔:1.1,射程:4.5,速度:1.5,打建築:.5,長按:.18,解鎖:1,述:"遠程隔牆"},
+ sap:{名:"破牆工兵",字:"爆",造價:50,秒:6,人口:2,生命:280,攻擊:0,間隔:1,射程:1,速度:2.2,長按:.3,解鎖:2,述:"自爆炸牆"},
+ cav:{名:"西楚重騎",字:"騎",造價:80,秒:8,人口:2,生命:900,攻擊:110,間隔:1.2,射程:.8,速度:2.8,長按:.3,解鎖:3,述:"快速拆塔"},
+ car:{名:"攻城車",字:"車",造價:250,秒:20,人口:6,生命:1800,攻擊:180,間隔:2.5,射程:4,速度:.9,打建築:2,長按:.8,解鎖:4,述:"遠程拆主城"}
+};
+var 科技費用=[200,400,800,1500,2800];
+var 科技={atk:{名:"攻擊力",加成:[0,4,8,12,16,20]},def:{名:"防禦力（減傷）",加成:[0,3,6,9,12,15]},hp:{名:"血量",加成:[0,5,10,15,20,25]}};
+var 存檔鍵="梁王宮之富邦天下存檔_v1", 舊存檔鍵="楚漢覺醒城鎮存檔_v1"; /* 更名後自動沿用舊存檔 */
+/* ===== 狀態 ===== */
+var S=null, mode="town", selId=null, placing=null, movingId=null, ghost=null, showRed=false;
+var undoStack=[], uid=1, taxAcc=0, lastSaveText="尚未存檔";
+var sheetType=null; /* null | "building" | "build" */
+var sheetFrac=.36, sheetScrollReset=false; /* 抽屜高度佔螢幕比例，預設 36% 不擋建築 */
+function 預設城鎮(){
+  uid=1; var bs=[];
+  function add(t,x,y,lv,stored){bs.push({id:uid++,type:t,x:x,y:y,lv:lv||1,stored:stored||0,queue:[]});}
+  add("main",8,7); add("house",5,8,1,150); add("house",13,8,1,150);
+  add("barracks",8,13); add("arrow",5,5); add("arrow",13,5); add("cannon",12,11);
+  var wallPos=[[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[4,7],[4,8],[4,9],[15,7],[15,8],[15,9],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12]];
+  wallPos.forEach(function(p,i){add(i===17?"gate":"wall",p[0],p[1]);});
+  return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},savedAt:Date.now()};
+}
+function 主城(){return S.buildings.filter(function(b){return b.type==="main"})[0];}
+function 主城等級(){var m=主城();return m?m.lv:1;}
+function 數量(t){if(t==="wall")return S.buildings.filter(function(b){return b.type==="wall"||b.type==="gate"}).length;return S.buildings.filter(function(b){return b.type===t}).length;}
+function 上限(t){return 建築[t].上限[主城等級()-1];}
+function 資金上限(){return 資金上限表[主城等級()-1];}
+function 駐軍人口(){var n=0;for(var k in S.troops)n+=S.troops[k]*兵種[k].人口;return n;}
+function 排隊人口(){var n=0;S.buildings.forEach(function(b){(b.queue||[]).forEach(function(q){n+=兵種[q.unit].人口;});});return n;}
+function 駐軍上限(){var n=0;S.buildings.forEach(function(b){if(b.type==="barracks")n+=建築.barracks.駐軍[b.lv-1];});return n;}
+function 每分鐘產量(){var n=稅收表[主城等級()-1];S.buildings.forEach(function(b){if(b.type==="house")n+=建築.house.產量[b.lv-1];});return n;}
+function 最高兵營(){var n=0;S.buildings.forEach(function(b){if(b.type==="barracks")n=Math.max(n,b.lv);});return n;}
+function 找建築(id){return S.buildings.filter(function(b){return b.id===id})[0]||null;}
+function 存檔(){
+  S.savedAt=Date.now();
+  try{localStorage.setItem(存檔鍵,JSON.stringify(S));}catch(e){}
+  lastSaveText="已存檔 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+function 讀檔(){
+  try{var raw=localStorage.getItem(存檔鍵)||localStorage.getItem(舊存檔鍵); if(raw){var d=JSON.parse(raw); if(d&&d.buildings&&d.troops){S=d; uid=1+S.buildings.reduce(function(m,b){return Math.max(m,b.id)},0);
+    var hrs=Math.min(8,Math.max(0,(Date.now()-(S.savedAt||Date.now()))/3600000));
+    if(hrs>0.01){var gain=0;S.buildings.forEach(function(b){if(b.type==="house"){var add=建築.house.產量[b.lv-1]*60*hrs;var before=b.stored||0;b.stored=Math.min(建築.house.儲存[b.lv-1],before+add);gain+=b.stored-before;}});
+      if(gain>=1)setTimeout(function(){toast("離線補算：民居累積了 "+Math.floor(gain)+" 資金，點氣泡收取");},600);}
+    return;}}}catch(e){}
+  S=預設城鎮();
+}
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2600);}
+var lastHint="";
+function hint(msg){if(msg===lastHint)return;lastHint=msg;document.getElementById("hint").textContent=msg;}
+function 震動(){try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}}
+function 推復原(){undoStack.push(JSON.stringify({funds:S.funds,buildings:S.buildings}));if(undoStack.length>20)undoStack.shift();}
+function 復原(){if(!undoStack.length){toast("沒有可復原的步驟");return;}var d=JSON.parse(undoStack.pop());S.funds=d.funds;S.buildings=d.buildings;selId=null;placing=null;movingId=null;ghost=null;關抽屜();存檔();刷新();toast("已復原上一步");}
+/* ===== 擺放檢查 ===== */
+function 檢查擺放(type,x,y,ignoreId){
+  var d=建築[type];
+  if(x<0||y<0||x+d.寬>城鎮格數||y+d.高>城鎮格數)return{ok:false,msg:"超出城鎮範圍，換個位置"};
+  if(type!=="main"&&數量(type)>=上限(type)&&!ignoreId)return{ok:false,msg:d.名+"數量已達上限（"+上限(type)+"），先升級主城"};
+  if(type==="gate"&&數量("gate")>=上限("gate")&&!ignoreId)return{ok:false,msg:"城門數量已達上限，先升級主城"};
+  for(var i=0;i<S.buildings.length;i++){var b=S.buildings[i];if(b.id===ignoreId)continue;var bd=建築[b.type];
+    if(x<b.x+bd.寬&&x+d.寬>b.x&&y<b.y+bd.高&&y+d.高>b.y)return{ok:false,msg:"這裡已經有"+bd.名+"，不能重疊擺放"};}
+  return{ok:true,msg:"位置合法，點「確認」擺放"};
+}
+function 投入資金(b){var s=0;for(var i=0;i<b.lv;i++)s+=建築[b.type].費用[i];return s;}
+/* ===== 紅區（36×36，含淹水填充） ===== */
+function 計算紅區(list){
+  var red=[],occ=[];
+  for(var y=0;y<戰場格數;y++){red.push(new Array(戰場格數).fill(false));occ.push(new Array(戰場格數).fill(false));}
+  list.forEach(function(b){if(b.hp!==undefined&&b.hp<=0)return;var d=建築[b.type],r=d.紅區;
+    for(var yy=b.y-r;yy<b.y+d.高+r;yy++)for(var xx=b.x-r;xx<b.x+d.寬+r;xx++)
+      if(xx>=0&&yy>=0&&xx<戰場格數&&yy<戰場格數)red[yy][xx]=true;
+    for(var yy2=b.y;yy2<b.y+d.高;yy2++)for(var xx2=b.x;xx2<b.x+d.寬;xx2++)
+      if(xx2>=0&&yy2>=0&&xx2<戰場格數&&yy2<戰場格數)occ[yy2][xx2]=true;});
+  var seen=[],q=[];
+  for(var y2=0;y2<戰場格數;y2++)seen.push(new Array(戰場格數).fill(false));
+  for(var i=0;i<戰場格數;i++){q.push([i,0],[i,戰場格數-1],[0,i],[戰場格數-1,i]);}
+  while(q.length){var c=q.pop(),cx=c[0],cy=c[1];
+    if(cx<0||cy<0||cx>=戰場格數||cy>=戰場格數||seen[cy][cx]||occ[cy][cx])continue;
+    seen[cy][cx]=true;q.push([cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]);}
+  for(var y3=0;y3<戰場格數;y3++)for(var x3=0;x3<戰場格數;x3++)if(!seen[y3][x3])red[y3][x3]=true;
+  return red;
+}
+/* ===== 鏡頭（Camera pan & zoom） ===== */
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var view={w:0,h:0,dpr:1};
+var cam={x:0,y:0,zoom:1,vx:0,vy:0};
+var camAnim=null, townCam=null;
+function 地圖格數(){return mode==="battle"?戰場格數:城鎮格數;}
+/* ===== 45 度等角菱形投影（2:1） =====
+   邏輯座標 (gx,gy) 完全不變；格寬() = 菱形格寬（px），菱形格高 = 格寬()/2。
+   cam.x/cam.y = 邏輯原點 (0,0)（菱形地圖最上方頂角）的螢幕座標。
+   地圖菱形外框寬 = n*格寬()、高 = n*格寬()/2。 */
+function 基礎格寬(){return Math.min(view.w,view.h)/地圖格數()*1.25;}
+function 格寬(){return 基礎格寬()*cam.zoom;}
+function gridToScreen(gx,gy){
+  var tw=格寬();
+  return{x:cam.x+(gx-gy)*tw/2,y:cam.y+(gx+gy)*tw/4};
+}
+function screenToGrid(sx,sy){
+  var tw=格寬(),dx=sx-cam.x,dy=sy-cam.y;
+  return{x:(2*dy+dx)/tw,y:(2*dy-dx)/tw};
+}
+function 螢幕轉世界(sx,sy){return screenToGrid(sx,sy);}
+function 正常夾值(v,size,map,margin){var m=(margin===undefined?90:margin),lo,hi;
+  if(map<=size){var c=(size-map)/2;lo=c-m;hi=c+m;}else{lo=size-map-m;hi=m;}
+  return Math.max(lo,Math.min(hi,v));}
+function 地圖邊界(){var n=地圖格數(),tw=格寬();
+  return{w:n*tw,h:n*tw/2,topAllowance:tw*1.5};} /* topAllowance：建築屋頂高出菱形頂角的預留 */
+function 夾鏡頭(){
+  var b=地圖邊界();
+  var expanded=sheetType||placing||movingId||mode==="edit"||
+    (typeof G!=="undefined"&&G.type==="building");
+  /* 開抽屜／編輯時放寬界限：底部建築（兵營）也能平移到抽屜上方未被遮住的可視區中央 */
+  var margin=(expanded&&mode!=="battle")?Math.max(260,view.h*.36):90;
+  var left=正常夾值(cam.x-b.w/2,view.w,b.w,margin);
+  var top=正常夾值(cam.y-b.topAllowance,view.h,b.h+b.topAllowance,margin);
+  cam.x=left+b.w/2;cam.y=top+b.topAllowance;
+}
+function 鏡頭回界內(){
+  /* 抽屜關閉後，若鏡頭停在避擋用的放寬位置，平滑滑回一般界限，避免下次拖地圖時跳動 */
+  if(mode==="battle"||mode==="edit"||placing||movingId)return;
+  var b=地圖邊界();
+  var tx=正常夾值(cam.x-b.w/2,view.w,b.w,90)+b.w/2;
+  var ty=正常夾值(cam.y-b.topAllowance,view.h,b.h+b.topAllowance,90)+b.topAllowance;
+  if(Math.abs(tx-cam.x)<1&&Math.abs(ty-cam.y)<1)return;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){cam.x=tx;cam.y=ty;return;}
+  camAnim={t:0,from:{x:cam.x,y:cam.y,zoom:cam.zoom},to:{x:tx,y:ty,zoom:cam.zoom}};
+}
+function 預設縮放(){
+  /* 等角菱形地圖高只有寬的一半：直屏預設放大一點，讓建築夠大、左右可拖曳；
+     縮到 0.55x 可看全圖菱形，放大到 2.6x 看建築細節。 */
+  if(view.w>=view.h)return 1;
+  return mode==="battle"?1.85:1.15; /* 戰場 36 格含外圍，預設放大到與城鎮相近的格寬，縮小可看全圖 */
+}
+function 置中(resetZoom,animate){
+  var n=地圖格數();
+  var target={zoom:resetZoom?預設縮放():cam.zoom};
+  var tw=基礎格寬()*target.zoom,mapH=n*tw/2;
+  target.x=view.w/2;
+  target.y=(view.h-mapH)/2-(mode==="battle"?40:6)+tw*.3; /* 戰鬥兩排兵種區較高，置中往上避讓 */
+  cam.vx=cam.vy=0;
+  if(animate&&!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){
+    camAnim={t:0,from:{x:cam.x,y:cam.y,zoom:cam.zoom},to:target};
+  }else{cam.x=target.x;cam.y=target.y;cam.zoom=target.zoom;camAnim=null;夾鏡頭();}
+}
+function 縮放到(cx,cy,newZoom){
+  newZoom=Math.max(.55,Math.min(2.6,newZoom));
+  var w=screenToGrid(cx,cy); /* 縮放前手指下的邏輯座標，縮放後必須留在同一螢幕點 */
+  cam.zoom=newZoom;var tw=格寬();
+  cam.x=cx-(w.x-w.y)*tw/2;cam.y=cy-(w.x+w.y)*tw/4;
+  camAnim=null;夾鏡頭();
+}
+function 調整畫布(){
+  view.w=window.innerWidth;view.h=window.innerHeight;
+  view.dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(view.w*view.dpr);cv.height=Math.round(view.h*view.dpr);
+  if(sheetType)設定抽屜高度(sheetFrac,false);
+  夾鏡頭();
+}
+/* ===== 特效：飄字／粒子／波紋（世界座標） ===== */
+var floaters=[],particles=[],ripples=[];
+function 飄字(x,y,text,color,size){floaters.push({x:x,y:y,text:text,color:color||"#ffe9bb",size:size||.52,t:0,life:1.25});
+  if(floaters.length>40)floaters.shift();}
+function 粒子(x,y,color,n){
+  /* 粒子以邏輯座標為錨點、螢幕像素為位移，避免等角投影下重力方向歪斜 */
+  for(var i=0;i<(n||14);i++){var a=Math.random()*Math.PI*2,sp=34+Math.random()*105;
+    particles.push({x:x,y:y,ox:0,oy:0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-78,t:0,life:.55+Math.random()*.5,
+      color:color||"#f6d488",size:2+Math.random()*3.2});}
+  if(particles.length>260)particles.splice(0,particles.length-260);
+}
+function 波紋(x,y,color){ripples.push({x:x,y:y,r:.35,t:0,color:color||"rgba(246,212,136,"});}
+function 慶祝(x,y,text){飄字(x,y-.4,text,"#ffe9bb",.58);粒子(x,y,"#f6d488",18);波紋(x,y);震動();}
+function 特效更新(dt){
+  floaters=floaters.filter(function(f){f.t+=dt;return f.t<f.life;}); /* 上浮位移在繪製時以像素計算 */
+  particles=particles.filter(function(p){p.t+=dt;p.ox+=p.vx*dt;p.oy+=p.vy*dt;p.vy+=300*dt;return p.t<p.life;});
+  ripples=ripples.filter(function(r){r.t+=dt;r.r+=dt*5.2;return r.t<.7;});
+}
+/* ===== 靜態地形離屏快取 ===== */
+var terrainCanvas=null,terrainMode="",redCanvas=null;
+var ISO_CELL=64; /* 離屏快取的菱形格寬（px），格高 32，貼上時依鏡頭縮放 */
+function 亂數種子(n){var s=n*2654435761%4294967296;return function(){s=(s*1664525+1013904223)%4294967296;return s/4294967296;};}
+function isoCachePoint(gx,gy,n){ /* 快取畫布座標：原點在畫布上方中央 */
+  return{x:n*ISO_CELL/2+(gx-gy)*ISO_CELL/2,y:(gx+gy)*ISO_CELL/4};}
+function 菱形路徑2D(g,cx,cy,hw,hh){
+  g.beginPath();g.moveTo(cx,cy-hh);g.lineTo(cx+hw,cy);g.lineTo(cx,cy+hh);g.lineTo(cx-hw,cy);g.closePath();}
+function 建地形快取(){
+  var n=地圖格數();
+  terrainCanvas=document.createElement("canvas");
+  terrainCanvas.width=n*ISO_CELL;terrainCanvas.height=n*ISO_CELL/2;
+  var g=terrainCanvas.getContext("2d"),rnd=亂數種子(mode==="battle"?7:3);
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++){
+    var lx=mode==="battle"?x-偏移:x,ly=mode==="battle"?y-偏移:y;
+    var inTown=lx>=0&&ly>=0&&lx<城鎮格數&&ly<城鎮格數;
+    var isRoad=inTown&&(((lx===9||lx===10)&&ly>=13)||(ly===17&&lx>=4&&lx<=15));
+    var c=isoCachePoint(x+.5,y+.5,n);
+    if(isRoad)g.fillStyle=(x+y)%2?"#8d8271":"#847862";                 /* 城門外石板道路 */
+    else if(inTown)g.fillStyle=(x+y)%2?"#5d6b62":"#54635a";            /* 青石城地 */
+    else g.fillStyle=(x+y)%2?"#a59367":"#9a875c";                      /* 羊皮紙軍圖戰場 */
+    菱形路徑2D(g,c.x,c.y,ISO_CELL/2,ISO_CELL/4);g.fill();
+    /* 菱形格內水墨斑點／石紋（裁切在格內不溢出） */
+    g.save();菱形路徑2D(g,c.x,c.y,ISO_CELL/2,ISO_CELL/4);g.clip();
+    for(var i=0;i<4;i++){g.fillStyle=inTown?"rgba(20,28,24,.16)":"rgba(90,70,40,.18)";
+      g.beginPath();g.arc(c.x+(rnd()-.5)*ISO_CELL*.8,c.y+(rnd()-.5)*ISO_CELL*.4,1+rnd()*3.2,0,7);g.fill();}
+    if(isRoad){g.fillStyle="rgba(40,34,24,.28)";
+      g.fillRect(c.x-ISO_CELL*.32,c.y-1,ISO_CELL*.64,2);}
+    if(!inTown&&rnd()<.16){ /* 戰場裝飾：枯草 */
+      g.strokeStyle="rgba(70,80,40,.55)";g.lineWidth=2;
+      var gx=c.x+(rnd()-.5)*30,gy=c.y+6+rnd()*6;
+      for(var k=-1;k<=1;k++){g.beginPath();g.moveTo(gx,gy);g.lineTo(gx+k*5,gy-9-rnd()*6);g.stroke();}
+    }
+    if(inTown&&!isRoad&&rnd()<.1){g.fillStyle="rgba(230,220,190,.10)";
+      g.fillRect(c.x-16,c.y-2,32,3);}
+    g.restore();
+  }
+  /* 菱形格線：沿兩組對角方向 */
+  g.strokeStyle=mode==="battle"?"rgba(60,50,30,.22)":"rgba(18,26,22,.30)";g.lineWidth=1;
+  for(var i2=0;i2<=n;i2++){
+    var a=isoCachePoint(i2,0,n),b=isoCachePoint(i2,n,n);
+    g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+    var a2=isoCachePoint(0,i2,n),b2=isoCachePoint(n,i2,n);
+    g.beginPath();g.moveTo(a2.x,a2.y);g.lineTo(b2.x,b2.y);g.stroke();
+  }
+  /* 城鎮邊界菱形金框（雙線＋四角金釘） */
+  var bx=mode==="battle"?偏移:0,by=bx;
+  function 邊界框(inset,color,lw){
+    var pts=[isoCachePoint(bx+inset,by+inset,n),isoCachePoint(bx+城鎮格數-inset,by+inset,n),
+             isoCachePoint(bx+城鎮格數-inset,by+城鎮格數-inset,n),isoCachePoint(bx+inset,by+城鎮格數-inset,n)];
+    g.strokeStyle=color;g.lineWidth=lw;g.beginPath();
+    pts.forEach(function(pt,i){if(i===0)g.moveTo(pt.x,pt.y);else g.lineTo(pt.x,pt.y);});
+    g.closePath();g.stroke();return pts;
+  }
+  var corners=邊界框(.04,"rgba(232,182,76,.9)",5);
+  邊界框(.22,"rgba(120,40,26,.75)",2);
+  corners.forEach(function(pt){g.fillStyle="#e8b64c";g.beginPath();g.arc(pt.x,pt.y,5,0,7);g.fill();
+    g.strokeStyle="#7c5226";g.lineWidth=2;g.stroke();});
+  terrainMode=mode;
+}
+function 建紅區快取(red){
+  /* 紅區快取與目前地圖同尺寸同投影：城鎮預覽時把 36×36 紅區裁出城鎮 20×20 對應格 */
+  var n=地圖格數();
+  if(!redCanvas||redCanvas.width!==n*ISO_CELL){
+    redCanvas=document.createElement("canvas");
+    redCanvas.width=n*ISO_CELL;redCanvas.height=n*ISO_CELL/2;
+  }
+  var g=redCanvas.getContext("2d");g.clearRect(0,0,redCanvas.width,redCanvas.height);
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++){
+    var rx=mode==="battle"?x:x+偏移,ry=mode==="battle"?y:y+偏移;
+    if(!red[ry]||!red[ry][rx])continue;
+    var c=isoCachePoint(x+.5,y+.5,n);
+    菱形路徑2D(g,c.x,c.y,ISO_CELL/2,ISO_CELL/4);
+    g.fillStyle="rgba(200,50,35,.34)";g.fill();
+    g.strokeStyle="rgba(255,90,60,.35)";g.lineWidth=1;g.stroke();
+  }
+}
+function 刷新紅區快取(){
+  if(mode==="battle"&&B)建紅區快取(B.red);
+  else if(showRed)建紅區快取(計算紅區(S.buildings.map(function(b){return{type:b.type,x:b.x+偏移,y:b.y+偏移};})));
+}
+/* ===== 繪圖（等角投影螢幕座標；邏輯座標一律經 gridToScreen 轉換） ===== */
+/* 去背貼圖介面（預設全空，零外部依賴）：未來把 45 度等角去背圖的
+   路徑字串指定給 buildingSprites[type][lv]（type 為建築代號、lv 為 1～5）
+   即可直接換圖，不需改繪圖邏輯。
+   貼圖以建築菱形底座的底部中心（南角）對齊繪製，寬度自動依佔地縮放；
+   未填路徑、圖片未載入完成或載入失敗時，自動退回下方程式繪製的
+   2.5D 造型，絕不實際請求任何不存在的圖片。 */
+var buildingSprites={main:{},house:{},barracks:{},drill:{},cannon:{},arrow:{},wall:{},gate:{}};
+var spriteCache={};
+function 載入貼圖(path){
+  if(typeof path!=="string"||!path)return null;
+  if(!spriteCache[path]){
+    var img=new Image();
+    img.onerror=function(){img.dataset.failed="1";};
+    img.src=path;spriteCache[path]=img;
+  }
+  var cached=spriteCache[path];
+  return cached.dataset.failed?null:cached;
+}
+function 調色(hex,f){ /* hex 顏色乘上明暗係數 f */
+  var n=parseInt(hex.slice(1),16);
+  var r=Math.min(255,Math.round((n>>16&255)*f)),
+      g=Math.min(255,Math.round((n>>8&255)*f)),
+      b=Math.min(255,Math.round((n&255)*f));
+  return "rgb("+r+","+g+","+b+")";
+}
+function 多邊形(pts,fill,stroke,lw){
+  ctx.beginPath();
+  pts.forEach(function(pt,i){if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y);});
+  ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1.2;ctx.stroke();}
+}
+function 內插(a,b,t){return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};}
+function 上移(pt,dy){return{x:pt.x,y:pt.y-dy};}
+function 建築尺寸(b){
+  var d=建築[b.type],tw=格寬();
+  var C=gridToScreen(b.x+d.寬/2,b.y+d.高/2);
+  var full={T:gridToScreen(b.x,b.y),R:gridToScreen(b.x+d.寬,b.y),
+            B:gridToScreen(b.x+d.寬,b.y+d.高),L:gridToScreen(b.x,b.y+d.高)};
+  var inset={arrow:.7,cannon:.8,wall:.94,gate:.94,drill:.97}[b.type]||.9;
+  var T=內插(C,full.T,inset),R=內插(C,full.R,inset),
+      B=內插(C,full.B,inset),L=內插(C,full.L,inset);
+  var lvScale=.94+b.lv*.045;
+  var wallH=({main:.98,house:.56,barracks:.66,drill:.14,cannon:.82,arrow:1.18,wall:.44,gate:.52}[b.type])*tw*lvScale;
+  var roofH=({main:.52,house:.44,barracks:.38,drill:0,cannon:.13,arrow:.52,wall:.05,gate:.3}[b.type])*tw*lvScale;
+  if(b.type==="main")roofH+=tw*.42; /* 主城雙層屋頂總高 */
+  return{type:b.type,d:d,tw:tw,C:C,full:full,T:T,R:R,B:B,L:L,wallH:wallH,roofH:roofH,
+    totalH:wallH+roofH,footW:full.R.x-full.L.x,footH:full.B.y-full.T.y};
+}
+function 畫屋頂(m,色,eaveScale,ridgeScale,roofHOverride){
+  /* 等角歇山屋頂：屋脊沿邏輯 x 軸方向，可見西南大面＋東南三角面，明暗分明 */
+  var C=m.C,up=m.wallH;
+  var T=上移(內插(C,m.T,eaveScale),up),R=上移(內插(C,m.R,eaveScale),up),
+      B=上移(內插(C,m.B,eaveScale),up),L=上移(內插(C,m.L,eaveScale),up);
+  var vx=(m.R.x-m.L.x)/2*ridgeScale,vy=(m.B.y-m.T.y)/2*ridgeScale;
+  var apexY=C.y-m.wallH-(roofHOverride!==undefined?roofHOverride:m.roofH);
+  var RL={x:C.x-vx,y:apexY-vy},RR={x:C.x+vx,y:apexY+vy};
+  多邊形([T,L,RL],調色(色,.62),"rgba(0,0,0,.35)");          /* 西北面（最暗） */
+  多邊形([T,R,RR,RL],調色(色,.82),"rgba(0,0,0,.35)");       /* 東北面 */
+  多邊形([L,B,RR,RL],調色(色,1.06),"rgba(0,0,0,.4)");       /* 西南大面（最亮） */
+  多邊形([R,B,RR],調色(色,.92),"rgba(0,0,0,.4)");           /* 東南三角面 */
+  ctx.strokeStyle="rgba(246,212,136,.75)";ctx.lineWidth=Math.max(1.4,m.tw*.045);
+  ctx.beginPath();ctx.moveTo(RL.x,RL.y);ctx.lineTo(RR.x,RR.y);ctx.stroke(); /* 屋脊金線 */
+  return{RL:RL,RR:RR,apex:{x:C.x,y:apexY}};
+}
+function 畫城垛(m,色){
+  /* 沿前兩條邊（L→B、B→R）頂端排一排垛口小塊 */
+  var up=m.wallH,steps=Math.max(2,Math.round(m.d.寬*1.6));
+  ctx.fillStyle=調色(色,1.12);ctx.strokeStyle="rgba(0,0,0,.4)";ctx.lineWidth=1;
+  [[m.L,m.B],[m.B,m.R]].forEach(function(edge){
+    for(var i=0;i<steps;i++){
+      var pt=內插(edge[0],edge[1],(i+.5)/steps),w=m.tw*.12,h=m.tw*.13;
+      ctx.beginPath();
+      ctx.moveTo(pt.x-w,pt.y-up);ctx.lineTo(pt.x,pt.y-up-h*.55);
+      ctx.lineTo(pt.x+w,pt.y-up);ctx.lineTo(pt.x+w,pt.y-up+h);
+      ctx.lineTo(pt.x,pt.y-up+h*1.5);ctx.lineTo(pt.x-w,pt.y-up+h);
+      ctx.closePath();ctx.fill();ctx.stroke();
+    }
+  });
+}
+function 畫門窗(m){
+  var tw=m.tw;
+  /* 正面拱門（貼在南角） */
+  if(["main","house","barracks","gate"].indexOf(m.type)>=0){
+    var dw=tw*(m.type==="main"?.52:m.type==="gate"?.46:.36),dh=m.wallH*.66;
+    ctx.fillStyle="#3a2412";
+    ctx.beginPath();
+    ctx.moveTo(m.B.x-dw/2,m.B.y);ctx.lineTo(m.B.x-dw/2,m.B.y-dh+dw/2);
+    ctx.arc(m.B.x,m.B.y-dh+dw/2,dw/2,Math.PI,0);
+    ctx.lineTo(m.B.x+dw/2,m.B.y);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(246,212,136,.8)";ctx.lineWidth=Math.max(1.2,tw*.035);ctx.stroke();
+    ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(m.B.x,m.B.y-dh);ctx.lineTo(m.B.x,m.B.y);ctx.stroke();
+  }
+  /* 左右牆面小窗（暖光） */
+  if(m.d.寬>=2&&m.type!=="drill"){
+    ctx.fillStyle="rgba(255,214,130,.92)";
+    [[m.L,m.B],[m.B,m.R]].forEach(function(edge,side){
+      [0.3,0.7].forEach(function(t){
+        if(side===0&&t===0.7&&m.d.寬<3)return;
+        var pt=內插(edge[0],edge[1],t),w=tw*.15,h=tw*.2,wy=pt.y-m.wallH*.62;
+        ctx.fillRect(pt.x-w/2,wy-h/2,w,h);
+        ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=1;ctx.strokeRect(pt.x-w/2,wy-h/2,w,h);
+      });
+    });
+  }
+}
+function 畫建築覆蓋(b,m,hp,maxHp){
+  var d=m.d,tw=m.tw;
+  /* 名稱字印章（正面牆上；校場印在地面中央） */
+  if(b.type!=="wall"){
+    var sealR=Math.max(8,Math.min(13,tw*(b.type==="main"?.3:.27)));
+    var sx=m.C.x,sy=b.type==="drill"?m.C.y:m.B.y-m.wallH*(["main","house","barracks"].indexOf(b.type)>=0?.8:.52);
+    if(b.type==="gate")sy=m.B.y-m.wallH*.82;
+    ctx.fillStyle="#c8402e";ctx.beginPath();ctx.arc(sx,sy,sealR,0,7);ctx.fill();
+    ctx.strokeStyle="#f6d488";ctx.lineWidth=Math.max(1.4,tw*.04);ctx.stroke();
+    ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font="bold "+Math.round(sealR*1.15)+"px 'Noto Serif TC',serif";
+    ctx.fillText(d.字,sx,sy+1);
+  }
+  /* 等級徽章（左角牆面） */
+  var isWall=b.type==="wall"||b.type==="gate";
+  if(isWall&&b.lv<=1){/* 城牆 1 級不掛徽章，避免整排徽章遮擋後方建築；升級後才顯示 */}
+  else{
+  var br=isWall?Math.max(7,tw*.17):Math.max(8,Math.min(11.5,tw*.21));
+  var bx=isWall?m.B.x:m.L.x+br*.55,by=isWall?m.B.y-br*.5:m.L.y-m.wallH*.66;
+  if(b.type==="drill")by=m.L.y-br*.4;
+  ctx.fillStyle="#e8b64c";ctx.beginPath();ctx.arc(bx,by,br,0,7);ctx.fill();
+  ctx.strokeStyle="#7c5226";ctx.lineWidth=1.6;ctx.stroke();
+  ctx.fillStyle="#3a2705";ctx.font="bold "+Math.round(br*1.05)+"px sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(b.lv,bx,by+1);
+  }
+  /* 血條（屋頂上方） */
+  if(hp!==undefined&&maxHp&&hp<maxHp){
+    var bw=Math.max(34,Math.min(112,m.footW*.72)),bh=Math.max(5,tw*.16);
+    var bxx=m.C.x-bw/2,byy=m.C.y-m.totalH-bh-9;
+    ctx.fillStyle="rgba(0,0,0,.62)";ctx.fillRect(bxx-1,byy-1,bw+2,bh+2);
+    ctx.fillStyle=hp/maxHp>.35?"#7fb069":"#e0573f";
+    ctx.fillRect(bxx,byy,bw*Math.max(0,hp/maxHp),bh);
+  }
+  /* 民居收錢氣泡（屋頂右上） */
+  if(b.type==="house"&&mode!=="battle"&&(b.stored||0)>=20){
+    var full=(b.stored||0)>=建築.house.儲存[b.lv-1]-1;
+    var bob=Math.sin(performance.now()/420+b.id)*3;
+    var px=m.C.x+m.footW*.34,py=m.C.y-m.totalH-tw*.14+bob,pr=Math.max(11,Math.min(16,tw*.32));
+    ctx.fillStyle=full?"#e0573f":"#f6d488";ctx.beginPath();ctx.arc(px,py,pr,0,7);ctx.fill();
+    ctx.strokeStyle="#7c5226";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle="#3a2705";ctx.font="bold "+Math.round(pr*.78)+"px sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(full?"滿":Math.floor(b.stored),px,py+1);
+  }
+  /* 訓練進度（底座南角下方） */
+  if(b.queue&&b.queue.length&&mode!=="battle"){
+    var q=b.queue[0],p=1-q.remaining/q.total;
+    var qw=Math.max(36,m.footW*.6),qh=Math.max(5,tw*.15);
+    ctx.fillStyle="rgba(0,0,0,.62)";ctx.fillRect(m.C.x-qw/2,m.full.B.y+4,qw,qh);
+    ctx.fillStyle="#7fb069";ctx.fillRect(m.C.x-qw/2+1,m.full.B.y+5,(qw-2)*p,qh-2);
+  }
+}
+function 畫建築(b,hp,maxHp,alpha){
+  var m=建築尺寸(b),d=m.d,tw=m.tw;
+  ctx.save();if(alpha!==undefined)ctx.globalAlpha=alpha;
+  /* 地面陰影＋石砌底座菱形 */
+  ctx.fillStyle="rgba(0,0,0,.32)";
+  ctx.beginPath();ctx.ellipse(m.C.x+tw*.1,m.C.y+m.footH*.16,m.footW*.54,m.footW*.27,0,0,7);ctx.fill();
+  多邊形([m.full.T,m.full.R,m.full.B,m.full.L],"rgba(52,46,38,.55)","rgba(0,0,0,.35)",1.2);
+  /* 去背貼圖優先：以菱形底座底部中心（南角）對齊 */
+  var spritePath=buildingSprites[b.type]&&buildingSprites[b.type][b.lv];
+  var sprite=spritePath?載入貼圖(spritePath):null;
+  if(sprite&&sprite.complete&&sprite.naturalWidth>0){
+    var sw=m.footW*1.12,sh=sw*sprite.naturalHeight/sprite.naturalWidth;
+    ctx.drawImage(sprite,m.C.x-sw/2,m.full.B.y-sh,sw,sh);
+    畫建築覆蓋(b,m,hp,maxHp);
+    ctx.restore();return;
+  }
+  if(b.type==="drill"){
+    /* 校場：低矮演武平台＋中央圓陣＋四角旗柱 */
+    多邊形([上移(m.L,m.wallH),上移(m.B,m.wallH),m.B,m.L],調色(d.色,.7),"rgba(0,0,0,.4)");
+    多邊形([上移(m.B,m.wallH),上移(m.R,m.wallH),m.R,m.B],調色(d.色,.92),"rgba(0,0,0,.4)");
+    多邊形([上移(m.T,m.wallH),上移(m.R,m.wallH),上移(m.B,m.wallH),上移(m.L,m.wallH)],
+      調色(d.色,1.18),"rgba(0,0,0,.4)");
+    ctx.strokeStyle="rgba(255,233,187,.65)";ctx.lineWidth=Math.max(1.4,tw*.045);
+    ctx.beginPath();ctx.ellipse(m.C.x,m.C.y-m.wallH,m.footW*.3,m.footW*.15,0,0,7);ctx.stroke();
+    [m.T,m.R,m.L].forEach(function(pt,i){
+      var top=上移(pt,m.wallH+tw*.85);
+      ctx.strokeStyle="#3a2a16";ctx.lineWidth=Math.max(1.6,tw*.05);
+      ctx.beginPath();ctx.moveTo(pt.x,pt.y-m.wallH);ctx.lineTo(top.x,top.y);ctx.stroke();
+      ctx.fillStyle=i===1?"#c8402e":"#e8b64c";
+      ctx.beginPath();ctx.moveTo(top.x,top.y);
+      ctx.lineTo(top.x+tw*.42,top.y+tw*.13);ctx.lineTo(top.x,top.y+tw*.27);
+      ctx.closePath();ctx.fill();
+    });
+    畫建築覆蓋(b,m,hp,maxHp);ctx.restore();return;
+  }
+  /* 左右兩面牆：左面（西南）較暗、右面（東南）較亮 */
+  var Lup=上移(m.L,m.wallH),Bup=上移(m.B,m.wallH),Rup=上移(m.R,m.wallH),Tup=上移(m.T,m.wallH);
+  var wallColor=b.type==="main"?"#9c4633":d.色;
+  多邊形([Lup,Bup,m.B,m.L],調色(wallColor,.74),"rgba(0,0,0,.42)");
+  多邊形([Bup,Rup,m.R,m.B],調色(wallColor,1.04),"rgba(0,0,0,.42)");
+  /* 牆面石紋橫線 */
+  ctx.strokeStyle="rgba(0,0,0,.18)";ctx.lineWidth=1;
+  [.34,.67].forEach(function(t){
+    var a=內插(m.L,Lup,t),bb=內插(m.B,Bup,t),c=內插(m.R,Rup,t);
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(bb.x,bb.y);ctx.lineTo(c.x,c.y);ctx.stroke();
+  });
+  if(b.type==="main"){ /* 主城朱紅立柱 */
+    ctx.strokeStyle="#8c2f22";ctx.lineWidth=Math.max(2.4,tw*.09);
+    [m.L,m.B,m.R].forEach(function(pt){
+      ctx.beginPath();ctx.moveTo(pt.x,pt.y);ctx.lineTo(pt.x,pt.y-m.wallH);ctx.stroke();});
+  }
+  畫門窗(m);
+  if(b.type==="wall"||b.type==="cannon"){
+    /* 平頂塔台／城牆：頂面菱形＋城垛 */
+    多邊形([Tup,Rup,Bup,Lup],調色(d.頂,1.15),"rgba(0,0,0,.42)");
+    畫城垛(m,d.色);
+    if(b.type==="cannon"){ /* 砲管朝東南 */
+      var base={x:m.C.x,y:m.C.y-m.wallH-tw*.1};
+      var muzzle={x:m.C.x+tw*.62,y:m.C.y-m.wallH+tw*.12};
+      ctx.strokeStyle="#241a12";ctx.lineWidth=Math.max(4,tw*.17);ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(base.x,base.y);ctx.lineTo(muzzle.x,muzzle.y);ctx.stroke();
+      ctx.fillStyle="#120d08";ctx.beginPath();ctx.arc(muzzle.x,muzzle.y,tw*.13,0,7);ctx.fill();
+      ctx.fillStyle="#4e2c36";ctx.beginPath();ctx.arc(base.x,base.y,tw*.24,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(246,212,136,.7)";ctx.lineWidth=1.6;ctx.stroke();
+    }
+  }else if(b.type==="arrow"){
+    /* 箭塔：木造瞭望台＋尖錐屋頂 */
+    多邊形([Tup,Rup,Bup,Lup],"#7c5a34","rgba(0,0,0,.42)");
+    var roof=畫屋頂(m,d.頂,1.14,.06);
+    ctx.strokeStyle="#3a2705";ctx.lineWidth=Math.max(1.6,tw*.05);
+    ctx.beginPath();ctx.moveTo(roof.apex.x,roof.apex.y);
+    ctx.lineTo(roof.apex.x,roof.apex.y-tw*.34);ctx.stroke();
+    ctx.fillStyle="#c8402e";ctx.beginPath();
+    ctx.moveTo(roof.apex.x,roof.apex.y-tw*.34);
+    ctx.lineTo(roof.apex.x+tw*.4,roof.apex.y-tw*.22);
+    ctx.lineTo(roof.apex.x,roof.apex.y-tw*.1);ctx.closePath();ctx.fill();
+  }else{
+    var roof2=畫屋頂(m,b.type==="main"?"#7d2a1c":d.頂,1.09,b.type==="gate"?.1:.34,b.type==="main"?m.roofH*.42:undefined);
+    if(b.type==="main"){
+      /* 主城第二層小樓＋金旗（roofH 已含雙層總高，下層屋頂只佔一部分） */
+      var upper={C:m.C,T:內插(m.C,m.T,.52),R:內插(m.C,m.R,.52),
+        B:內插(m.C,m.B,.52),L:內插(m.C,m.L,.52),tw:tw,d:d,
+        wallH:m.wallH+m.roofH*.45,roofH:m.roofH*.55};
+      var baseH=m.wallH+m.roofH*.12; /* 上層小樓坐在下層屋頂上，不落地 */
+      var uL=上移(upper.L,upper.wallH),uB=上移(upper.B,upper.wallH),uR=上移(upper.R,upper.wallH);
+      var uL0=上移(upper.L,baseH),uB0=上移(upper.B,baseH),uR0=上移(upper.R,baseH);
+      多邊形([uL,uB,uB0,uL0],調色("#d8bd8a",.78),"rgba(0,0,0,.4)");
+      多邊形([uB,uR,uR0,uB0],調色("#d8bd8a",1.02),"rgba(0,0,0,.4)");
+      ctx.fillStyle="rgba(255,214,130,.95)";
+      [[uL0,uB0],[uB0,uR0]].forEach(function(edge){
+        var pt=內插(edge[0],edge[1],.5);
+        ctx.fillRect(pt.x-tw*.08,pt.y-(upper.wallH-baseH)*.72,tw*.16,tw*.2);
+      });
+      ctx.strokeStyle="#8c2f22";ctx.lineWidth=Math.max(2,tw*.07);
+      [[uL0,uL],[uB0,uB],[uR0,uR]].forEach(function(pair){
+        ctx.beginPath();ctx.moveTo(pair[0].x,pair[0].y);ctx.lineTo(pair[1].x,pair[1].y);ctx.stroke();});
+      var top=畫屋頂(upper,"#7d2a1c",1.12,.3);
+      ctx.strokeStyle="#3a2705";ctx.lineWidth=Math.max(1.8,tw*.055);
+      ctx.beginPath();ctx.moveTo(top.apex.x,top.apex.y);
+      ctx.lineTo(top.apex.x,top.apex.y-tw*.52);ctx.stroke();
+      ctx.fillStyle="#e8b64c";ctx.beginPath();
+      ctx.moveTo(top.apex.x,top.apex.y-tw*.52);
+      ctx.lineTo(top.apex.x+tw*.58,top.apex.y-tw*.37);
+      ctx.lineTo(top.apex.x,top.apex.y-tw*.2);ctx.closePath();ctx.fill();
+    }
+    if(b.type==="barracks"){ /* 兵營軍旗 */
+      ctx.strokeStyle="#2e2416";ctx.lineWidth=Math.max(1.6,tw*.05);
+      ctx.beginPath();ctx.moveTo(roof2.apex.x,roof2.apex.y);
+      ctx.lineTo(roof2.apex.x,roof2.apex.y-tw*.46);ctx.stroke();
+      ctx.fillStyle="#5b6e46";ctx.beginPath();
+      ctx.moveTo(roof2.apex.x,roof2.apex.y-tw*.46);
+      ctx.lineTo(roof2.apex.x+tw*.5,roof2.apex.y-tw*.33);
+      ctx.lineTo(roof2.apex.x,roof2.apex.y-tw*.18);ctx.closePath();ctx.fill();
+    }
+    if(b.type==="house"){ /* 民居煙囪 */
+      var chx=m.C.x-m.footW*.2,chy=m.C.y-m.wallH-m.roofH*.55;
+      ctx.fillStyle="#6e6252";ctx.fillRect(chx-tw*.09,chy-tw*.3,tw*.18,tw*.34);
+      ctx.fillStyle="rgba(255,255,255,.35)";
+      ctx.beginPath();ctx.arc(chx,chy-tw*.42,tw*.11,0,7);ctx.fill();
+      ctx.beginPath();ctx.arc(chx+tw*.08,chy-tw*.58,tw*.15,0,7);ctx.fill();
+    }
+  }
+  畫建築覆蓋(b,m,hp,maxHp);
+  ctx.restore();
+}
+function 畫菱形格(x,y,w,h,fill,stroke,lw){
+  多邊形([gridToScreen(x,y),gridToScreen(x+w,y),gridToScreen(x+w,y+h),gridToScreen(x,y+h)],
+    fill,stroke,lw);
+}
+function 深度鍵建築(b){var d=建築[b.type];return b.x+d.寬+b.y+d.高;} /* 底角（南角）深度 */
+function 畫單位(u){
+  var tw=格寬(),pos=gridToScreen(u.x,u.y);
+  var r=Math.max(7,tw*(u.hero?.46:.31));
+  /* 地面落點就是邏輯座標投影點：陰影中心對齊 pos，身體站在落點上方，
+     點哪個菱形格，士兵就站在那個菱形格裡，不往下偏移。 */
+  ctx.fillStyle="rgba(0,0,0,.32)";
+  ctx.beginPath();ctx.ellipse(pos.x,pos.y+r*.1,r*.95,r*.42,0,0,7);ctx.fill();
+  var cy=pos.y-r*.82;
+  ctx.fillStyle=u.enemy?"#7a2e22":(u.hero?"#c8402e":"#2e4a6b");
+  ctx.beginPath();ctx.arc(pos.x,cy,r,0,7);ctx.fill();
+  ctx.strokeStyle=u.hero?"#ffd9a8":"rgba(255,255,255,.65)";
+  ctx.lineWidth=u.hero?2.6:1.4;ctx.stroke();
+  ctx.fillStyle="#fff";ctx.font="bold "+Math.round(r*1.05)+"px 'Noto Serif TC',serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(u.hero?"氓":兵種[u.type].字,pos.x,cy+1);
+  if(u.hp<u.maxHp){
+    var bw=r*2,bh=Math.max(4,tw*.14);
+    ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(pos.x-bw/2,cy-r-bh-4,bw,bh);
+    ctx.fillStyle="#7fb069";
+    ctx.fillRect(pos.x-bw/2+1,cy-r-bh-3,(bw-2)*Math.max(0,u.hp/u.maxHp),bh-2);
+  }
+}
+function 畫地圖(){
+  var n=地圖格數(),tw=格寬(),mapW=n*tw,mapH=n*tw/2;
+  if(!terrainCanvas||terrainMode!==mode)建地形快取();
+  var shakeX=0,shakeY=0;
+  if(B&&B.shake>0){shakeX=(Math.random()-.5)*B.shake;shakeY=(Math.random()-.5)*B.shake;}
+  ctx.setTransform(view.dpr,0,0,view.dpr,view.dpr*shakeX,view.dpr*shakeY);
+  /* 地圖外延伸地形：同投影的菱形格線鋪滿全螢幕，不留黑邊 */
+  var bgGrad=ctx.createRadialGradient(view.w/2,view.h/2,60,view.w/2,view.h/2,Math.max(view.w,view.h)*.75);
+  if(mode==="battle"){bgGrad.addColorStop(0,"#8a7a52");bgGrad.addColorStop(1,"#5f5138");}
+  else{bgGrad.addColorStop(0,"#4c554c");bgGrad.addColorStop(1,"#2e362f");}
+  ctx.fillStyle=bgGrad;ctx.fillRect(-24,-24,view.w+48,view.h+48);
+  var corners=[screenToGrid(0,0),screenToGrid(view.w,0),screenToGrid(0,view.h),screenToGrid(view.w,view.h)];
+  var gxMin=Math.floor(Math.min.apply(null,corners.map(function(c){return c.x})))-1,
+      gxMax=Math.ceil(Math.max.apply(null,corners.map(function(c){return c.x})))+1,
+      gyMin=Math.floor(Math.min.apply(null,corners.map(function(c){return c.y})))-1,
+      gyMax=Math.ceil(Math.max.apply(null,corners.map(function(c){return c.y})))+1;
+  ctx.strokeStyle=mode==="battle"?"rgba(60,50,30,.30)":"rgba(16,24,20,.38)";ctx.lineWidth=1;
+  ctx.beginPath();
+  for(var gx=gxMin;gx<=gxMax;gx++){
+    var p1=gridToScreen(gx,gyMin),p2=gridToScreen(gx,gyMax);
+    ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);
+  }
+  for(var gy=gyMin;gy<=gyMax;gy++){
+    var p3=gridToScreen(gxMin,gy),p4=gridToScreen(gxMax,gy);
+    ctx.moveTo(p3.x,p3.y);ctx.lineTo(p4.x,p4.y);
+  }
+  ctx.stroke();
+  /* 離屏菱形地形整張貼上（菱形外框左上角 = cam.x-mapW/2, cam.y） */
+  ctx.drawImage(terrainCanvas,cam.x-mapW/2,cam.y,mapW,mapH);
+  /* 紅區覆蓋（菱形快取） */
+  if(showRed){
+    if(!redCanvas||redCanvas.width!==n*ISO_CELL)刷新紅區快取();
+    if(redCanvas)ctx.drawImage(redCanvas,cam.x-mapW/2,cam.y,mapW,mapH);
+  }
+  if(mode==="battle"&&B){
+    /* 出兵落點菱形標記（淡出）：被點選的那一格亮起，士兵站在格內 */
+    if(B.deployMark&&B.deployMark.t>0){
+      var dm=B.deployMark,da=Math.min(1,dm.t/.55);
+      畫菱形格(dm.x,dm.y,1,1,"rgba(140,200,255,"+(.4*da)+")",
+        "rgba(200,230,255,"+(.95*da)+")",2.4);
+    }
+    /* 畫家深度排序：建築底角與單位位置合併由遠到近，前方自然遮擋後方 */
+    var renderList=[];
+    B.buildings.forEach(function(b){renderList.push({key:深度鍵建築(b),b:b});});
+    B.units.forEach(function(u){if(u.hp>0)renderList.push({key:u.x+u.y,u:u});});
+    renderList.sort(function(a,b){return a.key-b.key;});
+    renderList.forEach(function(item){
+      if(item.u){畫單位(item.u);return;}
+      var b=item.b;
+      if(b.hp>0)畫建築(b,b.hp,b.maxHp);
+      else{ /* 廢墟：壓扁的菱形瓦礫 */
+        var d=建築[b.type];
+        畫菱形格(b.x+.12,b.y+.12,d.寬-.24,d.高-.24,"rgba(70,55,40,.65)","rgba(0,0,0,.4)",1.4);
+        var c1=gridToScreen(b.x+.25,b.y+.25),c2=gridToScreen(b.x+d.寬-.25,b.y+d.高-.25),
+            c3=gridToScreen(b.x+d.寬-.25,b.y+.25),c4=gridToScreen(b.x+.25,b.y+d.高-.25);
+        ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(c1.x,c1.y);ctx.lineTo(c2.x,c2.y);
+        ctx.moveTo(c3.x,c3.y);ctx.lineTo(c4.x,c4.y);ctx.stroke();
+      }
+    });
+    B.effects.forEach(function(e){
+      var pos=gridToScreen(e.x,e.y),rx=e.r*tw*.72;
+      ctx.strokeStyle="rgba(255,190,90,"+Math.max(0,e.t)+")";ctx.lineWidth=3.4;
+      ctx.beginPath();ctx.ellipse(pos.x,pos.y,rx,rx/2,0,0,7);ctx.stroke();});
+    B.projectiles.forEach(function(p){
+      var pos=gridToScreen(p.x,p.y);
+      var lift=Math.sin(Math.min(1,p.t)*Math.PI)*tw*.55; /* 拋物線高度 */
+      ctx.fillStyle=p.color;ctx.beginPath();
+      ctx.arc(pos.x,pos.y-lift,Math.max(2.6,tw*.11),0,7);ctx.fill();});
+  }else{
+    var dragId=(G.type==="building")?G.buildingId:movingId;
+    /* 深度排序後繪製，前排建築遮擋後排 */
+    S.buildings.slice().sort(function(a,b){return 深度鍵建築(a)-深度鍵建築(b);})
+      .forEach(function(b){畫建築(b,undefined,undefined,b.id===dragId&&ghost?.35:1);});
+    var sel=找建築(selId);
+    if(sel){var d=建築[sel.type];
+      ctx.save();ctx.shadowColor="rgba(246,212,136,.9)";ctx.shadowBlur=12;
+      畫菱形格(sel.x,sel.y,d.寬,d.高,null,"#f6d488",3);
+      ctx.restore();}
+    if(ghost&&(placing||movingId||G.type==="building")){
+      var gt=placing||(找建築(movingId||G.buildingId)||{}).type;
+      if(gt){var gd=建築[gt],chk=檢查擺放(gt,ghost.x,ghost.y,movingId||G.buildingId||null);
+        /* 逐格菱形底格：綠色合法／紅色非法，精準對齊佔地 */
+        for(var cy2=0;cy2<gd.高;cy2++)for(var cx2=0;cx2<gd.寬;cx2++)
+          畫菱形格(ghost.x+cx2,ghost.y+cy2,1,1,
+            chk.ok?"rgba(90,200,90,.42)":"rgba(220,60,40,.48)",
+            chk.ok?"rgba(87,217,94,.8)":"rgba(255,75,51,.85)",1.4);
+        畫建築({type:gt,x:ghost.x,y:ghost.y,lv:(找建築(movingId||G.buildingId)||{lv:1}).lv,stored:0,queue:[]},undefined,undefined,.85);
+        畫菱形格(ghost.x,ghost.y,gd.寬,gd.高,null,chk.ok?"#57d95e":"#ff4b33",3);
+        /* 佔地中心標記：吸附點一目了然，影子中心精準對齊菱形佔地中心 */
+        var gc=gridToScreen(ghost.x+gd.寬/2,ghost.y+gd.高/2);
+        ctx.fillStyle=chk.ok?"#57d95e":"#ff4b33";
+        ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.arc(gc.x,gc.y,4.2,0,7);ctx.fill();ctx.stroke();}}
+  }
+  /* 特效層（錨點邏輯座標經投影，上浮／擴散以螢幕像素計算） */
+  ripples.forEach(function(r){
+    var pos=gridToScreen(r.x,r.y),rx=r.r*tw*.72;
+    ctx.strokeStyle=r.color+Math.max(0,.85-r.t*1.2)+")";ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.ellipse(pos.x,pos.y,rx,rx/2,0,0,7);ctx.stroke();});
+  particles.forEach(function(p){
+    var pos=gridToScreen(p.x,p.y);
+    ctx.globalAlpha=Math.max(0,1-p.t/p.life);
+    ctx.fillStyle=p.color;ctx.beginPath();
+    ctx.arc(pos.x+p.ox,pos.y+p.oy-tw*.5,p.size,0,7);ctx.fill();});
+  ctx.globalAlpha=1;
+  floaters.forEach(function(f){
+    var pos=gridToScreen(f.x,f.y);
+    var a=f.t<.15?f.t/.15:Math.max(0,1-(f.t-.7)/(f.life-.7));
+    ctx.globalAlpha=Math.min(1,a);
+    ctx.font="bold "+Math.max(13,Math.round(f.size*tw*.95))+"px 'Noto Serif TC',sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.lineWidth=3.4;ctx.strokeStyle="rgba(20,12,4,.85)";
+    var fy=pos.y-tw*.85-f.t*44;
+    ctx.strokeText(f.text,pos.x,fy);ctx.fillStyle=f.color;ctx.fillText(f.text,pos.x,fy);});
+  ctx.globalAlpha=1;
+  ctx.setTransform(1,0,0,1,0,0);
+}
+/* ===== 介面刷新（嚴格原則：每秒計時器只呼叫 刷新數值，不重建按鈕 DOM） ===== */
+function 更新狀態列(){
+  document.getElementById("stFunds").textContent=Math.floor(S.funds);
+  document.getElementById("stRate").textContent="+"+每分鐘產量()+"/分";
+  document.getElementById("fundsFill").style.width=Math.min(100,S.funds/資金上限()*100)+"%";
+  document.getElementById("stPop").textContent=駐軍人口()+(排隊人口()?"+"+排隊人口():"");
+  document.getElementById("stPopCap").textContent="/"+駐軍上限();
+  document.getElementById("stMain").textContent="Lv"+主城等級();
+  document.getElementById("setInfo").textContent=
+    (mode==="battle"?"攻城中":mode==="edit"?"編輯城鎮":"城鎮經營")+"・主城稅收 "+稅收表[主城等級()-1]+"/分"+
+    "・資金上限 "+資金上限()+"・科技 攻"+S.tech.atk+" 防"+S.tech.def+" 血"+S.tech.hp+"・"+lastSaveText;
+  document.getElementById("setRed").textContent="紅區預覽："+(showRed?"開":"關");
+  var undo=document.getElementById("undoBtn");
+  var showUndo=mode!=="battle"&&undoStack.length>0;
+  if(undo.classList.contains("show")!==showUndo)undo.classList.toggle("show",showUndo);
+  if(showUndo)undo.textContent="復原（"+undoStack.length+"）";
+}
+function 更新抽屜動態(){
+  /* 只就地更新已開啟抽屜裡會變的數字／進度條，不重設抽屜內容，按鈕 DOM 不變 */
+  if(sheetType!=="building")return;
+  var b=找建築(selId);if(!b)return;
+  if(b.type==="house"){
+    var stored=Math.floor(b.stored||0);
+    var el=document.getElementById("pStored");
+    if(el&&el.textContent!==String(stored))el.textContent=stored;
+    var btn=document.getElementById("pCollect");
+    if(btn){var label="收取 "+stored+" 資金";if(btn.textContent!==label)btn.textContent=label;}
+  }
+  if(b.type==="barracks"&&b.queue){
+    b.queue.forEach(function(q,i){
+      var r=document.querySelector("[data-q-remaining='"+i+"']");
+      if(r)r.textContent=Math.ceil(q.remaining);
+      var bar=document.querySelector("[data-q-bar='"+i+"']");
+      if(bar)bar.style.width=Math.round((1-q.remaining/q.total)*100)+"%";
+    });
+  }
+}
+function 刷新數值(){
+  /* 每秒定時器專用：只更新頂部資源條文字、資金進度條、抽屜動態數字。
+     絕不重建 Dock、兵種卡、抽屜或選單的按鈕 DOM，確保點擊零漏接。
+     完整 刷新() 只在使用者操作或訓練完成時呼叫；地圖由主迴圈每幀繪製。 */
+  更新狀態列();更新抽屜動態();
+}
+function 刷新(){
+  更新狀態列();
+  var editBtn=document.getElementById("dockEdit");
+  editBtn.classList.toggle("on",mode==="edit");
+  document.getElementById("dockEditLabel").textContent=mode==="edit"?"完成編輯":"編輯模式";
+  document.getElementById("battleRedBtn").classList.toggle("on",showRed);
+  更新擺放列();
+  if(sheetType==="building"){
+    if(找建築(selId))畫建築抽屜();
+    else 關抽屜();
+  }else if(sheetType==="build")畫建造抽屜();
+  if(mode==="battle")更新兵種卡數值();
+  if(showRed)刷新紅區快取();
+}
+function 更新擺放列(){
+  var bar=document.getElementById("placeBar"),txt=document.getElementById("placeText"),
+      ok=document.getElementById("placeOk");
+  document.body.classList.toggle("placing",mode!=="battle"&&!!(placing||movingId));
+  if(mode==="battle"||(!placing&&!movingId)){bar.classList.remove("show");return;}
+  bar.classList.add("show");
+  if(placing==="wall"){txt.textContent="城牆：按住拖曳連鋪（每段 10）";ok.textContent="完成";}
+  else if(placing){txt.textContent="擺放"+建築[placing].名+"・"+建築[placing].費用[0]+" 資金";ok.textContent="確認建造";}
+  else{var b=找建築(movingId);txt.textContent="移動"+(b?建築[b.type].名:"建築");ok.textContent="確認移動";}
+}
+/* ===== 底部抽屜 ===== */
+function 設定抽屜高度(frac,animate){
+  sheetFrac=Math.max(.22,Math.min(.78,frac));
+  var sheet=document.getElementById("sheet");
+  if(animate){sheet.classList.add("anim");
+    clearTimeout(sheet._animH);
+    sheet._animH=setTimeout(function(){sheet.classList.remove("anim");},320);}
+  else sheet.classList.remove("anim");
+  sheet.style.height=Math.round(sheetFrac*view.h)+"px"; /* 以實際可視高度計算，預設精準 36% */
+  document.getElementById("sheetHandle").setAttribute("aria-valuenow",Math.round(sheetFrac*100));
+}
+function 鏡頭避開建築(b){
+  /* 開抽屜時平滑移動鏡頭，讓建築落在未被抽屜蓋住的上半部可視區中央 */
+  if(!b||mode==="battle")return;
+  var d=建築[b.type],tw=格寬();
+  var topBar=document.getElementById("topbar").getBoundingClientRect();
+  var visibleTop=topBar.bottom+10;
+  var visibleBottom=view.h-view.h*sheetFrac-10;
+  var cx=view.w/2,cy=(visibleTop+visibleBottom)/2;
+  var gx=b.x+d.寬/2,gy=b.y+d.高/2; /* 建築菱形底座中心，經等角投影對齊可視區中央 */
+  var tx=cx-(gx-gy)*tw/2,ty=cy-(gx+gy)*tw/4+tw*.5; /* +tw*.5 補償建築立體高度，視覺中心置中 */
+  cam.vx=cam.vy=0;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    cam.x=tx;cam.y=ty;camAnim=null;夾鏡頭();return;}
+  camAnim={t:0,from:{x:cam.x,y:cam.y,zoom:cam.zoom},to:{x:tx,y:ty,zoom:cam.zoom}};
+}
+function 開抽屜(type){
+  sheetType=type;
+  設定抽屜高度(.36,false); /* 預設約 36% 螢幕高，先露標題、升級與移動，其餘捲動或上拉 */
+  sheetScrollReset=true;
+  if(type==="building")畫建築抽屜();else 畫建造抽屜();
+  var sheet=document.getElementById("sheet");
+  sheet.classList.add("open");sheet.removeAttribute("inert");
+  document.getElementById("sheetHandle").tabIndex=0;
+  if(type==="building")鏡頭避開建築(找建築(selId));
+}
+function 關抽屜(){
+  sheetType=null;
+  var sheet=document.getElementById("sheet");
+  sheet.classList.remove("open");sheet.setAttribute("inert","");
+  document.getElementById("sheetHandle").tabIndex=-1;
+  鏡頭回界內();
+}
+function 綁定抽屜把手(){
+  var sheet=document.getElementById("sheet"),handle=document.getElementById("sheetHandle");
+  var drag=null;
+  function 切換高度(){
+    設定抽屜高度(sheetFrac>.475?.30:.65,true); /* 點按把手：精簡 30% ↔ 展開 65% */
+    if(sheetType==="building")鏡頭避開建築(找建築(selId));
+  }
+  handle.addEventListener("pointerdown",function(e){
+    e.preventDefault();
+    try{handle.setPointerCapture(e.pointerId);}catch(err){}
+    sheet.classList.remove("anim");sheet.classList.add("dragging");
+    drag={id:e.pointerId,startY:e.clientY,startFrac:sheetFrac,rawFrac:sheetFrac,
+      lastY:e.clientY,lastT:performance.now(),vy:0,downAt:performance.now()};
+  });
+  handle.addEventListener("pointermove",function(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    e.preventDefault();
+    var now=performance.now(),dt=Math.max(1,now-drag.lastT);
+    drag.vy=drag.vy*.6+((e.clientY-drag.lastY)/dt)*.4; /* px/ms，正值往下 */
+    drag.lastY=e.clientY;drag.lastT=now;
+    drag.rawFrac=drag.startFrac+(drag.startY-e.clientY)/view.h;
+    var show=Math.max(.12,Math.min(.78,drag.rawFrac)); /* 可拉到 22% 以下預覽關閉 */
+    sheetFrac=show;
+    sheet.style.height=(show*view.h)+"px"; /* 即時跟著手指伸縮 */
+    handle.setAttribute("aria-valuenow",Math.round(Math.max(.22,Math.min(.78,show))*100));
+  });
+  function 放開(e,cancelled){
+    if(!drag||drag.id!==e.pointerId)return;
+    var d=drag;drag=null;sheet.classList.remove("dragging");
+    var dist=Math.abs(e.clientY-d.startY),held=performance.now()-d.downAt;
+    if(cancelled){設定抽屜高度(d.rawFrac,true);return;}
+    if(dist<8&&held<500){切換高度();return;} /* 點一下把手切換高度 */
+    if(d.rawFrac<.20||(d.vy>1.0&&d.rawFrac<.32)){
+      /* 往下拉到底（或快速下甩）快速關閉 */
+      if(sheetType==="building")selId=null;
+      關抽屜();刷新();return;
+    }
+    設定抽屜高度(d.rawFrac,d.rawFrac<.22||d.rawFrac>.78); /* 放開停在該高度，內容可捲動 */
+    if(sheetType==="building")鏡頭避開建築(找建築(selId));
+  }
+  handle.addEventListener("pointerup",function(e){放開(e,false);});
+  handle.addEventListener("pointercancel",function(e){放開(e,true);});
+  handle.addEventListener("keydown",function(e){
+    if(e.key==="ArrowUp"){e.preventDefault();設定抽屜高度(sheetFrac+.06,true);
+      if(sheetType==="building")鏡頭避開建築(找建築(selId));}
+    else if(e.key==="ArrowDown"){e.preventDefault();設定抽屜高度(sheetFrac-.06,true);
+      if(sheetType==="building")鏡頭避開建築(找建築(selId));}
+    else if(e.key==="Enter"||e.key===" "){e.preventDefault();切換高度();}
+  });
+}
+function 建築功能文字(b){
+  var d=建築[b.type],s="生命 "+d.生命[b.lv-1];
+  if(b.type==="main")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 6・資金上限 "+資金上限表[b.lv-1]+"・稅收 "+稅收表[b.lv-1]+"/分";
+  if(b.type==="house")s+="・產量 "+d.產量[b.lv-1]+"/分・儲存上限 "+d.儲存[b.lv-1]+"・已存 <span id='pStored'>"+Math.floor(b.stored||0)+"</span>";
+  if(b.type==="barracks")s+="・每座駐軍上限 "+d.駐軍[b.lv-1]+"・全城上限 "+駐軍上限();
+  if(b.type==="cannon")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 "+d.射程[b.lv-1]+"・間隔 "+d.間隔[b.lv-1]+" 秒・盲區 3";
+  if(b.type==="arrow")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 "+d.射程[b.lv-1]+"・間隔 "+d.間隔[b.lv-1]+" 秒";
+  if(b.type==="drill")s+="・科技 攻 Lv"+S.tech.atk+"／防 Lv"+S.tech.def+"／血 Lv"+S.tech.hp;
+  return s;
+}
+function 主城升級條件(lv){
+  function cnt(t){return 數量(t);} function cntLv(t,l){return S.buildings.filter(function(b){return b.type===t&&b.lv>=l}).length;}
+  function maxLv(t){return S.buildings.filter(function(b){return b.type===t}).reduce(function(m,b){return Math.max(m,b.lv)},0);}
+  if(lv===2)return[["民居 2 座",cnt("house")>=2],["兵營 1 座",cnt("barracks")>=1]];
+  if(lv===3)return[["民居 3 座",cnt("house")>=3],["兵營 2 級",maxLv("barracks")>=2],["校場 1 座",cnt("drill")>=1],["箭塔 2 座",cnt("arrow")>=2]];
+  if(lv===4)return[["民居 4 座",cnt("house")>=4],["其中 2 座民居 3 級",cntLv("house",3)>=2],["兵營 3 級",maxLv("barracks")>=3],["砲塔 2 座",cnt("cannon")>=2]];
+  if(lv===5)return[["民居 5 座",cnt("house")>=5],["其中 3 座民居 4 級",cntLv("house",4)>=3],["兵營 4 級",maxLv("barracks")>=4],["校場 4 級",maxLv("drill")>=4],["箭塔 4 座",cnt("arrow")>=4],["砲塔 3 座",cnt("cannon")>=3]];
+  return[];
+}
+function 畫建造抽屜(){
+  var c=document.getElementById("sheetContent"),prevScroll=c.scrollTop;
+  var html="<div class='sheetHead'><h3>建造</h3><button id='buildClose' class='sheetClose' type='button'>關閉</button></div><p>選一座建築，抽屜會收起，拖曳地圖上的影子找位置（綠色菱形底格合法、紅色非法），再按確認。城牆可按住拖曳連續鋪設。</p><div class='buildRow'>";
+  ["house","barracks","drill","cannon","arrow","wall"].forEach(function(k){var d=建築[k];
+    var locked=k==="drill"&&主城等級()<2, full=數量(k)>=上限(k);
+    html+="<button class='buildCard"+(placing===k?" sel":"")+"' data-build='"+k+"'>"+
+      "<span class='seal'>"+d.字+"</span><span class='nm'>"+d.名+"</span>"+
+      "<small>費用 "+d.費用[0]+"・"+d.寬+"×"+d.高+"<br>已建 "+數量(k)+" / 上限 "+上限(k)+
+      (locked?"<br>主城 2 級解鎖":"")+(full&&!locked?"<br>已達上限，升級主城":"")+"</small></button>";});
+  html+="</div>";
+  c.innerHTML=html;
+  c.scrollTop=sheetScrollReset?0:prevScroll;sheetScrollReset=false;
+  document.getElementById("buildClose").onclick=function(){關抽屜();刷新();};
+  c.querySelectorAll("[data-build]").forEach(function(btn){btn.onclick=function(){
+    var k=btn.getAttribute("data-build"),d=建築[k];
+    if(k==="drill"&&主城等級()<2){toast("校場需要主城 2 級，先升級主城");return;}
+    if(數量(k)>=上限(k)){toast(d.名+"已達上限（"+上限(k)+"），先升級主城");return;}
+    if(S.funds<d.費用[0]){toast("資金不足：蓋"+d.名+"需要 "+d.費用[0]+"，先收民居或出征賺錢");return;}
+    mode="edit";placing=k;movingId=null;selId=null;關抽屜();
+    var center=螢幕轉世界(view.w/2,view.h/2);
+    ghost={x:夾格(Math.round(center.x-d.寬/2),d.寬),y:夾格(Math.round(center.y-d.高/2),d.高)};
+    hint(k==="wall"?"按住地圖拖曳連續鋪城牆，每段 10 資金；雙指可縮放地圖。":"拖曳影子找位置，綠色菱形底格合法、紅色非法，按「確認建造」。");
+    刷新();};});
+}
+function 夾格(v,size){return Math.max(0,Math.min(城鎮格數-size,v));}
+function 畫建築抽屜(){
+  var b=找建築(selId);if(!b)return;
+  var d=建築[b.type],c=document.getElementById("sheetContent"),prevScroll=c.scrollTop;
+  /* 預設 36% 高度先露出標題、屬性、升級與移動；說明、訓練／科技列表往下捲或上拉抽屜看 */
+  var html="<div class='sheetHead'><h3>"+d.名+" Lv"+b.lv+"</h3><button id='pClose' class='sheetClose' type='button'>關閉</button></div>"+
+    "<p class='sheetStats'>"+建築功能文字(b)+"</p>";
+  html+="<div class='row sheetActions'>";
+  if(b.lv<5){var cost=d.費用[b.lv],capNote=b.type!=="main"&&b.lv>=主城等級()?"（需先升主城）":"";
+    html+="<button id='pUp' class='gold'>升級 Lv"+(b.lv+1)+"・"+cost+" 資金"+capNote+"</button>";}
+  else html+="<button disabled>已滿級 Lv5</button>";
+  html+="<button id='pMove'>移動（免費）</button>";
+  if(b.type==="house")html+="<button id='pCollect'>收取 "+Math.floor(b.stored||0)+" 資金</button>";
+  if(b.type==="wall")html+="<button id='pGate'>改成城門・補 "+(建築.gate.費用[b.lv-1]-d.費用[b.lv-1])+" 資金</button>";
+  if(b.type!=="main")html+="<button id='pDemo'>拆除（退 "+(b.type==="wall"||b.type==="gate"?5:Math.floor(投入資金(b)*.5))+"）</button>";
+  html+="</div>";
+  if(b.type==="main"&&b.lv<5){var cond=主城升級條件(b.lv+1);
+    html+="<p>升 Lv"+(b.lv+1)+" 條件："+cond.map(function(x){return (x[1]?"✓ ":"✗ ")+x[0];}).join("、")+"</p>";}
+  html+="<p class='sheetDesc'>"+d.述+"</p>";
+  if(b.type==="barracks"){
+    html+="<p style='margin-top:10px'><b style='color:var(--gold2)'>訓練部隊</b>（駐軍 "+駐軍人口()+"/"+駐軍上限()+"，排隊中人口 "+排隊人口()+"）</p><div class='row'>";
+    Object.keys(兵種).forEach(function(k){var u=兵種[k],locked=最高兵營()<u.解鎖;
+      html+="<button data-train='"+k+"' "+(locked?"disabled":"")+">"+u.名+"・"+u.造價+" 資金・"+u.秒+" 秒"+(locked?"（兵營 "+u.解鎖+" 級解鎖）":"")+"</button>";});
+    html+="</div>";
+    (b.queue||[]).forEach(function(q,i){html+="<div class='qitem'><span>"+(i===0?"訓練中":"排隊")+"："+兵種[q.unit].名+"（剩 <span data-q-remaining='"+i+"'>"+Math.ceil(q.remaining)+"</span> 秒）</span><div class='bar'><i data-q-bar='"+i+"' style='width:"+Math.round((1-q.remaining/q.total)*100)+"%'></i></div><button data-cancel='"+i+"'>取消退費</button></div>";});
+  }
+  if(b.type==="drill"){
+    html+="<p style='margin-top:10px'><b style='color:var(--gold2)'>校場科技</b>（科技等級不可超過校場 Lv"+b.lv+"，即時套用到下一場攻城）</p>";
+    Object.keys(科技).forEach(function(k){var lv=S.tech[k],t=科技[k];
+      html+="<div class='qitem'><span style='flex:1'>"+t.名+" Lv"+lv+"：目前 +"+t.加成[lv]+"%"+(lv<5?" → Lv"+(lv+1)+" +"+t.加成[lv+1]+"%":"（滿級）")+"</span>"+
+        (lv<5?"<button data-tech='"+k+"'>升級・"+科技費用[lv]+" 資金</button>":"")+"</div>";});
+  }
+  c.innerHTML=html;
+  c.scrollTop=sheetScrollReset?0:prevScroll;sheetScrollReset=false;
+  function on(id,fn){var e=document.getElementById(id);if(e)e.onclick=fn;}
+  on("pClose",function(){selId=null;關抽屜();刷新();});
+  on("pMove",function(){mode="edit";movingId=b.id;placing=null;ghost={x:b.x,y:b.y};關抽屜();
+    hint("抽屜已收起：拖曳"+d.名+"到新位置，綠色菱形底格合法、紅色非法，按「確認移動」或「取消」。");刷新();});
+  on("pCollect",function(){收單座(b);});
+  on("pGate",function(){
+    if(數量("gate")>=上限("gate")){toast("城門已達上限（"+上限("gate")+"），先升級主城");return;}
+    var diff=建築.gate.費用[b.lv-1]-建築.wall.費用[b.lv-1];
+    if(S.funds<diff){toast("資金不足，改城門需補 "+diff);return;}
+    推復原();S.funds-=diff;b.type="gate";慶祝(b.x+.5,b.y+.5,"城門完成");存檔();刷新();});
+  on("pDemo",function(){
+    推復原();var refund=(b.type==="wall"||b.type==="gate")?5:Math.floor(投入資金(b)*.5);
+    飄字(b.x+建築[b.type].寬/2,b.y,"拆除 +"+refund,"#ffe9bb",.5);粒子(b.x+建築[b.type].寬/2,b.y+建築[b.type].高/2,"#c9b48c",12);
+    S.buildings=S.buildings.filter(function(x){return x.id!==b.id});
+    S.funds=Math.min(資金上限(),S.funds+refund);
+    selId=null;關抽屜();存檔();刷新();toast("已拆除"+d.名+"，退還 "+refund+" 資金");});
+  on("pUp",function(){
+    if(b.type!=="main"&&b.lv>=主城等級()){toast("建築等級不能超過主城，先升級主城");return;}
+    if(b.type==="main"){var miss=主城升級條件(b.lv+1).filter(function(x){return !x[1]});
+      if(miss.length){toast("還缺："+miss.map(function(x){return x[0]}).join("、"));return;}}
+    var cost=d.費用[b.lv];
+    if(S.funds<cost){toast("資金不足：升級需要 "+cost+"，先收錢或出征");return;}
+    推復原();S.funds-=cost;b.lv++;
+    慶祝(b.x+d.寬/2,b.y+d.高/2,"Lv"+b.lv+" 升級！");
+    存檔();刷新();toast(d.名+"已升到 Lv"+b.lv);});
+  c.querySelectorAll("[data-train]").forEach(function(btn){btn.onclick=function(){
+    var k=btn.getAttribute("data-train"),u=兵種[k];
+    if(S.funds<u.造價){toast("資金不足，訓練"+u.名+"需要 "+u.造價);return;}
+    if(駐軍人口()+排隊人口()+u.人口>駐軍上限()){toast("駐軍已滿（"+駐軍上限()+"），升級兵營或先出征消耗");return;}
+    S.funds-=u.造價;b.queue=b.queue||[];b.queue.push({unit:k,remaining:u.秒,total:u.秒});
+    飄字(b.x+d.寬/2,b.y,"訓練"+u.名,"#b7d977",.46);
+    存檔();刷新();};});
+  c.querySelectorAll("[data-cancel]").forEach(function(btn){btn.onclick=function(){
+    var i=+btn.getAttribute("data-cancel"),q=b.queue[i];if(!q)return;
+    S.funds=Math.min(資金上限(),S.funds+兵種[q.unit].造價);b.queue.splice(i,1);
+    存檔();刷新();toast("已取消訓練，全額退費 "+兵種[q.unit].造價);};});
+  c.querySelectorAll("[data-tech]").forEach(function(btn){btn.onclick=function(){
+    var k=btn.getAttribute("data-tech");
+    if(S.tech[k]>=b.lv){toast("科技等級不能超過校場等級，先升級校場");return;}
+    var cost=科技費用[S.tech[k]];
+    if(S.funds<cost){toast("資金不足，研究需要 "+cost);return;}
+    S.funds-=cost;S.tech[k]++;
+    慶祝(b.x+d.寬/2,b.y+d.高/2,科技[k].名+" Lv"+S.tech[k]);
+    存檔();刷新();toast(科技[k].名+"科技升到 Lv"+S.tech[k]+"，下一場攻城生效");};});
+}
+function 收單座(b){
+  var amt=Math.floor(b.stored||0);if(amt<=0){toast("這座民居還沒有可收的資金");return;}
+  var take=Math.min(amt,資金上限()-Math.floor(S.funds));
+  if(take<=0){toast("資金已達上限，先花錢或升級主城；錢留在民居不會消失");return;}
+  S.funds+=take;b.stored-=take;
+  慶祝(b.x+1,b.y,"+"+take+" 資金");
+  存檔();刷新();toast("收取 "+take+" 資金"+(take<amt?"（其餘留在民居）":""));
+}
+function 收全部(){
+  var total=0;
+  S.buildings.forEach(function(b){if(b.type==="house"){var amt=Math.floor(b.stored||0);
+    var take=Math.min(amt,資金上限()-Math.floor(S.funds));
+    if(take>0){S.funds+=take;b.stored-=take;total+=take;
+      飄字(b.x+1,b.y,"+"+take+" 資金","#ffe9bb",.52);波紋(b.x+1,b.y+1);粒子(b.x+1,b.y+1,"#f6d488",10);}}});
+  if(total>0)震動();
+  存檔();刷新();toast(total>0?"一鍵收取 "+total+" 資金":"目前沒有可收的資金（或資金已滿）");
+}
+function 顯示確認(title,body,fn){
+  var m=document.getElementById("modal"),box=document.getElementById("modalBox");
+  box.innerHTML="<h2>"+title+"</h2><p>"+body+"</p><button class='primary' id='mYes'>確定</button><button id='mNo'>取消</button>";
+  m.style.display="flex";
+  document.getElementById("mYes").onclick=function(){m.style.display="none";fn();};
+  document.getElementById("mNo").onclick=function(){m.style.display="none";};
+}
+function 匯出(){
+  /* 匯出完整單檔 town.html：複製目前文件，但清掉所有進行中狀態，
+     讓下載的檔案開啟時是乾淨的城鎮模式（存檔仍由 localStorage 沿用）。 */
+  var clone=document.documentElement.cloneNode(true);
+  clone.querySelector("body").className="";
+  ["sheet","setMenu","placeBar"].forEach(function(id){var e=clone.querySelector("#"+id);if(e)e.classList.remove("open","show","anim","dragging");});
+  var cloneSheet=clone.querySelector("#sheet");
+  if(cloneSheet){cloneSheet.removeAttribute("style");cloneSheet.setAttribute("inert","");}
+  var cloneContent=clone.querySelector("#sheetContent");if(cloneContent)cloneContent.innerHTML="";
+  var cloneHandle=clone.querySelector("#sheetHandle");if(cloneHandle)cloneHandle.tabIndex=-1;
+  var cloneDock=clone.querySelector("#battleDock");if(cloneDock)cloneDock.innerHTML="";
+  var cloneHint=clone.querySelector("#hint");if(cloneHint)cloneHint.textContent="點民居氣泡收錢，點建築查看與升級。";
+  var cloneUndo=clone.querySelector("#undoBtn");if(cloneUndo)cloneUndo.classList.remove("show");
+  var cloneEdit=clone.querySelector("#dockEdit");if(cloneEdit)cloneEdit.classList.remove("on");
+  var cloneEditLabel=clone.querySelector("#dockEditLabel");if(cloneEditLabel)cloneEditLabel.textContent="編輯模式";
+  var cloneCanvas=clone.querySelector("#cv");
+  if(cloneCanvas){cloneCanvas.removeAttribute("width");cloneCanvas.removeAttribute("height");}
+  var modal=clone.querySelector("#modal");if(modal)modal.style.display="none";
+  var toastEl=clone.querySelector("#toast");if(toastEl)toastEl.classList.remove("show");
+  var html="<!DOCTYPE html>\n"+clone.outerHTML;
+  var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="town.html";a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  toast("已匯出單檔 town.html，可直接用瀏覽器開啟");
+}
+/* ===== Dock 與設定選單（靜態按鈕，永不重建） ===== */
+function 綁定介面(){
+  綁定抽屜把手();
+  document.addEventListener("click",function(e){
+    if(e.target.closest&&e.target.closest("button"))震動();
+  });
+  var setMenu=document.getElementById("setMenu");
+  document.getElementById("setBtn").onclick=function(e){
+    e.stopPropagation();setMenu.classList.toggle("open");刷新數值();};
+  document.addEventListener("pointerdown",function(e){
+    if(setMenu.classList.contains("open")&&!setMenu.contains(e.target)&&e.target.id!=="setBtn")
+      setMenu.classList.remove("open");
+  });
+  document.getElementById("setRed").onclick=function(){
+    showRed=!showRed;刷新紅區快取();刷新();
+    hint(showRed?"紅區預覽：紅色範圍是攻城時禁放兵區，拆防禦塔可解除周圍 3 格。":"已隱藏紅區預覽。");};
+  document.getElementById("setFunds").onclick=function(){
+    S.funds=Math.min(資金上限(),S.funds+2000);setMenu.classList.remove("open");
+    toast("已領取測試資金，現有 "+Math.floor(S.funds));存檔();刷新();};
+  document.getElementById("setExport").onclick=function(){setMenu.classList.remove("open");匯出();};
+  document.getElementById("setReset").onclick=function(){
+    setMenu.classList.remove("open");
+    顯示確認("重置存檔？","城鎮、資金與駐軍將回到開局配置，無法復原。",function(){
+      S=預設城鎮();undoStack=[];selId=null;placing=null;movingId=null;ghost=null;mode="town";
+      floaters=[];particles=[];ripples=[];關抽屜();置中(true,false);存檔();刷新();toast("已重置為開局城鎮");});};
+  document.getElementById("dockBuild").onclick=function(){
+    if(mode==="battle")return;
+    if(sheetType==="build"){關抽屜();return;}
+    placing=null;movingId=null;ghost=null;開抽屜("build");刷新();};
+  document.getElementById("dockEdit").onclick=function(){
+    if(mode==="battle")return;
+    mode=mode==="edit"?"town":"edit";placing=null;movingId=null;ghost=null;關抽屜();
+    hint(mode==="edit"?"編輯模式：直接按住任一建築拖曳換位，拖空白處移動地圖，雙指縮放。":"點民居氣泡收錢，點建築查看與升級；選中建築後按住它也可直接拖曳。");
+    存檔();刷新();};
+  document.getElementById("dockCollect").onclick=function(){if(mode!=="battle")收全部();};
+  document.getElementById("dockDrill").onclick=function(){開始戰鬥("drill");};
+  document.getElementById("dockExpedition").onclick=function(){開始戰鬥("expedition");};
+  document.getElementById("centerBtn").onclick=function(){置中(true,true);};
+  document.getElementById("undoBtn").onclick=function(){復原();};
+  document.getElementById("placeCancel").onclick=function(){
+    var mid=movingId;placing=null;movingId=null;ghost=null;
+    if(mid){selId=mid;開抽屜("building");hint("已取消移動，建築留在原位。");}
+    else hint("已取消。拖曳地圖移動、雙指縮放，點建築開啟操作抽屜。");
+    刷新();};
+  document.getElementById("placeOk").onclick=function(){
+    if(placing==="wall"){placing=null;ghost=null;存檔();刷新();hint("城牆鋪設完成。");return;}
+    if(placing)擺放確認();
+    else if(movingId)移動確認();};
+  document.getElementById("retreatBtn").onclick=function(){結束戰鬥(false,true);};
+  document.getElementById("battleRedBtn").onclick=function(){
+    showRed=!showRed;刷新();hint(showRed?"紅區禁放兵，拆掉防禦塔可解除周圍 3 格。":"已隱藏紅區（仍不可在紅區下兵）。");};
+  /* 戰鬥兵種卡只建立一次，之後只就地更新數量與選取狀態 */
+  var dock=document.getElementById("battleDock"),html="";
+  Object.keys(兵種).forEach(function(k){var u=兵種[k];
+    html+="<button class='unitCard' data-unit-card='"+k+"' type='button'>"+
+      "<span class='seal'>"+u.字+"</span><span class='cardMain'><span class='nm'>"+u.名+"</span>"+
+      "<small>×<span data-reserve='"+k+"'>0</span></small></span></button>";});
+  html+="<button class='unitCard' id='heroCard' type='button'>"+
+    "<span class='seal'>氓</span><span class='cardMain'><span class='nm'>大尾流氓</span>"+
+    "<small id='heroCardSub'>下場一次</small></span></button>";
+  dock.innerHTML=html;
+  dock.querySelectorAll("[data-unit-card]").forEach(function(btn){btn.onclick=function(){
+    if(!B)return;B.selUnit=btn.getAttribute("data-unit-card");B.selHero=false;
+    hint("已選"+兵種[B.selUnit].名+"（"+兵種[B.selUnit].述+"・人口 "+兵種[B.selUnit].人口+"）：單點空地派 1 名，士兵精準落在點選的菱形格；長按連續派兵，拖曳移動地圖。");
+    更新兵種卡數值();};});
+  document.getElementById("heroCard").onclick=function(){
+    if(!B||B.heroUsed)return;B.selHero=true;
+    hint("已選大尾流氓：單點空地（非紅區）讓他下場，之後用右下角「霸王斬」。");
+    更新兵種卡數值();};
+}
+function 擺放確認(){
+  if(!placing||!ghost)return;
+  var d=建築[placing],chk=檢查擺放(placing,ghost.x,ghost.y,null);
+  if(!chk.ok){toast(chk.msg);震動();return;}
+  if(S.funds<d.費用[0]){toast("資金不足，蓋"+d.名+"需要 "+d.費用[0]);placing=null;ghost=null;刷新();return;}
+  推復原();S.funds-=d.費用[0];
+  var nb={id:uid++,type:placing,x:ghost.x,y:ghost.y,lv:1,stored:0,queue:[]};
+  S.buildings.push(nb);selId=nb.id;placing=null;ghost=null;
+  慶祝(nb.x+d.寬/2,nb.y+d.高/2,d.名+"建成");
+  存檔();開抽屜("building");刷新();
+}
+function 移動確認(){
+  var b=找建築(movingId);if(!b||!ghost){movingId=null;ghost=null;刷新();return;}
+  var chk=檢查擺放(b.type,ghost.x,ghost.y,b.id);
+  if(!chk.ok){toast(chk.msg);return;}
+  推復原();b.x=ghost.x;b.y=ghost.y;selId=b.id;movingId=null;ghost=null;
+  波紋(b.x+建築[b.type].寬/2,b.y+建築[b.type].高/2);
+  存檔();開抽屜("building");刷新();toast(建築[b.type].名+"已移動");
+}
+function 鋪牆(gx,gy){
+  var key=gx+","+gy;if(G.painted[key])return;G.painted[key]=true;
+  if(S.funds<10){hint("資金不足，鋪牆停止。每段城牆 10 資金。");return;}
+  if(數量("wall")>=上限("wall")){hint("城牆已達上限（"+上限("wall")+"），升級主城可鋪更多。");return;}
+  var chk=檢查擺放("wall",gx,gy,null);
+  if(!chk.ok){hint(chk.msg+"（已自動跳過）");return;}
+  if(!G.pushedUndo){推復原();G.pushedUndo=true;}
+  S.funds-=10;S.buildings.push({id:uid++,type:"wall",x:gx,y:gy,lv:1,stored:0,queue:[]});
+  粒子(gx+.5,gy+.5,"#c9b48c",4);
+  存檔();刷新數值();/* 連鋪中不重建按鈕 DOM，放開時才完整 刷新() */
+}
+/* ===== 指標手勢：點擊／拖移地圖／捏合縮放／拖建築／長按派兵 ===== */
+var pointers=new Map();
+var G={type:"none",id:null,startX:0,startY:0,lastX:0,lastY:0,downAt:0,lastT:0,
+  buildingId:null,grabDX:0,grabDY:0,origX:0,origY:0,painted:{},pushedUndo:false,
+  worldX:0,worldY:0,lastDeploy:0,pinchDist:0,pinchZoom:1,pinchCX:0,pinchCY:0,ignoreId:null};
+function 點在多邊形(sx,sy,pts){
+  var inside=false;
+  for(var i=0,j=pts.length-1;i<pts.length;j=i++){
+    var xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;
+    if(((yi>sy)!==(yj>sy))&&(sx<(xj-xi)*(sy-yi)/(yj-yi)+xi))inside=!inside;
+  }
+  return inside;
+}
+function 點到建築(sx,sy){
+  /* 等角立體建築點選：由前到後（深度大到小）測建築輪廓多邊形，
+     點屋頂／牆面／菱形底座都算選中，前方建築優先，不會穿透選到後方。 */
+  var sorted=S.buildings.slice().sort(function(a,b){return 深度鍵建築(b)-深度鍵建築(a);});
+  for(var i=0;i<sorted.length;i++){
+    var b=sorted[i],m=建築尺寸(b);
+    if(b.type==="house"&&(b.stored||0)>=20){ /* 收錢氣泡加大觸控範圍 */
+      var px=m.C.x+m.footW*.34,py=m.C.y-m.totalH-m.tw*.16;
+      if(Math.hypot(sx-px,sy-py)<=Math.max(24,m.tw*.5))return b;
+    }
+    /* 完整剪影：北角屋簷比屋脊更高、平頂塔台北角也高於中心，
+       輪廓必須含屋簷四角（eaveT/R/L），否則點北側屋頂會穿透選到後方建築。 */
+    var eaveScale=(b.type==="wall"||b.type==="cannon"||b.type==="drill")?1:1.13;
+    var eaveT=上移(內插(m.C,m.T,eaveScale),m.wallH),
+        eaveR=上移(內插(m.C,m.R,eaveScale),m.wallH),
+        eaveL=上移(內插(m.C,m.L,eaveScale),m.wallH);
+    var flagExtra=(b.type==="arrow"||b.type==="barracks")?m.tw*.46:(b.type==="main"?m.tw*.52:0);
+    var topY=Math.min(eaveT.y,m.C.y-m.totalH-flagExtra);
+    var pts=[{x:m.C.x,y:topY},eaveR,m.full.R,m.full.B,m.full.L,eaveL];
+    if(eaveT.y>topY+1)pts.push(eaveT);
+    if(點在多邊形(sx,sy,pts))return b;
+  }
+  return null;
+}
+function 設定影子(world,type){
+  var d=建築[type];
+  ghost={x:夾格(Math.round(world.x-d.寬/2),d.寬),y:夾格(Math.round(world.y-d.高/2),d.高)};
+  hint(檢查擺放(type,ghost.x,ghost.y,movingId).msg);
+}
+function 結束手勢取消(){
+  document.body.classList.remove("dragging-building");
+  if(G.type==="building"){ghost=null;}
+  if(G.type==="wall"){存檔();刷新();}
+  G.type="none";G.buildingId=null;
+}
+cv.addEventListener("contextmenu",function(e){e.preventDefault();});
+cv.addEventListener("wheel",function(e){
+  e.preventDefault();
+  縮放到(e.clientX,e.clientY,cam.zoom*Math.exp(-e.deltaY*.0015));
+},{passive:false});
+cv.addEventListener("pointerdown",function(e){
+  e.preventDefault();
+  try{cv.setPointerCapture(e.pointerId);}catch(err){}
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  camAnim=null;
+  if(pointers.size===2){
+    /* 雙指捏合：取消進行中的點擊／拖建築／派兵，避免誤觸 */
+    結束手勢取消();
+    var pts=Array.from(pointers.values());
+    G.type="pinch";G.ignoreId=null;
+    G.pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)||1;
+    G.pinchZoom=cam.zoom;
+    G.pinchCX=(pts[0].x+pts[1].x)/2;G.pinchCY=(pts[0].y+pts[1].y)/2;
+    cam.vx=cam.vy=0;
+    return;
+  }
+  if(pointers.size>2)return;
+  var world=螢幕轉世界(e.clientX,e.clientY);
+  G.id=e.pointerId;G.startX=G.lastX=e.clientX;G.startY=G.lastY=e.clientY;
+  G.downAt=G.lastT=performance.now();G.worldX=world.x;G.worldY=world.y;
+  G.painted={};G.pushedUndo=false;G.buildingId=null;cam.vx=cam.vy=0;
+  if(mode==="battle"){G.type="battleMaybe";return;}
+  if(placing==="wall"){
+    G.type="wall";ghost={x:Math.floor(world.x),y:Math.floor(world.y)};
+    鋪牆(ghost.x,ghost.y);return;
+  }
+  if(placing){G.type="placing";設定影子(world,placing);return;}
+  if(movingId){var mb=找建築(movingId);G.type="placing";if(mb)設定影子(world,mb.type);return;}
+  var b=點到建築(e.clientX,e.clientY);
+  if(b&&(mode==="edit"||selId===b.id)){
+    G.type="maybeBuilding";G.buildingId=b.id;
+    G.grabDX=world.x-b.x;G.grabDY=world.y-b.y;G.origX=b.x;G.origY=b.y;
+  }else G.type="maybe";
+});
+cv.addEventListener("pointermove",function(e){
+  if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(G.type==="pinch"&&pointers.size>=2){
+    var pts=Array.from(pointers.values());
+    var dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)||1;
+    var cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2;
+    縮放到(cx,cy,G.pinchZoom*dist/G.pinchDist);
+    cam.x+=cx-G.pinchCX;cam.y+=cy-G.pinchCY;夾鏡頭();
+    G.pinchCX=cx;G.pinchCY=cy;
+    return;
+  }
+  var world=螢幕轉世界(e.clientX,e.clientY);
+  if(!pointers.has(e.pointerId)||G.id!==e.pointerId){
+    /* 滑鼠懸停預覽（未按下） */
+    if(e.pointerType==="mouse"&&mode!=="battle"){
+      if(placing&&placing!=="wall")設定影子(world,placing);
+      else if(movingId){var mb=找建築(movingId);if(mb)設定影子(world,mb.type);}
+    }
+    return;
+  }
+  var dx=e.clientX-G.lastX,dy=e.clientY-G.lastY;
+  var distStart=Math.hypot(e.clientX-G.startX,e.clientY-G.startY);
+  var now=performance.now(),dtMs=Math.max(1,now-G.lastT);
+  G.worldX=world.x;G.worldY=world.y;
+  if((G.type==="maybe"||G.type==="battleMaybe")&&distStart>=8){
+    G.type="pan"; /* 移動 >= 8px 判定拖移地圖，不誤觸選建築或派兵 */
+  }else if(G.type==="maybeBuilding"&&distStart>=8){
+    G.type="building";關抽屜();document.body.classList.add("dragging-building");
+    hint("抽屜已收起，拖曳換位中：綠色菱形底格合法、紅色非法，放手確認。");
+  }
+  if(G.type==="pan"){
+    cam.x+=dx;cam.y+=dy;夾鏡頭();
+    cam.vx=cam.vx*.65+(dx/dtMs*1000)*.35;
+    cam.vy=cam.vy*.65+(dy/dtMs*1000)*.35;
+  }else if(G.type==="building"){
+    var b=找建築(G.buildingId);
+    if(b){var d=建築[b.type];
+      ghost={x:夾格(Math.round(world.x-G.grabDX),d.寬),y:夾格(Math.round(world.y-G.grabDY),d.高)};
+      hint(檢查擺放(b.type,ghost.x,ghost.y,b.id).msg);}
+  }else if(G.type==="placing"){
+    if(placing)設定影子(world,placing);
+    else if(movingId){var mb2=找建築(movingId);if(mb2)設定影子(world,mb2.type);}
+  }else if(G.type==="wall"){
+    var gx=Math.floor(world.x),gy=Math.floor(world.y);
+    var lx=Math.floor(螢幕轉世界(G.lastX,G.lastY).x),ly=Math.floor(螢幕轉世界(G.lastX,G.lastY).y);
+    var steps=Math.max(Math.abs(gx-lx),Math.abs(gy-ly),1);
+    for(var i=1;i<=steps;i++)鋪牆(Math.round(lx+(gx-lx)*i/steps),Math.round(ly+(gy-ly)*i/steps));
+    ghost={x:gx,y:gy};
+  }
+  G.lastX=e.clientX;G.lastY=e.clientY;G.lastT=now;
+});
+function 指標放開(e,cancelled){
+  var wasPinch=G.type==="pinch";
+  pointers.delete(e.pointerId);
+  if(wasPinch){
+    if(pointers.size===1)G.ignoreId=Array.from(pointers.keys())[0];
+    if(pointers.size===0){G.type="none";G.ignoreId=null;}
+    return;
+  }
+  if(G.id!==e.pointerId)return;
+  var type=G.type,world=螢幕轉世界(e.clientX,e.clientY);
+  var distStart=Math.hypot(e.clientX-G.startX,e.clientY-G.startY);
+  var held=performance.now()-G.downAt;
+  G.type="none";G.id=null;
+  if(cancelled){document.body.classList.remove("dragging-building");
+    if(type==="building")ghost=null;if(type==="wall"){存檔();刷新();}return;}
+  if(type==="pan"){
+    if(held>140){cam.vx=cam.vy=0;} /* 按住停頓後放手不甩動 */
+    return; /* 慣性由主迴圈接手 */
+  }
+  if(type==="wall"){
+    /* 以放手當下座標補鋪最後一格，避免快速拖曳時最後一格漏鋪／偏一格 */
+    鋪牆(Math.floor(world.x),Math.floor(world.y));
+    ghost={x:Math.floor(world.x),y:Math.floor(world.y)};
+    存檔();刷新();return;}
+  if(type==="placing"){
+    /* 以放手座標重新吸附影子：快速拖曳時 pointermove 可能落後放手點，
+       不重算會讓影子停在上一格、與手指放開的位置差一格。 */
+    if(placing&&placing!=="wall")設定影子(world,placing);
+    else if(movingId){var mb3=找建築(movingId);if(mb3)設定影子(world,mb3.type);}
+    return; /* 影子已定位，等確認列 */}
+  if(type==="building"){
+    document.body.classList.remove("dragging-building");
+    var b=找建築(G.buildingId);
+    if(b){var bd2=建築[b.type]; /* 同上：以放手座標重算落點格 */
+      ghost={x:夾格(Math.round(world.x-G.grabDX),bd2.寬),
+             y:夾格(Math.round(world.y-G.grabDY),bd2.高)};}
+    if(b&&ghost){
+      var chk=檢查擺放(b.type,ghost.x,ghost.y,b.id);
+      if(chk.ok&&(ghost.x!==G.origX||ghost.y!==G.origY)){
+        推復原();b.x=ghost.x;b.y=ghost.y;selId=b.id;
+        波紋(b.x+建築[b.type].寬/2,b.y+建築[b.type].高/2);震動();
+        存檔();開抽屜("building");toast(建築[b.type].名+"已移動");
+      }else if(!chk.ok){toast(chk.msg+"，已回到原位");selId=b.id;開抽屜("building");}
+      else{selId=b.id;開抽屜("building");}
+    }
+    ghost=null;G.buildingId=null;刷新();return;
+  }
+  if(type==="battleMaybe"){
+    if(distStart<8)嘗試派兵(world.x,world.y); /* 單點派 1 名 */
+    return;
+  }
+  if(type==="maybe"||type==="maybeBuilding"){
+    if(distStart>=8)return;
+    /* 城鎮單點：選建築開抽屜／點民居氣泡收錢／點空白收起抽屜 */
+    var b2=點到建築(e.clientX,e.clientY);
+    if(b2){
+      selId=b2.id;
+      if(b2.type==="house"&&(b2.stored||0)>=20){收單座(b2);開抽屜("building");刷新();return;}
+      開抽屜("building");刷新();
+    }else{
+      selId=null;關抽屜();刷新();
+    }
+  }
+}
+cv.addEventListener("pointerup",function(e){指標放開(e,false);});
+cv.addEventListener("pointercancel",function(e){指標放開(e,true);});
+/* ===== 攻城戰鬥 ===== */
+var B=null;
+function 敵城配置(){
+  var lv=主城等級(),bs=[],id=1;
+  function add(t,x,y,l){bs.push({id:id++,type:t,x:x+偏移,y:y+偏移,lv:l||Math.min(lv,3)});}
+  add("main",8,7,lv);add("house",5,8);add("house",13,8);add("barracks",8,13);
+  add("arrow",5,5);add("arrow",13,5);add("cannon",12,11);
+  if(lv>=2){add("drill",3,13);add("arrow",13,13);}
+  if(lv>=3){add("cannon",4,11);add("house",11,14);}
+  [[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[4,7],[4,8],[4,9],[15,7],[15,8],[15,9],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12]]
+    .forEach(function(p,i){add(i===17?"gate":"wall",p[0],p[1]);});
+  return bs;
+}
+function 開始戰鬥(kind){
+  var reserve,techSnap=JSON.parse(JSON.stringify(S.tech));
+  if(kind==="drill")reserve={inf:40,arch:30,sap:8,cav:10,car:2};
+  else{reserve=JSON.parse(JSON.stringify(S.troops));
+    var total=Object.keys(reserve).reduce(function(s,k){return s+reserve[k]},0);
+    if(total<=0){toast("駐軍是空的，先去兵營訓練部隊再出征");return;}}
+  var src=kind==="drill"
+    ?S.buildings.map(function(b){return{id:b.id,type:b.type,x:b.x+偏移,y:b.y+偏移,lv:b.lv};})
+    :敵城配置();
+  var buildings=src.map(function(b){var hp=建築[b.type].生命[b.lv-1];
+    return{id:b.id,type:b.type,x:b.x,y:b.y,lv:b.lv,hp:hp,maxHp:hp,cd:0,total:1,floatAt:0};});
+  var totalCount=buildings.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}).length;
+  B={kind:kind,buildings:buildings,units:[],projectiles:[],effects:[],reserve:reserve,
+     selUnit:"inf",selHero:false,heroUsed:false,hero:null,skillCd:0,shake:0,
+     time:攻城限時,started:false,elapsed:0,over:false,deployed:{inf:0,arch:0,sap:0,cav:0,car:0},
+     deaths:{inf:0,arch:0,sap:0,cav:0,car:0},points:0,tech:techSnap,guardTimer:6,totalCount:totalCount,destroyed:0};
+  B.red=計算紅區(buildings);建紅區快取(B.red);
+  townCam={x:cam.x,y:cam.y,zoom:cam.zoom};
+  mode="battle";selId=null;placing=null;movingId=null;ghost=null;showRed=true;
+  floaters=[];particles=[];ripples=[];
+  document.body.classList.add("battle");
+  document.getElementById("setMenu").classList.remove("open");
+  關抽屜();建地形快取();置中(true,false);
+  hint(kind==="drill"?"防禦演練：單點派兵精準落在點選菱形格、長按連續派兵，拖曳移動地圖。":"出征攻城：破主城即勝！單點派兵精準落在點選菱形格、長按連續派兵。");
+  更新戰鬥頂欄();更新技能鈕();刷新();
+}
+function 戰場佔用(x,y){
+  return B.buildings.some(function(b){if(b.hp<=0)return false;var d=建築[b.type];
+    return x>=b.x&&x<b.x+d.寬&&y>=b.y&&y<b.y+d.高;});
+}
+function 嘗試派兵(gx,gy){
+  if(!B||B.over)return false;
+  var cx=Math.floor(gx),cy=Math.floor(gy);
+  if(cx<0||cy<0||cx>=戰場格數||cy>=戰場格數)return false;
+  if(B.red[cy][cx]||戰場佔用(gx,gy)){hint("紅區禁放兵：拆掉防禦塔可解除周圍 3 格紅區，往外圍下兵。");return false;}
+  var atkMul=1+科技.atk.加成[B.tech.atk]/100,hpMul=1+科技.hp.加成[B.tech.hp]/100,defMul=1-科技.def.加成[B.tech.def]/100;
+  if(B.selHero){
+    if(B.heroUsed)return false;
+    B.heroUsed=true;B.selHero=false;B.started=true;
+    B.deployMark={x:cx,y:cy,t:.55}; /* 落點標記：亮起被點選的那一格菱形 */
+    var hero={type:"inf",hero:true,enemy:false,x:gx,y:gy,hp:4200,maxHp:4200,atk:190,間隔:.9,射程:.9,速度:2.5,cd:0,firstHit:false,defMul:1};
+    B.units.push(hero);B.hero=hero;
+    慶祝(gx,gy,"大尾流氓下場！");
+    hint("大尾流氓已下場！右下角「霸王斬」可回血並造成範圍 600 傷害。");
+    更新兵種卡數值();更新技能鈕();return true;
+  }
+  var k=B.selUnit,u=兵種[k];
+  if(B.reserve[k]<=0){hint(u.名+"已派完，換一種兵。");return false;}
+  if(B.points+u.人口>出兵點數上限){hint("出兵點數已達上限 "+出兵點數上限);return false;}
+  B.reserve[k]--;B.deployed[k]++;B.points+=u.人口;B.started=true;
+  B.deployMark={x:cx,y:cy,t:.55}; /* 落點標記：亮起被點選的那一格菱形 */
+  /* 精準落點：士兵就生在手指點選的邏輯座標，不做隨機散佈——
+     舊版 ±0.6 格散佈有約三成機率跨出點選的菱形格、甚至落進紅區邊緣。 */
+  B.units.push({type:k,enemy:false,x:gx,y:gy,hp:u.生命*hpMul,maxHp:u.生命*hpMul,
+    atk:u.攻擊*atkMul,間隔:u.間隔,射程:u.射程,速度:u.速度,cd:0,firstHit:k==="cav",defMul:defMul});
+  波紋(gx,gy,"rgba(160,200,255,");
+  更新兵種卡數值();更新戰鬥頂欄();return true;
+}
+function 更新兵種卡數值(){
+  /* 派兵（尤其長按連續派兵）只就地更新剩餘數量與選取狀態，不重建卡片 DOM */
+  if(!B)return;
+  Object.keys(兵種).forEach(function(k){
+    var s=document.querySelector("[data-reserve='"+k+"']");
+    if(s)s.textContent=B.reserve[k];
+    var btn=document.querySelector("[data-unit-card='"+k+"']");
+    if(btn){btn.disabled=B.reserve[k]<=0;
+      btn.classList.toggle("sel",!B.selHero&&B.selUnit===k);}
+  });
+  var hero=document.getElementById("heroCard");
+  if(hero){hero.disabled=B.heroUsed;hero.classList.toggle("sel",B.selHero);
+    document.getElementById("heroCardSub").textContent=B.heroUsed?"已下場":"下場一次";}
+}
+function 更新戰鬥頂欄(){
+  if(!B)return;
+  var pct=B.totalCount?Math.round(B.destroyed/B.totalCount*100):0;
+  var timeText=B.started?"剩餘 "+Math.ceil(B.time)+" 秒":"派兵開始計時";
+  var t=document.getElementById("battleTime");
+  if(t.textContent!==timeText)t.textContent=timeText;
+  document.getElementById("progFill").style.width=pct+"%";
+  var p=document.getElementById("battlePct");
+  if(p.textContent!==pct+"%")p.textContent=pct+"%";
+  var pts=B.points+"/"+出兵點數上限;
+  var pe=document.getElementById("battlePoints");
+  if(pe.textContent!==pts)pe.textContent=pts;
+}
+function 距離(a,bx,by){return Math.hypot(a.x-bx,a.y-by);}
+function 建築中心(b){var d=建築[b.type];return{x:b.x+d.寬/2,y:b.y+d.高/2};}
+function 建築距離(u,b){var d=建築[b.type];
+  var nx=Math.max(b.x,Math.min(b.x+d.寬,u.x)),ny=Math.max(b.y,Math.min(b.y+d.高,u.y));
+  return Math.hypot(u.x-nx,u.y-ny);}
+function 選目標(u){
+  var alive=B.buildings.filter(function(b){return b.hp>0});
+  var guards=B.units.filter(function(x){return x.enemy&&x.hp>0});
+  function nearest(list){var best=null,bd=1e9;list.forEach(function(b){var dd=建築距離(u,b);if(dd<bd){bd=dd;best=b;}});return best;}
+  if(u.hero)return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}))||nearest(alive);
+  if(u.type==="sap")return nearest(alive.filter(function(b){return b.type==="gate"}))||nearest(alive.filter(function(b){return b.type==="wall"}))||nearest(alive);
+  if(u.type==="cav")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="barracks"||b.type==="main"}))||nearest(alive);
+  if(u.type==="car")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="main"}))||nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}));
+  if(u.type==="arch")return nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}))||nearest(alive);
+  if(guards.length){var g=guards.sort(function(a,b){return 距離(u,a.x,a.y)-距離(u,b.x,b.y)})[0];
+    if(距離(u,g.x,g.y)<7)return{guy:g};}
+  return nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}))||nearest(alive);
+}
+function 傷害建築(b,dmg){
+  if(b.hp<=0)return;b.hp-=dmg;
+  var now=performance.now();
+  if(dmg>=18&&now-(b.floatAt||0)>480){b.floatAt=now;
+    var c=建築中心(b);飄字(c.x+(Math.random()-.5)*.6,b.y-.25,"-"+Math.round(dmg),"#ffb199",.44);}
+  if(b.hp<=0){b.hp=0;
+    var cc=建築中心(b);
+    粒子(cc.x,cc.y,"#e8b64c",20);波紋(cc.x,cc.y,"rgba(255,150,80,");
+    飄字(cc.x,b.y-.3,建築[b.type].名+"摧毀！","#ffd9a8",.55);
+    if(b.type!=="wall"&&b.type!=="gate")B.destroyed++;
+    if(b.type==="arrow"||b.type==="cannon"){B.red=計算紅區(B.buildings);建紅區快取(B.red);
+      toast(建築[b.type].名+"被摧毀，周圍紅區解除！");}
+    更新戰鬥頂欄();
+    if(b.type==="main")結束戰鬥(true,false);}
+}
+function 戰鬥更新(dt){
+  if(!B||B.over)return;
+  if(B.deployMark&&B.deployMark.t>0)B.deployMark.t-=dt;
+  /* 長按連續派兵：按住不動滿 300ms 後開始，拖曳可沿路派兵；移動地圖需快速拖曳（<300ms 內移動 >=8px） */
+  if(G.type==="battleMaybe"&&performance.now()-G.downAt>=300){
+    G.type="battleDeploy";G.lastDeploy=0;
+  }
+  if(G.type==="battleDeploy"){
+    var now=Date.now(),interval=B.selHero?400:(兵種[B.selUnit]?兵種[B.selUnit].長按*1000:300);
+    if(now-G.lastDeploy>=interval){
+      嘗試派兵(G.worldX,G.worldY);G.lastDeploy=now;
+    }
+  }
+  if(B.started){B.elapsed+=dt;B.time-=dt;if(B.time<=0){B.time=0;結束戰鬥(false,false);return;}}
+  if(B.skillCd>0)B.skillCd=Math.max(0,B.skillCd-dt);
+  if(B.shake>0)B.shake=Math.max(0,B.shake-dt*26);
+  B.effects=B.effects.filter(function(e){e.t-=dt*1.4;e.r+=dt*7;return e.t>0;});
+  /* 守軍 */
+  B.guardTimer-=dt;
+  var guardAlive=B.units.filter(function(u){return u.enemy&&u.hp>0}).length;
+  var camp=B.buildings.filter(function(b){return b.type==="barracks"&&b.hp>0})[0]||B.buildings.filter(function(b){return b.type==="main"&&b.hp>0})[0];
+  if(B.started&&B.guardTimer<=0&&camp&&guardAlive<8){B.guardTimer=12;var cc=建築中心(camp);
+    for(var i=0;i<2;i++)B.units.push({type:"inf",enemy:true,x:cc.x+(Math.random()-.5)*2,y:cc.y+2,hp:650,maxHp:650,atk:50,間隔:1,射程:.85,速度:1.6,cd:0,defMul:1});}
+  /* 防禦建築攻擊 */
+  B.buildings.forEach(function(b){
+    if(b.hp<=0)return;var d=建築[b.type];
+    var atk=b.type==="main"?d.攻擊[b.lv-1]:(b.type==="arrow"||b.type==="cannon")?d.攻擊[b.lv-1]:0;
+    if(!atk)return;
+    var range=b.type==="main"?6:d.射程[b.lv-1],interval=b.type==="main"?1:d.間隔[b.lv-1];
+    b.cd-=dt;if(b.cd>0)return;
+    var targets=B.units.filter(function(u){return !u.enemy&&u.hp>0&&建築距離(u,b)<=range&&(b.type!=="cannon"||建築距離(u,b)>=d.盲區);});
+    if(!targets.length)return;
+    var bc=建築中心(b),tgt;
+    if(b.type==="cannon"){var bestScore=-1;
+      targets.forEach(function(u){var s=targets.filter(function(o){return 距離(u,o.x,o.y)<=d.濺射[b.lv-1]}).length;if(s>bestScore){bestScore=s;tgt=u;}});}
+    else tgt=targets.sort(function(a,c){var pa=(a.type==="car"?0:a.type==="sap"?1:a.type==="cav"?2:3),pc=(c.type==="car"?0:c.type==="sap"?1:c.type==="cav"?2:3);
+      var da=建築距離(a,b),dc=建築距離(c,b);return Math.abs(da-dc)<1.2?pa-pc:da-dc;})[0];
+    b.cd=interval;
+    B.projectiles.push({x:bc.x,y:bc.y,tx:tgt.x,ty:tgt.y,t:0,dur:Math.max(.18,距離({x:bc.x,y:bc.y},tgt.x,tgt.y)/16),
+      dmg:atk,from:b.type,splash:b.type==="cannon"?d.濺射[b.lv-1]:0,color:b.type==="cannon"?"#ffb199":"#ffe9bb"});
+  });
+  /* 投射物 */
+  B.projectiles=B.projectiles.filter(function(p){
+    p.t+=dt/p.dur;p.x+=(p.tx-p.x)*Math.min(1,dt*9);p.y+=(p.ty-p.y)*Math.min(1,dt*9);
+    if(p.t<1)return true;
+    B.units.forEach(function(u){if(u.enemy||u.hp<=0)return;var dd=距離(u,p.tx,p.ty);
+      if(p.splash>0){if(dd<=p.splash*.55)打單位(u,p.dmg,p.from);else if(dd<=p.splash)打單位(u,p.dmg*.5,p.from);}
+      else if(dd<=.65)打單位(u,p.dmg,p.from);});
+    if(p.splash>0){B.effects.push({x:p.tx,y:p.ty,r:.4,t:.45});粒子(p.tx,p.ty,"#ffb199",6);}
+    return false;});
+  /* 單位 */
+  B.units.forEach(function(u){
+    if(u.hp<=0)return;u.cd-=dt;
+    if(u.enemy){
+      var foes=B.units.filter(function(x){return !x.enemy&&x.hp>0});
+      if(!foes.length)return;
+      var f=foes.sort(function(a,c){var pa=(a.type==="car"?0:a.type==="arch"?1:2),pc=(c.type==="car"?0:c.type==="arch"?1:2);
+        return pa!==pc?pa-pc:距離(u,a.x,a.y)-距離(u,c.x,c.y);})[0];
+      var fd=距離(u,f.x,f.y);
+      if(fd<=u.射程+.35){if(u.cd<=0){u.cd=u.間隔;打單位(f,u.atk,"guard");}}
+      else{移動(u,f.x,f.y,dt);}
+      return;
+    }
+    var tgt=選目標(u);if(!tgt)return;
+    if(tgt.guy){var gd=距離(u,tgt.guy.x,tgt.guy.y);
+      if(gd<=u.射程+.35){if(u.cd<=0){u.cd=u.間隔;打單位(tgt.guy,u.atk,"unit");}}
+      else 移動(u,tgt.guy.x,tgt.guy.y,dt);
+      return;}
+    var dist=建築距離(u,tgt),tc=建築中心(tgt);
+    if(u.type==="sap"&&dist<=1.05){
+      B.effects.push({x:u.x,y:u.y,r:.5,t:.6});粒子(u.x,u.y,"#ffb199",16);
+      傷害建築(tgt,(tgt.type==="wall"||tgt.type==="gate")?400:80);
+      B.units.forEach(function(o){if(o.enemy&&o.hp>0&&距離(u,o.x,o.y)<=1.4)打單位(o,40,"sap");});
+      u.hp=0;if(B.kind==="expedition")B.deaths.sap++;
+      return;
+    }
+    if(dist<=u.射程+.25){
+      if(u.cd<=0){u.cd=u.間隔;
+        var mul=u.hero?.85:(u.type==="cav"?(tgt.type==="arrow"||tgt.type==="cannon"?.7:.5):(兵種[u.type].打建築||.4));
+        var dmg=u.atk*mul;if(u.firstHit){dmg*=2;u.firstHit=false;}
+        傷害建築(tgt,dmg);
+        if(u.射程>1.5)B.projectiles.push({x:u.x,y:u.y,tx:tc.x,ty:tc.y,t:0,dur:.25,dmg:0,from:"none",splash:0,color:"#cfe8ff"});
+      }
+    }else{
+      /* 牆擋路：近戰單位改打擋路的牆 */
+      var step=u.速度*dt,dirx=tc.x-u.x,diry=tc.y-u.y,len=Math.hypot(dirx,diry)||1;
+      var nx=u.x+dirx/len*Math.min(step,len),ny=u.y+diry/len*Math.min(step,len);
+      var blocker=B.buildings.filter(function(b){return b.hp>0&&(b.type==="wall"||b.type==="gate")&&
+        nx>=b.x-.25&&nx<b.x+1.25&&ny>=b.y-.25&&ny<b.y+1.25&&b!==tgt;})[0];
+      if(blocker&&u.射程<=1.5){
+        if(建築距離(u,blocker)<=1.15){if(u.cd<=0){u.cd=u.間隔;
+          var m2=u.hero?.85:(u.type==="cav"?.5:(兵種[u.type].打建築||.35));
+          傷害建築(blocker,u.atk*m2);}}
+        else 移動(u,建築中心(blocker).x,建築中心(blocker).y,dt);
+      }else 移動(u,tc.x,tc.y,dt);
+    }
+  });
+  B.units=B.units.filter(function(u){return u.hp>0||u.hero;});
+  更新戰鬥頂欄();更新技能鈕();
+}
+function 移動(u,tx,ty,dt){
+  var dx=tx-u.x,dy=ty-u.y,len=Math.hypot(dx,dy);if(len<.01)return;
+  var step=Math.min(len,u.速度*dt);
+  var nx=u.x+dx/len*step,ny=u.y+dy/len*step;
+  var blocked=B.buildings.some(function(b){if(b.hp<=0||b.type==="wall"||b.type==="gate")return false;var d=建築[b.type];
+    return nx>b.x-.2&&nx<b.x+d.寬+.2&&ny>b.y-.2&&ny<b.y+d.高+.2;});
+  if(!blocked){u.x=nx;u.y=ny;}
+  else{ if(!B.buildings.some(function(b){if(b.hp<=0)return false;var d=建築[b.type];return nx>b.x-.2&&nx<b.x+d.寬+.2&&u.y>b.y-.2&&u.y<b.y+d.高+.2;}))u.x=nx;
+    else if(!B.buildings.some(function(b){if(b.hp<=0)return false;var d=建築[b.type];return u.x>b.x-.2&&u.x<b.x+d.寬+.2&&ny>b.y-.2&&ny<b.y+d.高+.2;}))u.y=ny;}
+}
+function 打單位(u,dmg,from){
+  if(u.hp<=0)return;
+  var d=dmg*(u.defMul||1);
+  if(from==="arrow"&&u.type==="inf"&&!u.hero)d*=.8;
+  u.hp-=d;
+  if(u.hp<=0){u.hp=0;
+    粒子(u.x,u.y,u.enemy?"#e0573f":"#9db8d9",8);
+    if(!u.enemy&&!u.hero&&B.kind==="expedition")B.deaths[u.type]++;
+    if(u.hero)toast("大尾流氓被擊倒，本場無法再下場");}
+}
+function 更新技能鈕(){
+  var btn=document.getElementById("skillBtn"),cd=document.getElementById("skillCd");
+  if(!B)return;
+  var disabled,label;
+  if(!B.hero){disabled=true;label="未下場";}
+  else if(B.hero.hp<=0){disabled=true;label="已擊倒";}
+  else if(B.skillCd>0){disabled=true;label="冷卻 "+Math.ceil(B.skillCd)+" 秒";}
+  else{disabled=false;label="可施放！";}
+  if(btn.disabled!==disabled)btn.disabled=disabled;
+  if(cd.textContent!==label)cd.textContent=label;
+}
+document.getElementById("skillBtn").addEventListener("pointerdown",function(e){
+  e.stopPropagation();e.preventDefault();
+  if(!B||!B.hero||B.hero.hp<=0||B.skillCd>0)return;
+  B.skillCd=12;B.shake=14;震動();
+  var hx=B.hero.x,hy=B.hero.y;
+  B.effects.push({x:hx,y:hy,r:.6,t:1});
+  慶祝(hx,hy-1,"霸王斬！");
+  B.units.forEach(function(u){if(u.hp<=0)return;var dd=距離(u,hx,hy);
+    if(!u.enemy&&dd<=5){u.hp=Math.min(u.maxHp,u.hp+350);
+      if(u!==B.hero)飄字(u.x,u.y-.6,"+350","#b7d977",.42);}
+    if(u.enemy&&dd<=4.5){飄字(u.x,u.y-.6,"-600","#ffb199",.46);打單位(u,600,"skill");}});
+  B.buildings.slice().forEach(function(b){if(b.hp>0&&建築距離(B.hero,b)<=4.5)傷害建築(b,600);});
+  toast("霸王斬！範圍 600 傷害，友軍回復 350");
+  更新技能鈕();
+});
+function 結束戰鬥(win,retreat){
+  if(!B||B.over)return;B.over=true;G.type="none";
+  var pct=B.totalCount?Math.round(B.destroyed/B.totalCount*100):0;
+  var secs=Math.round(B.elapsed),reward=0,lossText="";
+  if(B.kind==="expedition"){
+    var base=600+主城等級()*200;
+    reward=win?base+Math.round(pct*4):Math.round(base*.3);
+    S.funds=Math.min(資金上限(),S.funds+reward);
+    var losses=[];
+    Object.keys(B.deaths).forEach(function(k){var d=Math.min(S.troops[k],B.deaths[k]);S.troops[k]-=d;if(d>0)losses.push(兵種[k].名+" -"+d);});
+    lossText=losses.length?"陣亡："+losses.join("、")+"（未下場部隊完整保留）":"無士兵陣亡";
+  }
+  存檔();
+  var m=document.getElementById("modal"),box=document.getElementById("modalBox");
+  box.innerHTML="<h2>"+(win?"攻城勝利！":retreat?"已撤退":"攻城失敗")+"</h2>"+
+    "<p>"+(B.kind==="drill"?"防禦演練結束，不扣駐軍、不增減資金。":win?"敵方主城已被摧毀！":"主城未被摧毀，守方獲勝。")+"</p>"+
+    "<p>破壞率 "+pct+"%・用時 "+secs+" 秒</p>"+
+    (B.kind==="expedition"?"<p>資金獎勵 +"+reward+(win?"":"（保底獎勵）")+"</p><p>"+lossText+"</p>":"")+
+    "<button class='gold' id='mBack'>確認，回到城鎮</button>";
+  m.style.display="flex";
+  document.getElementById("mBack").onclick=function(){
+    m.style.display="none";B=null;mode="town";showRed=false;
+    document.body.classList.remove("battle");
+    floaters=[];particles=[];ripples=[];
+    建地形快取();
+    if(townCam){cam.x=townCam.x;cam.y=townCam.y;cam.zoom=townCam.zoom;夾鏡頭();}
+    else 置中(true,false);
+    hint("回到城鎮：收錢、補兵、調整布陣，再戰一場。");存檔();刷新();};
+}
+/* ===== 主迴圈（每幀繪圖；每秒只 刷新數值） ===== */
+讀檔();
+綁定介面();
+調整畫布();
+建地形快取();
+置中(true,false);
+刷新();
+hint("點民居氣泡收 300 資金，拖曳移動地圖、雙指縮放。");
+window.addEventListener("resize",調整畫布);
+window.addEventListener("orientationchange",function(){setTimeout(調整畫布,60);});
+var lastT=performance.now(),saveTimer=0,uiTimer=0;
+function loop(now){
+  var dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  /* 置中動畫與慣性滑動 */
+  if(camAnim){
+    camAnim.t+=dt/.38;var t=Math.min(1,camAnim.t),e=1-Math.pow(1-t,3);
+    cam.x=camAnim.from.x+(camAnim.to.x-camAnim.from.x)*e;
+    cam.y=camAnim.from.y+(camAnim.to.y-camAnim.from.y)*e;
+    cam.zoom=camAnim.from.zoom+(camAnim.to.zoom-camAnim.from.zoom)*e;
+    if(t>=1){camAnim=null;夾鏡頭();}
+  }else if(G.type==="none"&&(Math.abs(cam.vx)>18||Math.abs(cam.vy)>18)){
+    cam.x+=cam.vx*dt;cam.y+=cam.vy*dt;
+    var decay=Math.exp(-3.4*dt);cam.vx*=decay;cam.vy*=decay;
+    夾鏡頭();
+  }
+  if(mode!=="battle"){
+    S.buildings.forEach(function(b){if(b.type==="house"){
+      b.stored=Math.min(建築.house.儲存[b.lv-1],(b.stored||0)+建築.house.產量[b.lv-1]/60*dt);}});
+    taxAcc+=稅收表[主城等級()-1]/60*dt;
+    if(taxAcc>=1){var add=Math.floor(taxAcc);taxAcc-=add;S.funds=Math.min(資金上限(),S.funds+add);}
+    var training=false;
+    S.buildings.forEach(function(b){if(b.type==="barracks"&&b.queue&&b.queue.length){training=true;
+      var speed=b.lv>=5?1.2:1;b.queue[0].remaining-=dt*speed;
+      if(b.queue[0].remaining<=0){var done=b.queue.shift();S.troops[done.unit]++;
+        慶祝(b.x+1.5,b.y+1.5,兵種[done.unit].名+"訓練完成");
+        toast(兵種[done.unit].名+"訓練完成，駐軍 "+駐軍人口()+"/"+駐軍上限());存檔();刷新();}}});
+    uiTimer+=dt;
+    if(uiTimer>1){uiTimer=0;刷新數值();}/* 每秒只更新數值，絕不重建按鈕 DOM */
+    else if(training)更新抽屜動態();
+  }else{
+    戰鬥更新(dt);
+  }
+  特效更新(dt);
+  畫地圖();
+  saveTimer+=dt;if(saveTimer>=5){saveTimer=0;存檔();}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
