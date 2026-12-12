@@ -112,6 +112,11 @@ body.battle #battleDock{display:grid}
   border:1px solid rgba(255,225,160,.9);background:linear-gradient(180deg,#eec25e,#c9932c)}
 .heroThumb .seal{position:absolute;inset:0;width:auto;height:auto;border-radius:0}
 .heroThumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.unitThumb{position:relative;flex:0 0 auto;width:30px;height:34px;display:flex;align-items:flex-end;justify-content:center}
+.unitThumb .seal{position:absolute;inset:0;margin:auto;z-index:0}
+.unitThumb img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block;background:transparent}
+#battleDock.cols4 .unitThumb{width:26px;height:30px}
+.trainThumb{width:26px;height:30px;object-fit:contain;vertical-align:middle;margin-right:5px;background:transparent}
 .unitCard .cardMain{display:flex;flex-direction:column;min-width:0;line-height:1.18}
 .unitCard .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .unitCard small{color:var(--gold2);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -692,9 +697,30 @@ function 特效更新(dt){
    例如 inf:{front:"assets/units/inf_front.png",back:"assets/units/inf_back.png"}，
    會自動套用同一套走路彈跳／前衝／後座／受擊閃白，不需改任何繪圖邏輯；
    留空則不請求不存在的圖片，退回圓圈徽章（同樣有完整動作）。 */
-var unitSprites={
- inf:{front:"",back:""},arch:{front:"",back:""},sap:{front:"",back:""},
- cav:{front:"",back:""},car:{front:"",back:""}};
+var unitSpritePrefix={inf:"buzu_lv",arch:"gongnushou_lv",sap:"poqiang_gongbing_lv",cav:"xichu_zhongqi_lv",car:"gongchengche_lv"};
+function unitSpritePath(type,lv,back){
+  var p=unitSpritePrefix[type];if(!p)return "";
+  lv=Math.max(1,Math.min(5,lv|0||1));
+  return "assets/units/"+p+lv+(back?"_back":"")+".png?v=2";}
+/* 小兵外觀等級：玩家取最高兵營等級，無兵營退回主堡等級（限制 1..5）；敵方守軍用敵城主堡等級 */
+function getTroopVisualLv(enemy){
+  var lv=0;
+  try{
+    if(enemy){lv=(typeof 主城等級==="function")?主城等級():0;}
+    else{lv=(typeof 最高兵營==="function")?最高兵營():0;
+      if(!lv){S.buildings.forEach(function(b){if(b.type==="main")lv=Math.max(lv,b.lv);});}
+      if(!lv&&typeof 主城等級==="function")lv=主城等級();}
+  }catch(e){lv=0;}
+  return Math.max(1,Math.min(5,lv|0||1));}
+/* 目前等級的 10 張圖立刻預載，其餘等級延後在背景預載；未載入完成前戰場退回圓形兵牌 */
+var unitPreloadedLv={};
+function 預載小兵貼圖(){
+  var cur=getTroopVisualLv(false);
+  function loadLv(lv){Object.keys(unitSpritePrefix).forEach(function(t){
+    載入貼圖(unitSpritePath(t,lv,false));載入貼圖(unitSpritePath(t,lv,true));});unitPreloadedLv[lv]=1;}
+  if(!unitPreloadedLv[cur])loadLv(cur);
+  var rest=[1,2,3,4,5].filter(function(l){return !unitPreloadedLv[l];});
+  if(rest.length)setTimeout(function(){rest.forEach(function(l){if(!unitPreloadedLv[l])loadLv(l);});},600);}
 /* 武將攻擊型態：近戰（大尾流氓、阿豐、小愷、雷萬鈞）前衝揮砍／重擊；
    遠程（小楊、千慧女神、聞天鼓）後座力＋飛行特效。color/color2 為代表色。 */
 var 武將動畫={
@@ -1622,11 +1648,10 @@ function 畫單位(u){
   }
   /* 小兵：未來填入 unitSprites 2.5D 透明圖後自動走這條圖檔路徑，
      與武將共用同一套變形矩陣；未填圖退回圓圈徽章，動作完全相同 */
-  var soldierSprites=unitSprites[u.type]||{};
-  var sImg=載入貼圖(u.faceBack?soldierSprites.back:soldierSprites.front);
+  var sImg=載入貼圖(unitSpritePath(u.type,getTroopVisualLv(!!u.enemy),!!u.faceBack));
   var sTopY;
   if(sImg&&sImg.complete&&sImg.naturalWidth>0&&sImg.naturalHeight>0){
-    var sH=tw*(u.type==="car"?1.02:u.type==="cav"?1.18:1.08);
+    var sH=tw*(u.type==="car"?1.32:u.type==="cav"?1.20:0.95);
     var sW=sH*sImg.naturalWidth/sImg.naturalHeight;
     var sFeetY=pos.y+tw*.08;
     ctx.save();
@@ -2026,7 +2051,7 @@ function 畫建築抽屜(){
   if(b.type==="barracks"){
     html+="<p style='margin-top:10px'><b style='color:var(--gold2)'>訓練部隊</b>（駐軍 "+駐軍人口()+"/"+駐軍上限()+"，排隊中人口 "+排隊人口()+"）</p><div class='row'>";
     Object.keys(兵種).forEach(function(k){var u=兵種[k],locked=最高兵營()<u.解鎖;
-      html+="<button data-train='"+k+"' "+(locked?"disabled":"")+">"+u.名+"・"+u.造價+" 資金・"+u.秒+" 秒"+(locked?"（兵營 "+u.解鎖+" 級解鎖）":"")+"</button>";});
+      html+="<button data-train='"+k+"' "+(locked?"disabled":"")+"><img class='trainThumb' src='"+unitSpritePath(k,getTroopVisualLv(false),false)+"' alt='' onerror=\"this.style.display='none'\">"+u.名+"・"+u.造價+" 資金・"+u.秒+" 秒"+(locked?"（兵營 "+u.解鎖+" 級解鎖）":"")+"</button>";});
     html+="</div>";
     (b.queue||[]).forEach(function(q,i){html+="<div class='qitem'><span>"+(i===0?"訓練中":"排隊")+"："+兵種[q.unit].名+"（剩 <span data-q-remaining='"+i+"'>"+Math.ceil(q.remaining)+"</span> 秒）</span><div class='bar'><i data-q-bar='"+i+"' style='width:"+Math.round((1-q.remaining/q.total)*100)+"%'></i></div><button data-cancel='"+i+"'>取消退費</button></div>";});
   }
@@ -2231,7 +2256,9 @@ function 建戰鬥兵種列(heroIds){
   dock.classList.toggle("cols4",ids.length>=2);
   Object.keys(兵種).forEach(function(k){var u=兵種[k];
     html+="<button class='unitCard' data-unit-card='"+k+"' type='button'>"+
-      "<span class='seal'>"+u.字+"</span><span class='cardMain'><span class='nm'>"+u.名+"</span>"+
+      "<span class='unitThumb'><span class='seal'>"+u.字+"</span>"+
+      "<img src='"+unitSpritePath(k,getTroopVisualLv(false),false)+"' alt='' onerror=\"this.style.display='none'\"></span>"+
+      "<span class='cardMain'><span class='nm'>"+u.名+"</span>"+
       "<small>×<span data-reserve='"+k+"'>0</span></small></span></button>";});
   ids.forEach(function(id){var h=武將[id];
     html+="<button class='unitCard heroCard' data-hero-card='"+id+"' type='button'>"+
@@ -2994,8 +3021,7 @@ function 結束戰鬥(win,retreat){
 武將順序.forEach(function(id){var h=武將[id];
   載入貼圖(h.portrait);載入貼圖(h.front);載入貼圖(h.back);});
 /* 未來小兵 2.5D 圖填入 unitSprites 後自動預載並套用共用動態引擎；留空不請求 */
-Object.keys(unitSprites).forEach(function(k){
-  載入貼圖(unitSprites[k].front);載入貼圖(unitSprites[k].back);});
+預載小兵貼圖();
 hint("點民居氣泡收 300 資金，拖曳移動地圖、雙指縮放。");
 延遲檢查選將(); /* 開局第一次／舊存檔依主堡等級自動跳出選將 */
 window.addEventListener("resize",調整畫布);
