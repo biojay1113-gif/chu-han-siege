@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
-  <title>楚漢覺醒 - 攻城戰原型</title>
+  <title>梁王宮之富邦天下 - 攻城戰原型</title>
   <style>
     * {
       box-sizing: border-box;
@@ -155,7 +155,7 @@
       border: 1px solid #ff7b7b;
       box-shadow: 0 4px 10px rgba(0,0,0,0.5);
     }
-    /* 右下角項羽專屬主動技能按鈕（霸王斬） */
+    /* 右下角大尾流氓專屬主動技能按鈕（霸王斬） */
     #hero-skill-btn {
       position: absolute;
       bottom: 15px;
@@ -376,7 +376,7 @@
     <!-- 頂部 HUD -->
     <div id="hud">
       <div class="hud-row">
-        <div class="hud-title">《楚漢覺醒》攻城戰</div>
+        <div class="hud-title">《梁王宮之富邦天下》攻城戰</div>
         <div class="hud-controls">
           <button class="btn-small" id="btn-speed">1倍速</button>
           <button class="btn-small" id="btn-layout">切換陣型</button>
@@ -406,7 +406,7 @@
     <div id="canvas-wrap">
       <canvas id="gameCanvas"></canvas>
       <div id="msg-toast">此處不可下兵</div>
-      <!-- 右下角項羽主動技能按鈕（霸王斬） -->
+      <!-- 右下角大尾流氓主動技能按鈕（霸王斬） -->
       <div id="hero-skill-btn" class="locked">
         <div class="skill-cd-overlay" id="skill-cd-overlay"></div>
         <div class="skill-icon">⚔️</div>
@@ -501,7 +501,7 @@
       },
       hero: {
         id: 'hero',
-        name: '項羽',
+        name: '大尾流氓',
         icon: '👑',
         count: 1,
         pref: '霸王降臨',
@@ -717,7 +717,7 @@
         initGame();
       });
 
-      // 項羽右下角主動技能按鈕事件（阻止冒泡防止誤觸地圖佈兵）
+      // 大尾流氓右下角主動技能按鈕事件（阻止冒泡防止誤觸地圖佈兵）
       const skillBtn = document.getElementById('hero-skill-btn');
       const handleSkillBtnClick = (e) => {
         if (e) {
@@ -775,11 +775,11 @@
 
 function onHeroSkillBtnPressed() {
       if (!heroSpawned || !heroInstance) {
-        showToast('請先派出項羽');
+        showToast('請先派出大尾流氓');
         return;
       }
       if (heroInstance.hp <= 0) {
-        showToast('項羽已陣亡');
+        showToast('大尾流氓已陣亡');
         return;
       }
       if (heroSkillCooldown > 0) {
@@ -947,7 +947,7 @@ function onHeroSkillBtnPressed() {
             cls += ' disabled';
             card.className = cls;
             card.innerHTML = `
-              <div class="card-title" style="color:#fff;">項羽</div>
+              <div class="card-title" style="color:#fff;">大尾流氓</div>
               <div class="card-icon">⚔️</div>
               <div class="card-count" style="color:#f1c40f; font-size:12px;">上場中</div>
               <div class="card-pref" style="color:#fff;">不可再次派出</div>
