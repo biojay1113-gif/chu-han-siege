@@ -155,6 +155,94 @@
       border: 1px solid #ff7b7b;
       box-shadow: 0 4px 10px rgba(0,0,0,0.5);
     }
+    /* 右下角項羽專屬主動技能按鈕（霸王斬） */
+    #hero-skill-btn {
+      position: absolute;
+      bottom: 15px;
+      right: 15px;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4a154b 0%, #8e44ad 50%, #c0392b 100%);
+      border: 3px solid #f1c40f;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.6), inset 0 0 10px rgba(255,255,255,0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 30;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      overflow: hidden;
+      transition: transform 0.1s ease, filter 0.2s ease, border-color 0.2s ease;
+    }
+    #hero-skill-btn:active {
+      transform: scale(0.92);
+    }
+    #hero-skill-btn.ready {
+      background: linear-gradient(135deg, #b71c1c 0%, #e67e22 50%, #f1c40f 100%);
+      border-color: #ffe082;
+      animation: heroSkillPulse 1.2s infinite alternate;
+    }
+    @keyframes heroSkillPulse {
+      0% {
+        box-shadow: 0 0 8px #f1c40f, 0 0 18px rgba(241, 196, 15, 0.6), inset 0 0 8px #ffffff;
+        transform: scale(1);
+      }
+      100% {
+        box-shadow: 0 0 18px #ff5722, 0 0 30px rgba(255, 87, 34, 0.9), inset 0 0 15px #ffe082;
+        transform: scale(1.05);
+      }
+    }
+    #hero-skill-btn.cooldown {
+      background: #2a2228;
+      border-color: #666;
+      cursor: not-allowed;
+      filter: grayscale(0.5);
+    }
+    #hero-skill-btn.locked, #hero-skill-btn.dead {
+      background: #1c1c1c;
+      border-color: #444;
+      opacity: 0.55;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+    .skill-icon {
+      font-size: 22px;
+      line-height: 1;
+      margin-bottom: 1px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    }
+    .skill-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 3px #000, 0 0 4px #000;
+      letter-spacing: 0.5px;
+      line-height: 1.1;
+    }
+    .skill-status {
+      font-size: 9px;
+      font-weight: bold;
+      color: #ffe082;
+      text-shadow: 0 1px 2px #000;
+      line-height: 1;
+      margin-top: 1px;
+    }
+    .skill-cd-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.65);
+      border-radius: 50%;
+      pointer-events: none;
+      clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 50% 0%);
+      display: none;
+    }
     /* 底部卡牌區 */
     #card-bar {
       height: 105px;
@@ -318,6 +406,13 @@
     <div id="canvas-wrap">
       <canvas id="gameCanvas"></canvas>
       <div id="msg-toast">此處不可下兵</div>
+      <!-- 右下角項羽主動技能按鈕（霸王斬） -->
+      <div id="hero-skill-btn" class="locked">
+        <div class="skill-cd-overlay" id="skill-cd-overlay"></div>
+        <div class="skill-icon">⚔️</div>
+        <div class="skill-name">霸王斬</div>
+        <div class="skill-status" id="skill-status-text">未上場</div>
+      </div>
     </div>
 
     <!-- 底部兵種卡牌 -->
@@ -435,7 +530,9 @@
     let selectedTroop = 'infantry';
     let heroSpawned = false;
     let heroInstance = null;
-    let heroSkillUsed = false;
+    let heroSkillCooldown = 0; // 冷卻時間（秒）
+    const HERO_SKILL_MAX_CD = 12; // 冷卻 12 秒
+    let screenShakeTimer = 0; // 畫面震動計時器
 
     // 按壓連續出兵
     let isTouching = false;
@@ -478,7 +575,8 @@
       gameTime = 120;
       heroSpawned = false;
       heroInstance = null;
-      heroSkillUsed = false;
+      heroSkillCooldown = 0;
+      screenShakeTimer = 0;
       
       // 初始化兵數
       for (let k in TROOP_CONFIGS) {
@@ -495,6 +593,7 @@
 
       buildMapLayout(currentLayout);
       renderCardBar();
+      updateHeroSkillButtonUI();
       updateHUD();
       document.getElementById('result-modal').style.display = 'none';
     }
@@ -618,6 +717,25 @@
         initGame();
       });
 
+      // 項羽右下角主動技能按鈕事件（阻止冒泡防止誤觸地圖佈兵）
+      const skillBtn = document.getElementById('hero-skill-btn');
+      const handleSkillBtnClick = (e) => {
+        if (e) {
+          e.stopPropagation();
+          if (e.cancelable) e.preventDefault();
+        }
+        onHeroSkillBtnPressed();
+      };
+      ['pointerdown', 'touchstart', 'click'].forEach(evtType => {
+        skillBtn.addEventListener(evtType, (e) => {
+          e.stopPropagation();
+          if (evtType === 'pointerdown' || evtType === 'touchstart') {
+            if (e.cancelable) e.preventDefault();
+            onHeroSkillBtnPressed();
+          }
+        });
+      });
+
       // 戰場觸控與滑鼠
       const c = canvas;
       c.addEventListener('pointerdown', handlePointerDown);
@@ -653,8 +771,57 @@
       return { x: lx, y: ly };
     }
 
-    function isInsideRedZone(x, y) {
-      return (x >= redZone.minX && x <= redZone.maxX && y >= redZone.minY && y <= redZone.maxY);
+    function isInsideRedZone(x, y) { return (x >= redZone.minX && x <= redZone.maxX && y >= redZone.minY && y <= redZone.maxY); }
+
+function onHeroSkillBtnPressed() {
+      if (!heroSpawned || !heroInstance) {
+        showToast('請先派出項羽');
+        return;
+      }
+      if (heroInstance.hp <= 0) {
+        showToast('項羽已陣亡');
+        return;
+      }
+      if (heroSkillCooldown > 0) {
+        showToast(`技能冷卻中 (${Math.ceil(heroSkillCooldown)}s)`);
+        return;
+      }
+      triggerHeroSkill();
+    }
+
+    function updateHeroSkillButtonUI() {
+      const btn = document.getElementById('hero-skill-btn');
+      const statusText = document.getElementById('skill-status-text');
+      const overlay = document.getElementById('skill-cd-overlay');
+
+      btn.className = '';
+      overlay.style.display = 'none';
+
+      if (!heroSpawned || !heroInstance) {
+        btn.classList.add('locked');
+        statusText.innerText = '未上場';
+      } else if (heroInstance.hp <= 0) {
+        btn.classList.add('dead');
+        statusText.innerText = '已陣亡';
+      } else if (heroSkillCooldown > 0) {
+        btn.classList.add('cooldown');
+        const cdSec = Math.ceil(heroSkillCooldown);
+        statusText.innerText = cdSec + 's';
+        
+        // 更新扇形圓環進度 overlay
+        const pct = heroSkillCooldown / HERO_SKILL_MAX_CD; // 1.0 -> 0.0
+        const deg = pct * 360;
+        overlay.style.display = 'block';
+        if (deg <= 180) {
+          overlay.style.clipPath = `polygon(50% 50%, 50% 0%, ${50 + 50 * Math.tan((deg * Math.PI) / 180)}% 0%)`;
+        }
+        // 使用 conic-gradient background 更精確乾淨：
+        overlay.style.clipPath = 'none';
+        overlay.style.background = `conic-gradient(rgba(0,0,0,0.7) 0deg ${deg}deg, transparent ${deg}deg 360deg)`;
+      } else {
+        btn.classList.add('ready');
+        statusText.innerText = '就緒';
+      }
     }
 
     function showToast(msg) {
@@ -711,6 +878,7 @@
       if (cfg.id === 'hero') {
         heroSpawned = true;
         heroInstance = troop;
+        updateHeroSkillButtonUI();
       }
 
       // 下兵點擊波紋特效
@@ -720,9 +888,10 @@
     }
 
     function triggerHeroSkill() {
-      if (!heroInstance || heroInstance.hp <= 0 || heroSkillUsed) return;
-      heroSkillUsed = true;
-      
+      if (!heroInstance || heroInstance.hp <= 0 || heroSkillCooldown > 0) return;
+      heroSkillCooldown = HERO_SKILL_MAX_CD;
+      screenShakeTimer = 0.35;
+
       // 霸王斬特效與傷害
       heroInstance.hp = Math.min(heroInstance.maxHp, heroInstance.hp + 800);
       heroInstance.buffTimer = 5.0; // 加速 5 秒
@@ -730,7 +899,7 @@
       // 範圍爆發傷害
       buildings.forEach(b => {
         const dist = Math.hypot(b.x - heroInstance.x, b.y - heroInstance.y);
-        if (dist < 150) {
+        if (dist < 160) {
           b.hp -= 600;
           b.flashTime = 0.2;
           floatTexts.push({ x: b.x, y: b.y, text: '-600', color: '#ff3333', life: 1.0 });
@@ -745,14 +914,19 @@
           y: heroInstance.y,
           vx: Math.cos(angle) * 180,
           vy: Math.sin(angle) * 180,
-          color: '#f1c40f',
+          color: '#ff4400',
           size: 4,
           life: 0.6
         });
       }
 
-      floatTexts.push({ x: heroInstance.x, y: heroInstance.y - 20, text: '霸王斬！', color: '#f1c40f', life: 1.2 });
-      renderCardBar();
+      // 震動波紋
+      rippleEffects.push({ x: heroInstance.x, y: heroInstance.y, r: 5, maxR: 165, alpha: 1.0 });
+
+      // 浮動字
+      floatTexts.push({ x: heroInstance.x, y: heroInstance.y - 20, text: '霸王斬！', color: '#ff4400', life: 1.2 });
+
+      updateHeroSkillButtonUI();
     }
 
     // --- UI 渲染卡牌列 ---
@@ -766,33 +940,47 @@
         const isHero = (k === 'hero');
 
         const card = document.createElement('div');
-        card.className = 'card' + (selectedTroop === k ? ' active' : '') + (count <= 0 && (!isHero || heroSpawned) ? ' disabled' : '');
-        
-        if (isHero && heroSpawned && !heroSkillUsed && heroInstance && heroInstance.hp > 0) {
-          card.classList.add('skill-btn');
-          card.innerHTML = `
-            <div class="card-title" style="color:#fff;">項羽</div>
-            <div class="card-icon">⚔️</div>
-            <div class="card-count" style="color:#f1c40f; font-size:12px;">霸王斬</div>
-            <div class="card-pref" style="color:#fff;">點擊發動</div>
-          `;
+        let cls = 'card' + (selectedTroop === k ? ' active' : '');
+
+        if (isHero) {
+          if (heroSpawned && heroInstance && heroInstance.hp > 0) {
+            cls += ' disabled';
+            card.className = cls;
+            card.innerHTML = `
+              <div class="card-title" style="color:#fff;">項羽</div>
+              <div class="card-icon">⚔️</div>
+              <div class="card-count" style="color:#f1c40f; font-size:12px;">上場中</div>
+              <div class="card-pref" style="color:#fff;">不可再次派出</div>
+            `;
+            card.addEventListener('click', () => { });
+          } else {
+            if (count <= 0) cls += ' disabled';
+            card.className = cls;
+            card.innerHTML = `
+              <div class="card-title">${cfg.name}</div>
+              <div class="card-icon">${cfg.icon}</div>
+              <div class="card-count">${count}</div>
+              <div class="card-pref">${cfg.pref}</div>
+            `;
+            card.addEventListener('click', () => {
+              selectedTroop = k;
+              renderCardBar();
+            });
+          }
         } else {
+          if (count <= 0) cls += ' disabled';
+          card.className = cls;
           card.innerHTML = `
             <div class="card-title">${cfg.name}</div>
             <div class="card-icon">${cfg.icon}</div>
             <div class="card-count">${count}</div>
             <div class="card-pref">${cfg.pref}</div>
           `;
-        }
-
-        card.addEventListener('click', () => {
-          if (isHero && heroSpawned) {
-            triggerHeroSkill();
-          } else {
+          card.addEventListener('click', () => {
             selectedTroop = k;
             renderCardBar();
-          }
-        });
+          });
+        }
 
         cardBar.appendChild(card);
       }
@@ -1009,6 +1197,11 @@
         }
       }
 
+      // hero skill cooldown
+      if (heroSkillCooldown > 0) heroSkillCooldown = Math.max(0, heroSkillCooldown - dt);
+      if (screenShakeTimer > 0) screenShakeTimer = Math.max(0, screenShakeTimer - dt);
+      updateHeroSkillButtonUI();
+
       updateHUD();
     }
 
@@ -1128,6 +1321,11 @@
       const scaleY = h / 1000;
 
       ctx.save();
+      if (screenShakeTimer > 0) {
+        const shakeX = (Math.random() - 0.5) * 10;
+        const shakeY = (Math.random() - 0.5) * 10;
+        ctx.translate(shakeX, shakeY);
+      }
       ctx.clearRect(0, 0, w, h);
 
       // 1. 草地背景與網格
