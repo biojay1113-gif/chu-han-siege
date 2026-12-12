@@ -411,14 +411,13 @@ var 建築={
  drill:{名:"校場",字:"校",寬:3,高:3,色:"#6a5a8c",頂:"#463a63",費用:[400,700,1200,2100,3600],生命:[700,950,1300,1750,2300],紅區:2,上限:[0,1,1,1,1],述:"主城 2 級解鎖。獨立升級攻擊／防禦／血量三條科技，開戰時鎖定套用。"},
  cannon:{名:"砲塔",字:"砲",寬:2,高:2,色:"#7a4a56",頂:"#4e2c36",費用:[350,600,1000,1750,3000],生命:[1200,1600,2000,2500,3200],攻擊:[130,175,220,275,340],射程:[7,7.5,8,8.5,9],間隔:[3,2.9,2.8,2.7,2.6],濺射:[1.6,1.7,1.8,1.9,2],盲區:3,紅區:3,上限:[1,1,2,3,4],述:"範圍濺射、專打密集部隊，但有 3 格最小盲區，貼身打不到。"},
  arrow:{名:"箭塔",字:"箭",寬:2,高:2,色:"#4a6b7a",頂:"#2e4652",費用:[200,350,600,1050,1800],生命:[900,1250,1600,2050,2600],攻擊:[55,72,90,112,140],射程:[6,6.5,7,7.5,8],間隔:[.8,.75,.7,.65,.6],紅區:3,上限:[2,3,4,5,6],述:"單體高攻速遠程，優先打攻城車與破牆工兵。步卒受其傷害降低 20%。"},
- wall:{名:"城牆",字:"牆",寬:1,高:1,色:"#9a8d7a",頂:"#6e6252",費用:[10,20,35,55,85],生命:[800,1250,1800,2500,3400],紅區:1,上限:[20,28,36,48,64],述:"阻擋地面部隊路徑。會自動依相鄰城牆／城門轉向連成一線，選中後可按「轉向」手動切換 ↗／↘。點城牆可補差價改成城門。按住拖曳可連續鋪設。"},
- gate:{名:"城門",字:"門",寬:1,高:1,色:"#a8895a",頂:"#75592f",費用:[15,30,50,80,120],生命:[650,1000,1400,1950,2650],紅區:1,上限:[1,1,2,2,3],述:"牆線中的突破口，生命比城牆低，是攻方破牆工兵的首要目標。會自動依相鄰城牆轉向對齊牆線，選中後可按「轉向」手動切換 ↗／↘。"}
+ wall:{名:"城牆",字:"牆",寬:1,高:1,色:"#9a8d7a",頂:"#6e6252",費用:[10,20,35,55,85],生命:[800,1250,1800,2500,3400],紅區:1,上限:[20,28,36,48,64],述:"阻擋地面部隊路徑。會自動依相鄰城牆轉向連成一線；L 型轉角、T 字口與十字交叉處會自動升起轉角角墩，銜接兩側牆線不留斷口。選中直線段後可按「轉向」手動切換 ↗／↘。按住拖曳可連續鋪設，破牆工兵會優先攻擊城牆。"}
 };
 var 資金上限表=[3000,6000,10000,16000,25000], 稅收表=[10,20,30,40,50];
 var 兵種={
  inf:{名:"步卒",字:"步",造價:20,秒:3,人口:1,生命:650,攻擊:55,間隔:1,射程:.8,速度:1.6,打建築:.35,長按:.18,解鎖:1,述:"肉盾抗傷"},
  arch:{名:"弓弩手",字:"弩",造價:30,秒:4,人口:1,生命:320,攻擊:70,間隔:1.1,射程:4.5,速度:1.5,打建築:.5,長按:.18,解鎖:1,述:"遠程隔牆"},
- sap:{名:"破牆工兵",字:"爆",造價:50,秒:6,人口:2,生命:280,攻擊:0,間隔:1,射程:1,速度:2.2,長按:.3,解鎖:2,述:"自爆炸牆"},
+ sap:{名:"破牆工兵",字:"爆",造價:50,秒:6,人口:2,生命:280,攻擊:0,間隔:1,射程:1,速度:2.2,長按:.3,解鎖:2,述:"首要目標：城牆，自爆破牆"},
  cav:{名:"西楚重騎",字:"騎",造價:80,秒:8,人口:2,生命:900,攻擊:110,間隔:1.2,射程:.8,速度:2.8,長按:.3,解鎖:3,述:"快速拆塔"},
  car:{名:"攻城車",字:"車",造價:250,秒:20,人口:6,生命:1800,攻擊:180,間隔:2.5,射程:4,速度:.9,打建築:2,長按:.8,解鎖:4,述:"遠程拆主城"}
 };
@@ -461,7 +460,7 @@ var 武將={
 var 存檔鍵="梁王宮之富邦天下存檔_v1", 舊存檔鍵="楚漢覺醒城鎮存檔_v1"; /* 更名後自動沿用舊存檔 */
 /* ===== 狀態 ===== */
 var S=null, mode="town", selId=null, placing=null, movingId=null, ghost=null, showRed=false;
-/* 城牆／城門方向：dir = "auto"（依相鄰牆段自動相連）| "ne"（↗ 西南—東北，沿 gy 軸）| "nw"（↘ 西北—東南，沿 gx 軸）
+/* 城牆方向：dir = "auto"（依相鄰牆段自動相連）| "ne"（↗ 西南—東北，沿 gy 軸）| "nw"（↘ 西北—東南，沿 gx 軸）
    placingDir = 預覽建造時的轉向選擇；ghostDir = 移動預覽時的轉向選擇（確認移動才寫回建築，取消不生效） */
 var placingDir="auto", ghostDir=null;
 var undoStack=[], uid=1, taxAcc=0, lastSaveText="尚未存檔";
@@ -471,16 +470,26 @@ var sheetFrac=.36, sheetScrollReset=false; /* 抽屜高度佔螢幕比例，預�
 function 預設城鎮(){
   uid=1; var bs=[];
   function add(t,x,y,lv,stored){var o={id:uid++,type:t,x:x,y:y,lv:lv||1,stored:stored||0,queue:[]};
-    if(t==="wall"||t==="gate")o.dir="auto";bs.push(o);}
+    if(t==="wall")o.dir="auto";bs.push(o);}
   add("main",8,7); add("house",5,8,1,150); add("house",13,8,1,150);
   add("barracks",8,13); add("arrow",5,5); add("arrow",13,5); add("cannon",12,11);
   var wallPos=[[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[4,7],[4,8],[4,9],[15,7],[15,8],[15,9],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12]];
-  wallPos.forEach(function(p,i){add(i===17?"gate":"wall",p[0],p[1]);});
+  wallPos.forEach(function(p){add("wall",p[0],p[1]);});
   return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},heroes:[],savedAt:Date.now()};
 }
 function 主城(){return S.buildings.filter(function(b){return b.type==="main"})[0];}
 function 主城等級(){var m=主城();return m?m.lv:1;}
-function 數量(t){if(t==="wall")return S.buildings.filter(function(b){return b.type==="wall"||b.type==="gate"}).length;return S.buildings.filter(function(b){return b.type===t}).length;}
+function 數量(t){return S.buildings.filter(function(b){return b.type===t}).length;}
+/* 舊版相容：已移除的舊建築類型載入時自動轉為城牆，保留 x、y、lv 與原 dir
+   （手動 ne／nw 保留，其餘一律補 "auto"），不報錯、不在牆線上留下缺口。
+   本機存檔、雲端存檔、對手城池、演練佈局與復原快照進場前都先經過這裡。 */
+function 轉換舊城門(list){
+  if(!Array.isArray(list))return list;
+  list.forEach(function(b){
+    if(b&&b.type==="gate"){b.type="wall";if(b.dir!=="ne"&&b.dir!=="nw")b.dir="auto";}
+  });
+  return list;
+}
 function 上限(t){return 建築[t].上限[主城等級()-1];}
 function 資金上限(){return 資金上限表[主城等級()-1];}
 function 駐軍人口(){var n=0;for(var k in S.troops)n+=S.troops[k]*兵種[k].人口;return n;}
@@ -592,15 +601,16 @@ function 確認選將(){
   延遲檢查選將(); /* 舊存檔主堡已 Lv3／Lv5 時，連續補選下一位 */
 }
 function 存檔(){
+  轉換舊城門(S.buildings); /* 確保本機／雲端存檔永遠只寫入城牆 */
   S.savedAt=Date.now();
   try{localStorage.setItem(存檔鍵,JSON.stringify(S));}catch(e){}
   lastSaveText="已存檔 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   try{if(typeof 排程雲端存檔==="function")排程雲端存檔();}catch(e){}
 }
 function 讀檔(){
-  try{var raw=localStorage.getItem(存檔鍵)||localStorage.getItem(舊存檔鍵); if(raw){var d=JSON.parse(raw); if(d&&d.buildings&&d.troops){S=d; uid=1+S.buildings.reduce(function(m,b){return Math.max(m,b.id)},0);
-    /* 舊存檔沒有 dir 欄位：城牆／城門一律補 "auto"，載入後自動依相鄰牆段對齊；手動方向原樣保留 */
-    S.buildings.forEach(function(b){if((b.type==="wall"||b.type==="gate")&&b.dir!=="ne"&&b.dir!=="nw")b.dir="auto";});
+  try{var raw=localStorage.getItem(存檔鍵)||localStorage.getItem(舊存檔鍵); if(raw){var d=JSON.parse(raw); if(d&&d.buildings&&d.troops){S=d; 轉換舊城門(S.buildings); uid=1+S.buildings.reduce(function(m,b){return Math.max(m,b.id)},0);
+    /* 舊存檔沒有 dir 欄位：城牆一律補 "auto"，載入後自動依相鄰牆段對齊；手動方向原樣保留 */
+    S.buildings.forEach(function(b){if(b.type==="wall"&&b.dir!=="ne"&&b.dir!=="nw")b.dir="auto";});
     /* 舊存檔沒有 heroes 欄位：正規化為空陣列，載入後依目前主堡等級自動補觸發選將，
        不動既有建築、城牆轉向 dir 與資源。 */
     S.heroes=正規化武將(S.heroes);
@@ -615,13 +625,12 @@ var lastHint="";
 function hint(msg){if(msg===lastHint)return;lastHint=msg;document.getElementById("hint").textContent=msg;}
 function 震動(){try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}}
 function 推復原(){undoStack.push(JSON.stringify({funds:S.funds,buildings:S.buildings}));if(undoStack.length>20)undoStack.shift();}
-function 復原(){if(!undoStack.length){toast("沒有可復原的步驟");return;}var d=JSON.parse(undoStack.pop());S.funds=d.funds;S.buildings=d.buildings;selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;關抽屜();存檔();刷新();toast("已復原上一步");延遲檢查選將();}
+function 復原(){if(!undoStack.length){toast("沒有可復原的步驟");return;}var d=JSON.parse(undoStack.pop());S.funds=d.funds;S.buildings=轉換舊城門(d.buildings);selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;關抽屜();存檔();刷新();toast("已復原上一步");延遲檢查選將();}
 /* ===== 擺放檢查 ===== */
 function 檢查擺放(type,x,y,ignoreId){
   var d=建築[type];
   if(x<0||y<0||x+d.寬>城鎮格數||y+d.高>城鎮格數)return{ok:false,msg:"超出城鎮範圍，換個位置"};
   if(type!=="main"&&數量(type)>=上限(type)&&!ignoreId)return{ok:false,msg:d.名+"數量已達上限（"+上限(type)+"），先升級主城"};
-  if(type==="gate"&&數量("gate")>=上限("gate")&&!ignoreId)return{ok:false,msg:"城門數量已達上限，先升級主城"};
   for(var i=0;i<S.buildings.length;i++){var b=S.buildings[i];if(b.id===ignoreId)continue;var bd=建築[b.type];
     if(x<b.x+bd.寬&&x+d.寬>b.x&&y<b.y+bd.高&&y+d.高>b.y)return{ok:false,msg:"這裡已經有"+bd.名+"，不能重疊擺放"};}
   return{ok:true,msg:"位置合法，點「確認」擺放"};
@@ -631,7 +640,7 @@ function 投入資金(b){var s=0;for(var i=0;i<b.lv;i++)s+=建築[b.type].費用
 function 計算紅區(list){
   var red=[],occ=[];
   for(var y=0;y<戰場格數;y++){red.push(new Array(戰場格數).fill(false));occ.push(new Array(戰場格數).fill(false));}
-  list.forEach(function(b){if(b.hp!==undefined&&b.hp<=0)return;var d=建築[b.type],r=d.紅區;
+  list.forEach(function(b){if(b.hp!==undefined&&b.hp<=0)return;if(!建築[b.type])return;var d=建築[b.type],r=d.紅區;
     for(var yy=b.y-r;yy<b.y+d.高+r;yy++)for(var xx=b.x-r;xx<b.x+d.寬+r;xx++)
       if(xx>=0&&yy>=0&&xx<戰場格數&&yy<戰場格數)red[yy][xx]=true;
     for(var yy2=b.y;yy2<b.y+d.高;yy2++)for(var xx2=b.x;xx2<b.x+d.寬;xx2++)
@@ -1106,7 +1115,7 @@ function 建地形快取(){
     var inTown=lx>=0&&ly>=0&&lx<城鎮格數&&ly<城鎮格數;
     var isRoad=inTown&&(((lx===9||lx===10)&&ly>=13)||(ly===17&&lx>=4&&lx<=15));
     var c=isoCachePoint(x+.5,y+.5,n);
-    if(isRoad)g.fillStyle=(x+y)%2?"#8d8271":"#847862";                 /* 城門外石板道路 */
+    if(isRoad)g.fillStyle=(x+y)%2?"#8d8271":"#847862";                 /* 城外石板道路 */
     else if(inTown)g.fillStyle=(x+y)%2?"#5d6b62":"#54635a";            /* 青石城地 */
     else g.fillStyle=(x+y)%2?"#a59367":"#9a875c";                      /* 羊皮紙軍圖戰場 */
     菱形路徑2D(g,c.x,c.y,ISO_CELL/2,ISO_CELL/4);g.fill();
@@ -1170,20 +1179,19 @@ function 刷新紅區快取(){
   else if(showRed)建紅區快取(計算紅區(S.buildings.map(function(b){return{type:b.type,x:b.x+偏移,y:b.y+偏移};})));
 }
 /* ===== 繪圖（等角投影螢幕座標；邏輯座標一律經 gridToScreen 轉換） ===== */
-/* 去背貼圖介面（預設全空，零外部依賴）：未來把 45 度等角去背圖的
-   路徑字串指定給 buildingSprites[type][lv]（type 為建築代號、lv 為 1～5）
-   即可直接換圖，不需改繪圖邏輯。
-   貼圖以建築菱形底座的底部中心（南角）對齊繪製，寬度自動依佔地縮放；
-   未填路徑、圖片未載入完成或載入失敗時，自動退回下方程式繪製的
-   2.5D 造型，絕不實際請求任何不存在的圖片。
-   城牆／城門貼圖原始方向（圖面無文字，水平鏡像即可換邊）：
-   - wall（wall_lv1～lv5）原圖沿「左下↗右上」NE-SW 繪製 = 沿 gy 軸（dir "ne"），不鏡像；
-     要沿 gx 軸（dir "nw"）時水平鏡像 ctx.scale(-1,1)。
-   - gate（gate_lv1～lv5）原圖沿「左上↘右下」NW-SE 繪製 = 沿 gx 軸（dir "nw"），不鏡像；
-     要沿 gy 軸（dir "ne"）時水平鏡像 ctx.scale(-1,1)。
-   兩者繪製寬度固定為單格菱形寬的 1.12 倍、底部錨點對齊菱形南角，
-   相鄰兩格首尾重疊貼合、不留斷縫。方向由 牆門軸() 依 dir 與相鄰牆段決定。 */
-var buildingSprites={main:{1:"assets/buildings/main_lv1.png?v=4",2:"assets/buildings/main_lv2.png?v=4",3:"assets/buildings/main_lv3.png?v=4",4:"assets/buildings/main_lv4.png?v=4",5:"assets/buildings/main_lv5.png?v=4"},house:{1:"assets/buildings/house_lv1.png?v=4",2:"assets/buildings/house_lv2.png?v=4",3:"assets/buildings/house_lv3.png?v=4",4:"assets/buildings/house_lv4.png?v=4",5:"assets/buildings/house_lv5.png?v=4"},barracks:{1:"assets/buildings/barracks_lv1.png?v=4",2:"assets/buildings/barracks_lv2.png?v=4",3:"assets/buildings/barracks_lv3.png?v=4",4:"assets/buildings/barracks_lv4.png?v=4",5:"assets/buildings/barracks_lv5.png?v=4"},drill:{1:"assets/buildings/drill_lv1.png?v=4",2:"assets/buildings/drill_lv2.png?v=4",3:"assets/buildings/drill_lv3.png?v=4",4:"assets/buildings/drill_lv4.png?v=4",5:"assets/buildings/drill_lv5.png?v=4"},cannon:{1:"assets/buildings/cannon_lv1.png?v=4",2:"assets/buildings/cannon_lv2.png?v=4",3:"assets/buildings/cannon_lv3.png?v=4",4:"assets/buildings/cannon_lv4.png?v=4",5:"assets/buildings/cannon_lv5.png?v=4"},arrow:{1:"assets/buildings/arrow_lv1.png?v=4",2:"assets/buildings/arrow_lv2.png?v=4",3:"assets/buildings/arrow_lv3.png?v=4",4:"assets/buildings/arrow_lv4.png?v=4",5:"assets/buildings/arrow_lv5.png?v=4"},wall:{1:"assets/buildings/wall_lv1.png?v=4",2:"assets/buildings/wall_lv2.png?v=4",3:"assets/buildings/wall_lv3.png?v=4",4:"assets/buildings/wall_lv4.png?v=4",5:"assets/buildings/wall_lv5.png?v=4"},gate:{1:"assets/buildings/gate_lv1.png?v=4",2:"assets/buildings/gate_lv2.png?v=4",3:"assets/buildings/gate_lv3.png?v=4",4:"assets/buildings/gate_lv4.png?v=4",5:"assets/buildings/gate_lv5.png?v=4"}};
+   /* 去背貼圖介面：路徑指定給 buildingSprites[type][lv]（type 為建築代號、lv 為 1～5）
+    即可直接換圖，不需改繪圖邏輯。貼圖以建築菱形底座的底部中心（南角）對齊繪製，
+    寬度自動依佔地縮放；未填路徑、圖片未載入完成或載入失敗時，自動退回下方程式繪製的
+    2.5D 造型，絕不實際請求任何不存在的圖片。
+    城牆貼圖原始方向（wall_lv1～lv5，圖面無文字，水平鏡像即可換邊）：
+    - 原圖沿「左下↗右上」NE-SW 繪製 = 沿 gy 軸（dir "ne"），不鏡像；
+      要沿 gx 軸（dir "nw"）時水平鏡像 ctx.scale(-1,1)。
+    直線段繪製寬度固定為單格菱形寬的 1.12 倍、底部錨點對齊菱形南角，
+    相鄰兩格首尾重疊貼合、不留斷縫。方向由 城牆軸() 依 dir 與相鄰牆段決定。
+    轉角／T 字／十字段（gx、gy 兩軸都有相鄰城牆）改走轉角角墩系統：
+    貼圖已載入時以裁切的直線貼圖作銜接牆翼、程式繪製角墩壓住交會處；
+    貼圖未載入時牆翼與角墩全部程式繪製。見 畫轉角城牆()。 */
+var buildingSprites={main:{1:"assets/buildings/main_lv1.png?v=4",2:"assets/buildings/main_lv2.png?v=4",3:"assets/buildings/main_lv3.png?v=4",4:"assets/buildings/main_lv4.png?v=4",5:"assets/buildings/main_lv5.png?v=4"},house:{1:"assets/buildings/house_lv1.png?v=4",2:"assets/buildings/house_lv2.png?v=4",3:"assets/buildings/house_lv3.png?v=4",4:"assets/buildings/house_lv4.png?v=4",5:"assets/buildings/house_lv5.png?v=4"},barracks:{1:"assets/buildings/barracks_lv1.png?v=4",2:"assets/buildings/barracks_lv2.png?v=4",3:"assets/buildings/barracks_lv3.png?v=4",4:"assets/buildings/barracks_lv4.png?v=4",5:"assets/buildings/barracks_lv5.png?v=4"},drill:{1:"assets/buildings/drill_lv1.png?v=4",2:"assets/buildings/drill_lv2.png?v=4",3:"assets/buildings/drill_lv3.png?v=4",4:"assets/buildings/drill_lv4.png?v=4",5:"assets/buildings/drill_lv5.png?v=4"},cannon:{1:"assets/buildings/cannon_lv1.png?v=4",2:"assets/buildings/cannon_lv2.png?v=4",3:"assets/buildings/cannon_lv3.png?v=4",4:"assets/buildings/cannon_lv4.png?v=4",5:"assets/buildings/cannon_lv5.png?v=4"},arrow:{1:"assets/buildings/arrow_lv1.png?v=4",2:"assets/buildings/arrow_lv2.png?v=4",3:"assets/buildings/arrow_lv3.png?v=4",4:"assets/buildings/arrow_lv4.png?v=4",5:"assets/buildings/arrow_lv5.png?v=4"},wall:{1:"assets/buildings/wall_lv1.png?v=4",2:"assets/buildings/wall_lv2.png?v=4",3:"assets/buildings/wall_lv3.png?v=4",4:"assets/buildings/wall_lv4.png?v=4",5:"assets/buildings/wall_lv5.png?v=4"}};
 var spriteCache={};
 function 載入貼圖(path){
   if(typeof path!=="string"||!path)return null;
@@ -1195,34 +1203,49 @@ function 載入貼圖(path){
   var cached=spriteCache[path];
   return cached.dataset.failed?null:cached;
 }
-/* ===== 城牆／城門方向（自動相連＋手動轉向） =====
+/* ===== 城牆方向與轉角偵測（自動相連＋手動轉向＋轉角角墩） =====
    軸向定義（gridToScreen 投影）：沿 gx 軸相鄰格在螢幕上往右下 = ↘（NW-SE）；
    沿 gy 軸相鄰格往左下，連線方向 = ↗（NE-SW）。
-   b.dir："ne" = 沿 gy 軸（↗）；"nw" = 沿 gx 軸（↘）；"auto"/未設定 = 自動判斷。 */
-function 是牆門(t){return t==="wall"||t==="gate";}
-function 牆門軸(b,list){
+   b.dir："ne" = 沿 gy 軸（↗）；"nw" = 沿 gx 軸（↘）；"auto"/未設定 = 自動判斷。
+   轉角判定與 dir 無關：只要 gx、gy 兩軸同時有相鄰城牆（L 型轉角、T 字口、
+   十字交叉），該格即以轉角角墩呈現並銜接所有相連方向；只連單軸或孤立一段
+   維持直線段貼圖與方向規則。新增／搬移／拆除／戰鬥打爆任一段後，
+   下一幀繪製即依最新相鄰關係自動更新，不需額外通知。 */
+function 是城牆(t){return t==="wall";}
+function 城牆連接(b,list){
+  /* 四向相鄰偵測：px/nx = gx 軸兩側，py/ny = gy 軸兩側。
+     戰鬥中只算存活城牆（hp>0）；預覽影子排除自己與移動中的原建築。 */
+  var src=list||((mode==="battle"&&typeof B!=="undefined"&&B)?B.buildings:(S?S.buildings:[]));
+  var c={px:false,nx:false,py:false,ny:false,count:0,hasX:false,hasY:false,corner:false};
+  src.forEach(function(o){
+    if(!o||o.type!=="wall")return;
+    if(o.hp!==undefined&&o.hp<=0)return;
+    if(b.id!==undefined&&o.id===b.id)return;
+    if(b.excludeId!==undefined&&o.id===b.excludeId)return;
+    var dx=o.x-b.x,dy=o.y-b.y;
+    if(dy===0&&dx===1)c.px=true;
+    else if(dy===0&&dx===-1)c.nx=true;
+    else if(dx===0&&dy===1)c.py=true;
+    else if(dx===0&&dy===-1)c.ny=true;
+  });
+  c.hasX=c.px||c.nx;c.hasY=c.py||c.ny;
+  c.count=(c.px?1:0)+(c.nx?1:0)+(c.py?1:0)+(c.ny?1:0);
+  c.corner=c.hasX&&c.hasY;
+  return c;
+}
+function 城牆軸(b,list,conn){
   if(b.dir==="ne")return "y";
   if(b.dir==="nw")return "x";
-  /* auto：檢查上下左右四鄰格是否有其他 wall／gate（戰鬥中已摧毀的不算） */
-  var src=list||((mode==="battle"&&typeof B!=="undefined"&&B)?B.buildings:(S?S.buildings:[]));
-  var cx=0,cy=0;
-  src.forEach(function(o){
-    if(!是牆門(o.type))return;
-    if(o.hp!==undefined&&o.hp<=0)return;
-    if(b.id!==undefined&&o.id===b.id)return;              /* 排除自己 */
-    if(b.excludeId!==undefined&&o.id===b.excludeId)return; /* 預覽影子排除移動中的原建築 */
-    var dx=o.x-b.x,dy=o.y-b.y;
-    if(dy===0&&(dx===1||dx===-1))cx++;       /* 沿 gx 軸有鄰居 */
-    else if(dx===0&&(dy===1||dy===-1))cy++;  /* 沿 gy 軸有鄰居 */
-  });
-  if(cx&&cy)return cx>=cy?"x":"y"; /* 轉角／T 字：鄰居較多的軸優先，平手取 gx 軸 */
+  var c=conn||城牆連接(b,list);
+  var cx=(c.px?1:0)+(c.nx?1:0),cy=(c.py?1:0)+(c.ny?1:0);
+  if(cx&&cy)return cx>=cy?"x":"y"; /* 轉角段的備援軸（角墩本身不依軸向繪製） */
   if(cx)return "x";
   if(cy)return "y";
-  return b.type==="gate"?"x":"y"; /* 孤立一段：維持貼圖原圖方向（wall ↗／gate ↘），不鏡像 */
+  return "y"; /* 孤立一段：維持貼圖原圖方向 ↗，不鏡像 */
 }
-function 牆門鏡像(b,axis){
-  /* wall 原圖 ↗（gy 軸）不鏡像、沿 gx 軸鏡像；gate 原圖 ↘（gx 軸）不鏡像、沿 gy 軸鏡像 */
-  return (b.type==="wall")===(axis==="x");
+function 城牆鏡像(b,axis){
+  /* 城牆原圖 ↗（gy 軸）不鏡像；沿 gx 軸（↘）時水平鏡像 */
+  return axis==="x";
 }
 function 方向標籤(axis){return axis==="x"?"↘（西北—東南）":"↗（西南—東北）";}
 function 方向短標籤(dir){return dir==="ne"?"↗":dir==="nw"?"↘":"自動";}
@@ -1253,24 +1276,31 @@ function 建築尺寸(b){
   var C=gridToScreen(b.x+d.寬/2,b.y+d.高/2);
   var full={T:gridToScreen(b.x,b.y),R:gridToScreen(b.x+d.寬,b.y),
             B:gridToScreen(b.x+d.寬,b.y+d.高),L:gridToScreen(b.x,b.y+d.高)};
-  var inset={arrow:.7,cannon:.8,wall:.94,gate:.94,drill:.97}[b.type]||.9;
+  var inset={arrow:.7,cannon:.8,wall:.94,drill:.97}[b.type]||.9;
   var T=內插(C,full.T,inset),R=內插(C,full.R,inset),
       B=內插(C,full.B,inset),L=內插(C,full.L,inset);
   var lvScale=.94+b.lv*.045;
-  var wallH=({main:.98,house:.56,barracks:.66,drill:.14,cannon:.82,arrow:1.18,wall:.44,gate:.52}[b.type])*tw*lvScale;
-  var roofH=({main:.52,house:.44,barracks:.38,drill:0,cannon:.13,arrow:.52,wall:.05,gate:.3}[b.type])*tw*lvScale;
+  var wallH=({main:.98,house:.56,barracks:.66,drill:.14,cannon:.82,arrow:1.18,wall:.44}[b.type])*tw*lvScale;
+  var roofH=({main:.52,house:.44,barracks:.38,drill:0,cannon:.13,arrow:.52,wall:.05}[b.type])*tw*lvScale;
   if(b.type==="main")roofH+=tw*.42; /* 主城雙層屋頂總高 */
-  /* 城牆／城門：算出目前軸向（auto 依相鄰牆段）、是否需水平鏡像貼圖，
-     以及牆段正面中心（徽章／城門印章定位用，隨方向落在朝向玩家的牆面上） */
-  var axis=null,mirror=false,frontC=null;
-  if(是牆門(b.type)){
-    axis=牆門軸(b);mirror=牆門鏡像(b,axis);
-    var fo=axis==="x"?{x:0,y:b.type==="gate"?.27:.22}:{x:b.type==="gate"?.27:.22,y:0};
+  /* 城牆：算出四向連接、目前軸向（auto 依相鄰牆段）、是否需水平鏡像貼圖，
+     是否為轉角角墩段，以及徽章定位（直線段落在朝向玩家的牆面，
+     轉角段落在角墩南側）。角墩略高於直線城牆，totalH 含垛口與戰旗，
+     供血條、點選輪廓與受擊特效定位。 */
+  var axis=null,mirror=false,frontC=null,conn=null,corner=false,bastionH=0,totalH=wallH+roofH;
+  if(是城牆(b.type)){
+    conn=城牆連接(b);corner=conn.corner;
+    axis=城牆軸(b,null,conn);mirror=城牆鏡像(b,axis);
+    var fo=corner?{x:.24,y:.24}:(axis==="x"?{x:0,y:.22}:{x:.22,y:0});
     frontC=gridToScreen(b.x+.5+fo.x,b.y+.5+fo.y);
+    if(corner){
+      bastionH=wallH*1.20+tw*.04;
+      totalH=bastionH+tw*.13+(b.lv>=4?tw*(b.lv>=5?.55:.42):0);
+    }
   }
   return{type:b.type,d:d,tw:tw,C:C,full:full,T:T,R:R,B:B,L:L,wallH:wallH,roofH:roofH,
-    totalH:wallH+roofH,footW:full.R.x-full.L.x,footH:full.B.y-full.T.y,
-    axis:axis,mirror:mirror,frontC:frontC};
+    totalH:totalH,footW:full.R.x-full.L.x,footH:full.B.y-full.T.y,
+    axis:axis,mirror:mirror,frontC:frontC,conn:conn,corner:corner,bastionH:bastionH};
 }
 function 畫屋頂(m,色,eaveScale,ridgeScale,roofHOverride){
   /* 等角歇山屋頂：屋脊沿邏輯 x 軸方向，可見西南大面＋東南三角面，明暗分明 */
@@ -1306,8 +1336,8 @@ function 畫城垛(m,色){
 function 畫門窗(m){
   var tw=m.tw;
   /* 正面拱門（貼在南角） */
-  if(["main","house","barracks","gate"].indexOf(m.type)>=0){
-    var dw=tw*(m.type==="main"?.52:m.type==="gate"?.46:.36),dh=m.wallH*.66;
+  if(["main","house","barracks"].indexOf(m.type)>=0){
+    var dw=tw*(m.type==="main"?.52:.36),dh=m.wallH*.66;
     ctx.fillStyle="#3a2412";
     ctx.beginPath();
     ctx.moveTo(m.B.x-dw/2,m.B.y);ctx.lineTo(m.B.x-dw/2,m.B.y-dh+dw/2);
@@ -1330,8 +1360,8 @@ function 畫門窗(m){
     });
   }
 }
-function 畫牆門(b,m){
-  /* 程式繪製備援（貼圖未載入時）：依目前軸向畫斜向牆段，長度 1.12 格，
+function 畫城牆段(b,m){
+  /* 程式繪製備援（貼圖未載入時）：依目前軸向畫斜向直線牆段，長度 1.12 格，
      相鄰兩段首尾重疊貼合、連成一線；轉向時整段跟著換到另一條菱形邊。
      座標以 (du=沿牆長, dv=牆厚, up=高度) 描述，經 gridToScreen 投影。 */
   var d=m.d,tw=m.tw,axis=m.axis||"y";
@@ -1342,7 +1372,7 @@ function 畫牆門(b,m){
     var p=gridToScreen(cx+u.x*du+v.x*dv,cy+u.y*du+v.y*dv);
     return{x:p.x,y:p.y-(up||0)};
   }
-  var hl=.56,ht=b.type==="gate"?.27:.22,H=m.wallH;
+  var hl=.56,ht=.22,H=m.wallH;
   /* 明暗依牆面法線：+y 面（西南）較暗、+x 面（東南）較亮，與其他建築一致 */
   var frontShade=axis==="x"?.74:1.04;  /* +v 正面 */
   var endShade=axis==="x"?1.04:.74;    /* +u 端面 */
@@ -1364,7 +1394,7 @@ function 畫牆門(b,m){
     var ga=P(-hl,ht+.002,H*.92),gb=P(hl,ht+.002,H*.92);
     ctx.beginPath();ctx.moveTo(ga.x,ga.y);ctx.lineTo(gb.x,gb.y);ctx.stroke();
   }
-  if(b.type==="wall"){
+  {
     /* 正面砌縫直線（每格固定位置，連排時節奏一致） */
     ctx.strokeStyle="rgba(0,0,0,.16)";ctx.lineWidth=1;
     [-.28,.28].forEach(function(du){
@@ -1384,36 +1414,244 @@ function 畫牆門(b,m){
       多邊形([P(du-w2,dv0,H+mh),P(du+w2,dv0,H+mh),P(du+w2,ht,H+mh),P(du-w2,ht,H+mh)],
         調色(d.頂,1.25),stroke);
     });
-  }else{
-    /* 城門：兩側門柱（正面凸出條） */
-    [-.40,.40].forEach(function(du){
-      多邊形([P(du-.11,ht+.012,H),P(du+.11,ht+.012,H),P(du+.11,ht+.012,0),P(du-.11,ht+.012,0)],
-        調色(d.色,frontShade*.82),stroke);
+  }
+}
+/* ===== 轉角角墩系統（L 型／T 字／十字交叉） =====
+   幾何一律以邏輯格偏移 (dx,dy) + 高度 up 描述，經 gridToScreen 投影，
+   與直線牆段共用牆厚 ht=.22、牆高 m.wallH，銜接處不留黑縫。
+   繪製順序：牆翼（遠→近）→ 角墩本體 → 垛口／戰旗，角墩壓住交會處，
+   牆翼自角墩兩側自然伸出；貼圖版牆翼改用裁切的直線城牆貼圖。 */
+function 城牆投影(b,dx,dy,up){
+  var p=gridToScreen(b.x+.5+dx,b.y+.5+dy);
+  return{x:p.x,y:p.y-(up||0)};
+}
+function 畫等角盒(b,x0,x1,y0,y1,h0,h1,色,頂色){
+  /* 等角長方盒：+y 面（西南）較暗、+x 面（東南）較亮、頂面最亮，
+     與其他建築明暗一致。h0/h1 為底／頂高度（px）。 */
+  function P(dx,dy,up){return 城牆投影(b,dx,dy,up);}
+  var stroke="rgba(0,0,0,.42)";
+  多邊形([P(x0,y1,h1),P(x1,y1,h1),P(x1,y1,h0),P(x0,y1,h0)],調色(色,.74),stroke);
+  多邊形([P(x1,y0,h1),P(x1,y1,h1),P(x1,y1,h0),P(x1,y0,h0)],調色(色,1.04),stroke);
+  多邊形([P(x0,y0,h1),P(x1,y0,h1),P(x1,y1,h1),P(x0,y1,h1)],調色(頂色,1.15),stroke);
+}
+function 畫轉角角墩(b,m){
+  /* 略高於直線城牆的方形角墩／小望台，依城牆等級進階：
+     Lv1 木石簡墩（木柱＋橫梁）→ Lv2 青磚角墩 → Lv3 厚重灰石＋角磚裝飾
+     → Lv4 鎏金鑲邊／鐵皮護角＋小紅旗 → Lv5 帝王重甲角樓墩＋雙層垛口＋戰旗。 */
+  var d=m.d,tw=m.tw,lv=b.lv,Hb=m.bastionH,hb=.335;
+  function P(dx,dy,up){return 城牆投影(b,dx,dy,up);}
+  var palette=[["#a0835c","#7a5f3d"],["#918c7e","#6a665c"],["#8d8272","#62584a"],
+               ["#96876d","#6e5f45"],["#7e7264","#4f463c"]][lv-1];
+  var base=palette[0],top=palette[1],stroke="rgba(0,0,0,.42)";
+  /* 石砌底座：比墩身略寬的菱形台基，壓住牆翼根部 */
+  多邊形([P(-hb-.045,-hb-.045,0),P(hb+.045,-hb-.045,0),
+          P(hb+.045,hb+.045,0),P(-hb-.045,hb+.045,0)],
+         "rgba(52,46,38,.55)","rgba(0,0,0,.35)",1.2);
+  畫等角盒(b,-hb,hb,-hb,hb,0,Hb,base,top);
+  /* 正面石紋：橫向砌縫＋錯縫直線（Lv1 改木板感，縫較淡） */
+  ctx.strokeStyle=lv===1?"rgba(0,0,0,.14)":"rgba(0,0,0,.20)";ctx.lineWidth=1;
+  [.28,.5,.72].forEach(function(t){
+    var a=P(-hb,hb+.002,Hb*t),c=P(hb,hb+.002,Hb*t),e=P(hb+.002,-hb,Hb*t);
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(c.x,c.y);ctx.lineTo(e.x,e.y);ctx.stroke();
+  });
+  if(lv>=2){ /* 錯縫直線：每層磚縫位置錯開 */
+    ctx.strokeStyle="rgba(0,0,0,.15)";
+    [[0,.28,[-.15,.15]],[.28,.5,[-.22,0,.22]],[.5,.72,[-.15,.15]],[.72,1,[-.22,0,.22]]]
+    .forEach(function(band){
+      band[2].forEach(function(off){
+        var a=P(off,hb+.002,Hb*band[0]),c=P(off,hb+.002,Hb*band[1]);
+        var e=P(hb+.002,off,Hb*band[0]),f=P(hb+.002,off,Hb*band[1]);
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(c.x,c.y);
+        ctx.moveTo(e.x,e.y);ctx.lineTo(f.x,f.y);ctx.stroke();
+      });
     });
-    /* 正面拱門洞：門面貼在朝向玩家的牆面上，隨方向換面 */
-    var dh=.17,dTop=H*.74,dv=ht+.014;
-    var bl=P(-dh,dv,0),br=P(dh,dv,0),
-        tl=P(-dh,dv,dTop*.76),tr=P(dh,dv,dTop*.76),tc=P(0,dv,dTop);
-    ctx.fillStyle="#3a2412";
+  }
+  if(lv===1){ /* 木柱＋橫梁：四角立柱與正面橫梁 */
+    var wood="#6e4f2e";
+    [[-hb,-hb+.07],[hb-.07,hb]].forEach(function(seg){
+      多邊形([P(seg[0],hb+.004,Hb),P(seg[1],hb+.004,Hb),P(seg[1],hb+.004,0),P(seg[0],hb+.004,0)],wood,stroke);
+      多邊形([P(hb+.004,seg[0],Hb),P(hb+.004,seg[1],Hb),P(hb+.004,seg[1],0),P(hb+.004,seg[0],0)],調色(wood,1.18),stroke);
+    });
+    多邊形([P(-hb,hb+.004,Hb*.66),P(hb,hb+.004,Hb*.66),P(hb,hb+.004,Hb*.56),P(-hb,hb+.004,Hb*.56)],wood,stroke);
+    多邊形([P(hb+.004,-hb,Hb*.66),P(hb+.004,hb,Hb*.66),P(hb+.004,hb,Hb*.56),P(hb+.004,-hb,Hb*.56)],調色(wood,1.18),stroke);
+  }
+  if(lv>=3){ /* 角磚裝飾（隅石）：南角兩面交錯淺色塊 */
+    for(var i=0;i<5;i++){
+      if(i%2)continue;
+      var y0=Hb*i/5,y1=Hb*(i+1)/5;
+      多邊形([P(hb-.075,hb+.003,y1),P(hb,hb+.003,y1),P(hb,hb+.003,y0),P(hb-.075,hb+.003,y0)],
+             "rgba(240,225,190,.28)",null);
+      多邊形([P(hb+.003,hb-.075,y1),P(hb+.003,hb,y1),P(hb+.003,hb,y0),P(hb+.003,hb-.075,y0)],
+             "rgba(255,240,205,.32)",null);
+    }
+  }
+  if(lv>=4){ /* 鐵皮護角＋鉚釘，再加鎏金鑲邊橫帶 */
+    多邊形([P(hb-.04,hb+.005,Hb),P(hb,hb+.005,Hb),P(hb,hb+.005,0),P(hb-.04,hb+.005,0)],"#3c3833",stroke);
+    多邊形([P(hb+.005,hb-.04,Hb),P(hb+.005,hb,Hb),P(hb+.005,hb,0),P(hb+.005,hb-.04,0)],"#4a453f",stroke);
+    ctx.fillStyle="#e8b64c";
+    [.16,.38,.6,.82].forEach(function(t){
+      var pt=P(hb,hb,Hb*t);ctx.beginPath();ctx.arc(pt.x,pt.y,Math.max(1.4,tw*.028),0,7);ctx.fill();
+    });
+    ctx.strokeStyle="rgba(246,212,136,.85)";ctx.lineWidth=Math.max(1.4,tw*.038);
+    var g1=P(-hb,hb+.003,Hb*.90),g2=P(hb,hb+.003,Hb*.90),g3=P(hb+.003,-hb,Hb*.90);
+    ctx.beginPath();ctx.moveTo(g1.x,g1.y);ctx.lineTo(g2.x,g2.y);ctx.lineTo(g3.x,g3.y);ctx.stroke();
+    if(lv>=5){
+      ctx.strokeStyle="rgba(246,212,136,.55)";ctx.lineWidth=Math.max(1.1,tw*.026);
+      var h1=P(-hb,hb+.003,Hb*.81),h2=P(hb,hb+.003,Hb*.81),h3=P(hb+.003,-hb,Hb*.81);
+      ctx.beginPath();ctx.moveTo(h1.x,h1.y);ctx.lineTo(h2.x,h2.y);ctx.lineTo(h3.x,h3.y);ctx.stroke();
+    }
+  }
+  /* 頂部平台內縮面（走道） */
+  if(lv>=3)畫等角盒(b,-.24,.24,-.24,.24,Hb,Hb+tw*.032,base,top);
+  /* 頂部實體垛口：四邊鋸齒女牆（後兩邊先畫、前兩邊後畫） */
+  var mh=tw*(lv>=5?.13:.115);
+  [-.225,0,.225].forEach(function(off){
+    畫等角盒(b,off-.07,off+.07,-hb,-hb+.10,Hb,Hb+mh,base,top);   /* 北邊 */
+    畫等角盒(b,-hb,-hb+.10,off-.07,off+.07,Hb,Hb+mh,base,top);   /* 西邊 */
+  });
+  [-.225,0,.225].forEach(function(off){
+    畫等角盒(b,off-.07,off+.07,hb-.10,hb,Hb,Hb+mh,base,top);     /* 南邊（正面） */
+    畫等角盒(b,hb-.10,hb,off-.07,off+.07,Hb,Hb+mh,base,top);     /* 東邊（正面） */
+  });
+  if(lv>=5){ /* 雙層垛口：內圈再起一排較高小垛 */
+    [-.10,.10].forEach(function(off){
+      畫等角盒(b,off-.055,off+.055,hb-.23,hb-.13,Hb+tw*.02,Hb+mh+tw*.05,base,top);
+      畫等角盒(b,hb-.23,hb-.13,off-.055,off+.055,Hb+tw*.02,Hb+mh+tw*.05,base,top);
+    });
+  }
+  if(lv>=4){ /* 小紅旗（Lv4）／戰旗（Lv5，較大、金邊、飄動） */
+    var flagH=tw*(lv>=5?.52:.38),flagW=tw*(lv>=5?.48:.34);
+    var poleBase=P(-.05,-.05,Hb),poleTop={x:poleBase.x,y:poleBase.y-flagH};
+    ctx.strokeStyle="#3a2705";ctx.lineWidth=Math.max(1.8,tw*.05);ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(poleBase.x,poleBase.y);ctx.lineTo(poleTop.x,poleTop.y);ctx.stroke();
+    ctx.fillStyle="#e8b64c";ctx.beginPath();
+    ctx.arc(poleTop.x,poleTop.y,Math.max(2,tw*.045),0,7);ctx.fill();
+    var wave=Math.sin(performance.now()/260+(b.id||0)*1.7)*tw*.035;
     ctx.beginPath();
-    ctx.moveTo(bl.x,bl.y);ctx.lineTo(tl.x,tl.y);
-    ctx.quadraticCurveTo(P(-dh,dv,dTop).x,P(-dh,dv,dTop).y,tc.x,tc.y);
-    ctx.quadraticCurveTo(P(dh,dv,dTop).x,P(dh,dv,dTop).y,tr.x,tr.y);
-    ctx.lineTo(br.x,br.y);ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(246,212,136,.85)";ctx.lineWidth=Math.max(1.2,tw*.035);ctx.stroke();
-    ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=1;
-    ctx.beginPath();ctx.moveTo(tc.x,tc.y);
-    var bc=P(0,dv,0);ctx.lineTo(bc.x,bc.y);ctx.stroke();
-    /* 屋頂：屋脊沿牆長方向，兩坡面＋兩端山牆，隨方向一起轉 */
-    var ehl=.64,eht=.38,rhl=.36,rH=H+m.roofH;
-    var frontRoof=axis==="x"?1.06:.92, endRoof=axis==="x"?.92:1.06;
-    多邊形([P(-ehl,-eht,H),P(ehl,-eht,H),P(rhl,0,rH),P(-rhl,0,rH)],調色(d.頂,.62),stroke);
-    多邊形([P(-ehl,-eht,H),P(-ehl,eht,H),P(-rhl,0,rH)],調色(d.頂,.74),stroke);
-    多邊形([P(-ehl,eht,H),P(ehl,eht,H),P(rhl,0,rH),P(-rhl,0,rH)],調色(d.頂,frontRoof),stroke);
-    多邊形([P(ehl,-eht,H),P(ehl,eht,H),P(rhl,0,rH)],調色(d.頂,endRoof),stroke);
-    ctx.strokeStyle="rgba(246,212,136,.75)";ctx.lineWidth=Math.max(1.4,tw*.045);
-    var rl=P(-rhl,0,rH),rr=P(rhl,0,rH);
-    ctx.beginPath();ctx.moveTo(rl.x,rl.y);ctx.lineTo(rr.x,rr.y);ctx.stroke();
+    ctx.moveTo(poleTop.x,poleTop.y+tw*.02);
+    ctx.quadraticCurveTo(poleTop.x+flagW*.55,poleTop.y+tw*.05+wave,
+                         poleTop.x+flagW,poleTop.y+tw*.10+wave*1.4);
+    ctx.lineTo(poleTop.x+flagW*.92,poleTop.y+flagH*.44+wave);
+    ctx.quadraticCurveTo(poleTop.x+flagW*.45,poleTop.y+flagH*.40+wave*.5,
+                         poleTop.x,poleTop.y+flagH*.48);
+    ctx.closePath();
+    ctx.fillStyle="#c8402e";ctx.fill();
+    ctx.strokeStyle=lv>=5?"rgba(246,212,136,.9)":"rgba(0,0,0,.4)";
+    ctx.lineWidth=lv>=5?Math.max(1.4,tw*.035):1.2;ctx.stroke();
+    if(lv>=5){ /* 旗面金色圓徽 */
+      ctx.fillStyle="#f6d488";ctx.beginPath();
+      ctx.arc(poleTop.x+flagW*.42,poleTop.y+flagH*.26+wave*.5,tw*.07,0,7);ctx.fill();
+    }
+  }
+}
+function 畫轉角城牆(b,m){
+  /* 無貼圖備援：依實際相連的 2～4 個方向畫銜接牆翼，再壓上轉角角墩。
+     牆翼與直線段同高、同厚、同色，長度 .58 格與鄰段首尾重疊貼合。 */
+  var d=m.d,tw=m.tw,H=m.wallH,ht=.22,hl=.58,c=m.conn;
+  function P(dx,dy,up){return 城牆投影(b,dx,dy,up);}
+  var wings=[];
+  if(c.nx)wings.push({box:[-hl,0,-ht,ht],merlon:[-.52,-.36,ht-.15,ht],axis:"x"});
+  if(c.ny)wings.push({box:[-ht,ht,-hl,0],merlon:[ht-.15,ht,-.52,-.36],axis:"y"});
+  if(c.px)wings.push({box:[0,hl,-ht,ht],merlon:[.36,.52,ht-.15,ht],axis:"x"});
+  if(c.py)wings.push({box:[-ht,ht,0,hl],merlon:[ht-.15,ht,.36,.52],axis:"y"});
+  wings.forEach(function(w){
+    var x0=w.box[0],x1=w.box[1],y0=w.box[2],y1=w.box[3],e=.035;
+    /* 石砌底座（沿牆翼向的長條菱形，比牆身略寬） */
+    多邊形([P(x0-e,y0-e,0),P(x1+e,y0-e,0),P(x1+e,y1+e,0),P(x0-e,y1+e,0)],
+           "rgba(52,46,38,.55)","rgba(0,0,0,.35)",1.2);
+    畫等角盒(b,x0,x1,y0,y1,0,H,d.色,d.頂);
+    /* 正面石紋橫線＋高等級金線，節奏與直線段一致 */
+    ctx.strokeStyle="rgba(0,0,0,.18)";ctx.lineWidth=1;
+    [.34,.67].forEach(function(t){
+      var a,c2;
+      if(w.axis==="x"){a=P(x0,ht+.002,H*t);c2=P(x1,ht+.002,H*t);}
+      else{a=P(ht+.002,y0,H*t);c2=P(ht+.002,y1,H*t);}
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(c2.x,c2.y);ctx.stroke();
+    });
+    if(b.lv>=3){
+      ctx.strokeStyle="rgba(246,212,136,.65)";ctx.lineWidth=Math.max(1.2,tw*.03);
+      var ga,gb;
+      if(w.axis==="x"){ga=P(x0,ht+.002,H*.92);gb=P(x1,ht+.002,H*.92);}
+      else{ga=P(ht+.002,y0,H*.92);gb=P(ht+.002,y1,H*.92);}
+      ctx.beginPath();ctx.moveTo(ga.x,ga.y);ctx.lineTo(gb.x,gb.y);ctx.stroke();
+    }
+    /* 牆翼垛口：落在正面頂緣，延續直線段垛口節奏 */
+    畫等角盒(b,w.merlon[0],w.merlon[1],w.merlon[2],w.merlon[3],H,H+tw*.12,d.色,d.頂);
+  });
+  畫轉角角墩(b,m);
+}
+function 畫城牆貼圖牆翼(b,m,sprite,sw,sh){
+  /* 貼圖已載入：每個相連方向裁切直線城牆貼圖的對應半段作牆翼，
+     與兩側直線牆同圖、同高、同石磚色調；未相連方向不露出牆臂。
+     gx 軸用鏡像圖（↘）：+x 臂在右半、-x 臂在左半；
+     gy 軸用原圖（↗）：+y 臂在左半、-y 臂在右半。裁切邊 tuck 在角墩下。 */
+  var tw=m.tw,c=m.conn;
+  function arm(mirror,side){
+    ctx.save();
+    ctx.beginPath();
+    if(side>0)ctx.rect(m.C.x-tw*.03,m.C.y-tw*3,sw,tw*6);
+    else ctx.rect(m.C.x-sw,m.C.y-tw*3,sw+tw*.03,tw*6);
+    ctx.clip();
+    if(mirror){
+      ctx.translate(m.C.x,0);ctx.scale(-1,1);
+      ctx.drawImage(sprite,-sw/2,m.full.B.y-sh,sw,sh);
+    }else{
+      ctx.drawImage(sprite,m.C.x-sw/2,m.full.B.y-sh,sw,sh);
+    }
+    ctx.restore();
+  }
+  if(c.nx)arm(true,-1);
+  if(c.ny)arm(false,1);
+  if(c.px)arm(true,1);
+  if(c.py)arm(false,-1);
+  /* 角墩高度對齊貼圖牆高：略高於直線貼圖頂緣 */
+  m.bastionH=Math.max(m.bastionH,sh-tw*.10);
+  m.totalH=m.bastionH+tw*.13+(b.lv>=4?tw*(b.lv>=5?.55:.42):0);
+  畫轉角角墩(b,m);
+}
+function 畫城牆損傷(b,m,hp,maxHp){
+  /* 城牆（含轉角角墩）受擊閃白、破損煙霧與火焰。
+     血條在 畫建築覆蓋()、選中高亮在 畫地圖()，四者完整支援轉角段。 */
+  var tw=m.tw,now=performance.now();
+  if(b.hitShake>0){ /* 受擊閃白（約 0.12 秒，與微震同步） */
+    var a=Math.min(.45,b.hitShake/.12*.45);
+    多邊形([{x:m.C.x,y:m.C.y-m.totalH*.92},
+            {x:m.C.x+tw*.58,y:m.C.y-m.wallH*.35},
+            {x:m.full.B.x,y:m.full.B.y},
+            {x:m.C.x-tw*.58,y:m.C.y-m.wallH*.35}],
+           "rgba(255,244,230,"+a+")",null);
+  }
+  if(hp===undefined||!maxHp||hp>=maxHp)return;
+  var ratio=Math.max(0,hp/maxHp);
+  var topY=m.C.y-(m.corner?m.bastionH:m.wallH);
+  if(ratio<.55){ /* 破損煙霧：三縷灰煙緩升擴散（相位依建築 id 錯開） */
+    for(var i=0;i<3;i++){
+      var ph=(now/1100+i/3+((b.id||0)%7)*.13)%1;
+      var sx=m.C.x+Math.sin(now/700+i*2.1+(b.id||0))*tw*.10+(i-1)*tw*.13;
+      var sy=topY-tw*.06-ph*tw*.62;
+      var r=tw*(.10+ph*.17);
+      ctx.fillStyle="rgba(70,64,58,"+(.30*(1-ph)*(ratio<.32?1:.7))+")";
+      ctx.beginPath();ctx.arc(sx,sy,r,0,7);ctx.fill();
+    }
+  }
+  if(ratio<.32){ /* 火焰：牆腳正面三簇火舌，快速閃爍 */
+    [-.28,0,.28].forEach(function(off,i){
+      var fx=m.C.x+off*tw,fy=m.C.y+tw*(.16-Math.abs(off)*.22);
+      var fh=tw*(.30+.09*Math.sin(now/68+i*2.3+(b.id||0)*1.9));
+      var fw=tw*.11;
+      ctx.fillStyle="rgba(224,87,63,.88)";
+      ctx.beginPath();
+      ctx.moveTo(fx-fw,fy);
+      ctx.quadraticCurveTo(fx-fw*.7,fy-fh*.55,fx,fy-fh);
+      ctx.quadraticCurveTo(fx+fw*.7,fy-fh*.55,fx+fw,fy);
+      ctx.closePath();ctx.fill();
+      ctx.fillStyle="rgba(255,190,90,.92)";
+      ctx.beginPath();
+      ctx.moveTo(fx-fw*.5,fy);
+      ctx.quadraticCurveTo(fx-fw*.3,fy-fh*.34,fx,fy-fh*.62);
+      ctx.quadraticCurveTo(fx+fw*.3,fy-fh*.34,fx+fw*.5,fy);
+      ctx.closePath();ctx.fill();
+    });
   }
 }
 function 畫建築覆蓋(b,m,hp,maxHp){
@@ -1422,7 +1660,6 @@ function 畫建築覆蓋(b,m,hp,maxHp){
   if(b.type!=="wall"){
     var sealR=Math.max(8,Math.min(13,tw*(b.type==="main"?.3:.27)));
     var sx=m.C.x,sy=b.type==="drill"?m.C.y:m.B.y-m.wallH*(["main","house","barracks"].indexOf(b.type)>=0?.8:.52);
-    if(b.type==="gate"&&m.frontC){sx=m.frontC.x;sy=m.frontC.y-m.wallH*.86;} /* 印章落在城門正面門楣上，隨方向走 */
     ctx.fillStyle="#c8402e";ctx.beginPath();ctx.arc(sx,sy,sealR,0,7);ctx.fill();
     ctx.strokeStyle="#f6d488";ctx.lineWidth=Math.max(1.4,tw*.04);ctx.stroke();
     ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
@@ -1430,12 +1667,12 @@ function 畫建築覆蓋(b,m,hp,maxHp){
     ctx.fillText(d.字,sx,sy+1);
   }
   /* 等級徽章（左角牆面） */
-  var isWall=b.type==="wall"||b.type==="gate";
-  if(isWall&&b.lv<=1){/* 城牆 1 級不掛徽章，避免整排徽章遮擋後方建築；升級後才顯示 */}
+  var isWall=b.type==="wall";
+  if(isWall&&(b.lv<=1||m.corner)){/* 城牆 1 級不掛徽章；轉角段徽章會被近側牆臂遮擋，改由相鄰直線段徽章與抽屜顯示等級 */}
   else{
   var br=isWall?Math.max(7,tw*.17):Math.max(8,Math.min(11.5,tw*.21));
-  var bx=isWall&&m.frontC?m.frontC.x:m.L.x+br*.55,
-      by=isWall&&m.frontC?m.frontC.y-br*.35:m.L.y-m.wallH*.66;
+  var bx=isWall&&m.frontC?m.frontC.x+(m.corner?tw*.20:0):m.L.x+br*.55,
+      by=isWall&&m.frontC?(m.corner?m.frontC.y-m.bastionH*.42:m.frontC.y-br*.35):m.L.y-m.wallH*.66;
   if(b.type==="drill")by=m.L.y-br*.4;
   ctx.fillStyle="#e8b64c";ctx.beginPath();ctx.arc(bx,by,br,0,7);ctx.fill();
   ctx.strokeStyle="#7c5226";ctx.lineWidth=1.6;ctx.stroke();
@@ -1444,8 +1681,9 @@ function 畫建築覆蓋(b,m,hp,maxHp){
   }
   /* 血條（屋頂上方） */
   if(hp!==undefined&&maxHp&&hp<maxHp){
-    var bw=Math.max(34,Math.min(112,m.footW*.72)),bh=Math.max(5,tw*.16);
-    var bxx=m.C.x-bw/2,byy=m.C.y-m.totalH-bh-9;
+    var bw=Math.max(34,Math.min(112,m.footW*(m.corner?.92:.72))),bh=Math.max(5,tw*.16);
+    /* 轉角段血條貼在角墩垛口上方（戰旗再高也不把血條推得太遠） */
+    var bxx=m.C.x-bw/2,byy=(m.corner&&b.lv<4)?m.C.y-m.bastionH-tw*.26-bh-6:m.C.y-m.totalH-bh-9;
     ctx.fillStyle="rgba(0,0,0,.62)";ctx.fillRect(bxx-1,byy-1,bw+2,bh+2);
     ctx.fillStyle=hp/maxHp>.35?"#7fb069":"#e0573f";
     ctx.fillRect(bxx,byy,bw*Math.max(0,hp/maxHp),bh);
@@ -1477,11 +1715,11 @@ function 畫建築(b,hp,maxHp,alpha){
     ctx.translate(Math.sin(performance.now()/18+(b.id||0))*sh,
                   Math.cos(performance.now()/21+(b.id||0))*sh*.55);
   }
-  var isWG=是牆門(b.type);
-  /* 地面陰影＋石砌底座菱形（城牆／城門底座改沿牆向繪製，見 畫牆門） */
+  var isWall=是城牆(b.type);
+  /* 地面陰影＋石砌底座菱形（城牆底座改沿牆向／轉角十字繪製，見 畫城牆段／畫轉角城牆） */
   ctx.fillStyle="rgba(0,0,0,.32)";
-  if(isWG){
-    ctx.beginPath();ctx.ellipse(m.C.x+tw*.06,m.C.y+tw*.1,tw*.46,tw*.23,0,0,7);ctx.fill();
+  if(isWall){
+    ctx.beginPath();ctx.ellipse(m.C.x+tw*.06,m.C.y+tw*.1,tw*(m.corner?.60:.46),tw*(m.corner?.30:.23),0,0,7);ctx.fill();
   }else{
     ctx.beginPath();ctx.ellipse(m.C.x+tw*.1,m.C.y+m.footH*.16,m.footW*.54,m.footW*.27,0,0,7);ctx.fill();
     多邊形([m.full.T,m.full.R,m.full.B,m.full.L],"rgba(52,46,38,.55)","rgba(0,0,0,.35)",1.2);
@@ -1490,9 +1728,17 @@ function 畫建築(b,hp,maxHp,alpha){
   var spritePath=buildingSprites[b.type]&&buildingSprites[b.type][b.lv];
   var sprite=spritePath?載入貼圖(spritePath):null;
   if(sprite&&sprite.complete&&sprite.naturalWidth>0){
-    /* 城牆／城門寬度 = 單格菱形寬 1.12 倍，相鄰兩格首尾重疊貼合、不留斷縫 */
-    var sw=isWG?tw*1.12:m.footW*1.12,sh=sw*sprite.naturalHeight/sprite.naturalWidth;
-    if(isWG&&m.mirror){
+    /* 直線城牆寬度 = 單格菱形寬 1.12 倍，相鄰兩格首尾重疊貼合、不留斷縫 */
+    var sw=isWall?tw*1.12:m.footW*1.12,sh=sw*sprite.naturalHeight/sprite.naturalWidth;
+    if(isWall&&m.corner){
+      /* 轉角段：裁切直線貼圖作銜接牆翼（與兩側直線牆同圖同高同色），
+         再以程式角墩壓住交會處，不留斷口也不露出多餘牆臂 */
+      畫城牆貼圖牆翼(b,m,sprite,sw,sh);
+      畫城牆損傷(b,m,hp,maxHp);
+      畫建築覆蓋(b,m,hp,maxHp);
+      ctx.restore();return;
+    }
+    if(isWall&&m.mirror){
       /* 換到另一條菱形邊：水平鏡像（印章／徽章在覆蓋層繪製，不受鏡像影響） */
       ctx.save();ctx.translate(m.C.x,0);ctx.scale(-1,1);
       ctx.drawImage(sprite,-sw/2,m.full.B.y-sh,sw,sh);
@@ -1500,12 +1746,14 @@ function 畫建築(b,hp,maxHp,alpha){
     }else{
       ctx.drawImage(sprite,m.C.x-sw/2,m.full.B.y-sh,sw,sh);
     }
+    if(isWall)畫城牆損傷(b,m,hp,maxHp);
     畫建築覆蓋(b,m,hp,maxHp);
     ctx.restore();return;
   }
-  if(isWG){
-    /* 無貼圖備援：依目前軸向畫斜向牆段／城門 */
-    畫牆門(b,m);
+  if(isWall){
+    /* 無貼圖備援：直線段依軸向畫斜向牆段；轉角段畫銜接牆翼＋角墩 */
+    if(m.corner)畫轉角城牆(b,m);else 畫城牆段(b,m);
+    畫城牆損傷(b,m,hp,maxHp);
     畫建築覆蓋(b,m,hp,maxHp);
     ctx.restore();return;
   }
@@ -1570,7 +1818,7 @@ function 畫建築(b,hp,maxHp,alpha){
     ctx.lineTo(roof.apex.x+tw*.4,roof.apex.y-tw*.22);
     ctx.lineTo(roof.apex.x,roof.apex.y-tw*.1);ctx.closePath();ctx.fill();
   }else{
-    var roof2=畫屋頂(m,b.type==="main"?"#7d2a1c":d.頂,1.09,b.type==="gate"?.1:.34,b.type==="main"?m.roofH*.42:undefined);
+    var roof2=畫屋頂(m,b.type==="main"?"#7d2a1c":d.頂,1.09,.34,b.type==="main"?m.roofH*.42:undefined);
     if(b.type==="main"){
       /* 主城第二層小樓＋金旗（roofH 已含雙層總高，下層屋頂只佔一部分） */
       var upper={C:m.C,T:內插(m.C,m.T,.52),R:內插(m.C,m.R,.52),
@@ -1825,6 +2073,11 @@ function 畫地圖(){
     if(sel){var d=建築[sel.type];
       ctx.save();ctx.shadowColor="rgba(246,212,136,.9)";ctx.shadowBlur=12;
       畫菱形格(sel.x,sel.y,d.寬,d.高,null,"#f6d488",3);
+      if(sel.type==="wall"){var sm=建築尺寸(sel);
+        if(sm.corner){ /* 轉角段選中高亮：角墩外圈金環 */
+          ctx.beginPath();
+          ctx.ellipse(sm.C.x,sm.C.y-sm.bastionH*.52,sm.tw*.46,sm.tw*.23,0,0,7);
+          ctx.strokeStyle="#f6d488";ctx.lineWidth=3;ctx.stroke();}}
       ctx.restore();}
     if(ghost&&(placing||movingId||G.type==="building")){
       var gt=placing||(找建築(movingId||G.buildingId)||{}).type;
@@ -1837,7 +2090,7 @@ function 畫地圖(){
         /* 預覽影子帶方向：建造用 placingDir、移動用 ghostDir、直接拖曳沿用原建築 dir；
            auto 時即時依影子位置的相鄰牆段判斷，並排除移動中的原建築 */
         var srcB=找建築(movingId||G.buildingId);
-        var gDir=placing?(是牆門(gt)?placingDir:undefined)
+        var gDir=placing?(是城牆(gt)?placingDir:undefined)
           :(movingId?ghostDir:(srcB?srcB.dir:undefined));
         畫建築({type:gt,x:ghost.x,y:ghost.y,lv:srcB?srcB.lv:1,stored:0,queue:[],
           dir:gDir,excludeId:(movingId||G.buildingId||undefined)},undefined,undefined,.85);
@@ -1940,8 +2193,8 @@ function 更新擺放列(){
   if(placing==="wall"){txt.textContent="城牆連鋪・每段 10";ok.textContent="完成";}
   else if(placing){txt.textContent="擺放"+建築[placing].名+"・"+建築[placing].費用[0]+" 資金";ok.textContent="確認建造";}
   else{var b=找建築(movingId);txt.textContent="移動"+(b?建築[b.type].名:"建築");ok.textContent="確認移動";}
-  /* 預覽城牆／城門（建造或移動）時顯示轉向鈕，標籤顯示目前選擇（自動／↗／↘） */
-  var showRot=是牆門(placing)||(movingId&&是牆門((找建築(movingId)||{}).type));
+  /* 預覽城牆（建造或移動）時顯示轉向鈕，標籤顯示目前選擇（自動／↗／↘） */
+  var showRot=是城牆(placing)||(movingId&&是城牆((找建築(movingId)||{}).type));
   rot.style.display=showRot?"":"none";
   if(showRot)rot.textContent="轉向・"+方向短標籤(placing?placingDir:(ghostDir||"auto"));
 }
@@ -2047,7 +2300,9 @@ function 建築功能文字(b){
   if(b.type==="cannon")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 "+d.射程[b.lv-1]+"・間隔 "+d.間隔[b.lv-1]+" 秒・盲區 3";
   if(b.type==="arrow")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 "+d.射程[b.lv-1]+"・間隔 "+d.間隔[b.lv-1]+" 秒";
   if(b.type==="drill")s+="・科技 攻 Lv"+S.tech.atk+"／防 Lv"+S.tech.def+"／血 Lv"+S.tech.hp;
-  if(是牆門(b.type))s+="・方向 "+((b.dir==="ne"||b.dir==="nw")?"手動":"自動相連")+" "+方向標籤(牆門軸(b));
+  if(b.type==="wall"){var wc=城牆連接(b);
+    s+=wc.corner?"・轉角角墩（連接 "+wc.count+" 向，自動銜接牆線）"
+      :"・方向 "+((b.dir==="ne"||b.dir==="nw")?"手動":"自動相連")+" "+方向標籤(城牆軸(b,null,wc));}
   return s;
 }
 function 主城升級條件(lv){
@@ -2080,7 +2335,7 @@ function 畫建造抽屜(){
     mode="edit";placing=k;movingId=null;selId=null;placingDir="auto";ghostDir=null;關抽屜();
     var center=螢幕轉世界(view.w/2,view.h/2);
     ghost={x:夾格(Math.round(center.x-d.寬/2),d.寬),y:夾格(Math.round(center.y-d.高/2),d.高)};
-    hint(k==="wall"?"按住地圖拖曳連續鋪城牆，每段 10 資金；城牆會自動依相鄰牆段轉向相連，也可按下方「轉向」手動切換 ↗／↘。":"拖曳影子找位置，綠色菱形底格合法、紅色非法，按「確認建造」。");
+    hint(k==="wall"?"按住地圖拖曳連續鋪城牆，每段 10 資金；城牆會自動依相鄰牆段轉向相連，轉角／T 字／十字處自動升起角墩銜接，也可按下方「轉向」手動切換 ↗／↘。":"拖曳影子找位置，綠色菱形底格合法、紅色非法，按「確認建造」。");
     刷新();};});
 }
 function 夾格(v,size){return Math.max(0,Math.min(城鎮格數-size,v));}
@@ -2095,13 +2350,12 @@ function 畫建築抽屜(){
     html+="<button id='pUp' class='gold'>升級 Lv"+(b.lv+1)+"・"+cost+" 資金"+capNote+"</button>";}
   else html+="<button disabled>已滿級 Lv5</button>";
   html+="<button id='pMove'>移動（免費）</button>";
-  if(是牆門(b.type)){
+  if(是城牆(b.type)&&!城牆連接(b).corner){ /* 轉角段由角墩自動銜接，不需手動轉向 */
     html+="<button id='pRotate'>轉向（切換 ↗／↘）</button>";
     if(b.dir==="ne"||b.dir==="nw")html+="<button id='pAutoDir'>恢復自動相連</button>";
   }
   if(b.type==="house")html+="<button id='pCollect'>收取 "+Math.floor(b.stored||0)+" 資金</button>";
-  if(b.type==="wall")html+="<button id='pGate'>改成城門・補 "+(建築.gate.費用[b.lv-1]-d.費用[b.lv-1])+" 資金</button>";
-  if(b.type!=="main")html+="<button id='pDemo'>拆除（退 "+(b.type==="wall"||b.type==="gate"?5:Math.floor(投入資金(b)*.5))+"）</button>";
+  if(b.type!=="main")html+="<button id='pDemo'>拆除（退 "+(b.type==="wall"?5:Math.floor(投入資金(b)*.5))+"）</button>";
   html+="</div>";
   if(b.type==="main"&&b.lv<5){var cond=主城升級條件(b.lv+1);
     html+="<p>升 Lv"+(b.lv+1)+" 條件："+cond.map(function(x){return (x[1]?"✓ ":"✗ ")+x[0];}).join("、")+"</p>";}
@@ -2126,23 +2380,17 @@ function 畫建築抽屜(){
   on("pMove",function(){mode="edit";movingId=b.id;placing=null;ghost={x:b.x,y:b.y};
     ghostDir=(b.dir==="ne"||b.dir==="nw")?b.dir:"auto";關抽屜();
     hint("抽屜已收起：拖曳"+d.名+"到新位置，綠色菱形底格合法、紅色非法，按「確認移動」或「取消」。"
-      +(是牆門(b.type)?"城牆／城門預覽會自動依相鄰牆段轉向，也可按下方「轉向」手動切換。":""));刷新();});
+      +(是城牆(b.type)?"城牆預覽會自動依相鄰牆段轉向，也可按下方「轉向」手動切換。":""));刷新();});
   on("pRotate",function(){
     /* 在兩個 45 度方向間切換並記住手動選擇（存檔保留 dir，可復原） */
-    推復原();b.dir=切換方向值(b.dir,牆門軸(b));
-    存檔();刷新();toast(d.名+"已轉向 "+方向標籤(牆門軸(b))+"（手動）");});
+    推復原();b.dir=切換方向值(b.dir,城牆軸(b));
+    存檔();刷新();toast(d.名+"已轉向 "+方向標籤(城牆軸(b))+"（手動）");});
   on("pAutoDir",function(){
     推復原();b.dir="auto";
-    存檔();刷新();toast(d.名+"已恢復自動相連方向 "+方向標籤(牆門軸(b)));});
+    存檔();刷新();toast(d.名+"已恢復自動相連方向 "+方向標籤(城牆軸(b)));});
   on("pCollect",function(){收單座(b);});
-  on("pGate",function(){
-    if(數量("gate")>=上限("gate")){toast("城門已達上限（"+上限("gate")+"），先升級主城");return;}
-    var diff=建築.gate.費用[b.lv-1]-建築.wall.費用[b.lv-1];
-    if(S.funds<diff){toast("資金不足，改城門需補 "+diff);return;}
-    /* 改成城門保留原 dir：auto 繼續自動對齊牆線，手動方向不變（貼圖鏡像由繪製端依類型換算） */
-    推復原();S.funds-=diff;b.type="gate";if(!b.dir)b.dir="auto";慶祝(b.x+.5,b.y+.5,"城門完成");存檔();刷新();});
   on("pDemo",function(){
-    推復原();var refund=(b.type==="wall"||b.type==="gate")?5:Math.floor(投入資金(b)*.5);
+    推復原();var refund=b.type==="wall"?5:Math.floor(投入資金(b)*.5);
     飄字(b.x+建築[b.type].寬/2,b.y,"拆除 +"+refund,"#ffe9bb",.5);粒子(b.x+建築[b.type].寬/2,b.y+建築[b.type].高/2,"#c9b48c",12);
     S.buildings=S.buildings.filter(function(x){return x.id!==b.id});
     S.funds=Math.min(資金上限(),S.funds+refund);
@@ -2281,18 +2529,18 @@ function 綁定介面(){
   document.getElementById("placeRotate").onclick=function(){
     /* 預覽轉向：建造改 placingDir（之後鋪／蓋的牆段套用，已放置的不變）；
        移動改 ghostDir（確認移動才寫回，取消不生效） */
-    if(是牆門(placing)){
-      var eff=ghost?牆門軸({type:placing,x:ghost.x,y:ghost.y,dir:placingDir})
-                   :(placing==="gate"?"x":"y");
+    if(是城牆(placing)){
+      var eff=ghost?城牆軸({type:placing,x:ghost.x,y:ghost.y,dir:placingDir})
+                   :"y";
       placingDir=切換方向值(placingDir,eff);
-      hint("之後鋪設的"+建築[placing].名+"將朝 "+方向標籤(牆門軸({type:placing,x:0,y:0,dir:placingDir}))
+      hint("之後鋪設的"+建築[placing].名+"將朝 "+方向標籤(城牆軸({type:placing,x:0,y:0,dir:placingDir}))
         +"（手動）；已放置的牆段不變，選中單段可在抽屜再轉向或恢復自動。");
     }else if(movingId){
-      var mb=找建築(movingId);if(!mb||!是牆門(mb.type))return;
-      var eff2=ghost?牆門軸({type:mb.type,x:ghost.x,y:ghost.y,dir:ghostDir||"auto",excludeId:mb.id})
-                    :牆門軸(mb);
+      var mb=找建築(movingId);if(!mb||!是城牆(mb.type))return;
+      var eff2=ghost?城牆軸({type:mb.type,x:ghost.x,y:ghost.y,dir:ghostDir||"auto",excludeId:mb.id})
+                    :城牆軸(mb);
       ghostDir=切換方向值(ghostDir||"auto",eff2);
-      hint(建築[mb.type].名+"預覽已轉向 "+方向標籤(牆門軸({type:mb.type,x:0,y:0,dir:ghostDir}))
+      hint(建築[mb.type].名+"預覽已轉向 "+方向標籤(城牆軸({type:mb.type,x:0,y:0,dir:ghostDir}))
         +"（手動），按「確認移動」後生效。");
     }
     刷新();};
@@ -2345,7 +2593,7 @@ function 擺放確認(){
   if(S.funds<d.費用[0]){toast("資金不足，蓋"+d.名+"需要 "+d.費用[0]);placing=null;ghost=null;刷新();return;}
   推復原();S.funds-=d.費用[0];
   var nb={id:uid++,type:placing,x:ghost.x,y:ghost.y,lv:1,stored:0,queue:[]};
-  if(是牆門(placing))nb.dir=placingDir; /* 預覽轉向選擇寫入新建築並存檔 */
+  if(是城牆(placing))nb.dir=placingDir; /* 預覽轉向選擇寫入新建築並存檔 */
   S.buildings.push(nb);selId=nb.id;placing=null;ghost=null;placingDir="auto";
   慶祝(nb.x+d.寬/2,nb.y+d.高/2,d.名+"建成");
   存檔();開抽屜("building");刷新();
@@ -2355,7 +2603,7 @@ function 移動確認(){
   var chk=檢查擺放(b.type,ghost.x,ghost.y,b.id);
   if(!chk.ok){toast(chk.msg);return;}
   推復原();b.x=ghost.x;b.y=ghost.y;
-  if(是牆門(b.type)&&ghostDir)b.dir=ghostDir; /* 移動預覽的轉向在確認時才寫回 */
+  if(是城牆(b.type)&&ghostDir)b.dir=ghostDir; /* 移動預覽的轉向在確認時才寫回 */
   selId=b.id;movingId=null;ghost=null;ghostDir=null;
   波紋(b.x+建築[b.type].寬/2,b.y+建築[b.type].高/2);
   存檔();開抽屜("building");刷新();toast(建築[b.type].名+"已移動");
@@ -2581,13 +2829,13 @@ var B=null;
 function 敵城配置(){
   var lv=主城等級(),bs=[],id=1;
   function add(t,x,y,l){var o={id:id++,type:t,x:x+偏移,y:y+偏移,lv:l||Math.min(lv,3)};
-    if(t==="wall"||t==="gate")o.dir="auto";bs.push(o);}
+    if(t==="wall")o.dir="auto";bs.push(o);}
   add("main",8,7,lv);add("house",5,8);add("house",13,8);add("barracks",8,13);
   add("arrow",5,5);add("arrow",13,5);add("cannon",12,11);
   if(lv>=2){add("drill",3,13);add("arrow",13,13);}
   if(lv>=3){add("cannon",4,11);add("house",11,14);}
   [[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[4,7],[4,8],[4,9],[15,7],[15,8],[15,9],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12]]
-    .forEach(function(p,i){add(i===17?"gate":"wall",p[0],p[1]);});
+    .forEach(function(p){add("wall",p[0],p[1]);});
   return bs;
 }
 function 開始戰鬥(kind,opts){
@@ -2599,12 +2847,14 @@ function 開始戰鬥(kind,opts){
   else{reserve=JSON.parse(JSON.stringify(S.troops));
     var total=Object.keys(reserve).reduce(function(s,k){return s+reserve[k]},0);
     if(total<=0){toast("駐軍是空的，先去兵營訓練部隊再出征");return;}}
+  轉換舊城門(S.buildings);if(opts.layout)轉換舊城門(opts.layout); /* 演練／對手佈局舊類型先轉城牆 */
   var src=kind==="drill"
     ?S.buildings.map(function(b){return{id:b.id,type:b.type,x:b.x+偏移,y:b.y+偏移,lv:b.lv,dir:b.dir};})
     :(opts.layout?opts.layout.map(function(b){return{id:b.id,type:b.type,x:b.x+偏移,y:b.y+偏移,lv:b.lv,dir:b.dir};}):敵城配置());
+  src=src.filter(function(b){return b&&建築[b.type];});
   var buildings=src.map(function(b){var hp=建築[b.type].生命[b.lv-1];
     return{id:b.id,type:b.type,x:b.x,y:b.y,lv:b.lv,dir:b.dir,hp:hp,maxHp:hp,cd:0,total:1,floatAt:0};});
-  var totalCount=buildings.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}).length;
+  var totalCount=buildings.filter(function(b){return b.type!=="wall"}).length;
   B={kind:kind,buildings:buildings,units:[],projectiles:[],effects:[],reserve:reserve,
      heroIds:S.heroes.slice(0,3),selUnit:"inf",selHeroId:null,heroUsed:{},heroUnits:{},shake:0,
      time:攻城限時,started:false,elapsed:0,over:false,deployed:{inf:0,arch:0,sap:0,cav:0,car:0},
@@ -2703,21 +2953,21 @@ function 選目標(u){
   function nearest(list){var best=null,bd=1e9;list.forEach(function(b){var dd=建築距離(u,b);if(dd<bd){bd=dd;best=b;}});return best;}
   if(u.hero){
     var towers=alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"});
-    var nonWall=alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"});
-    if(u.heroId==="lei") /* 拆城狂戰：優先拆最近的城牆／城門／防禦塔 */
-      return nearest(alive.filter(function(b){return b.type==="wall"||b.type==="gate"||b.type==="arrow"||b.type==="cannon"}))||nearest(nonWall)||nearest(alive);
+    var nonWall=alive.filter(function(b){return b.type!=="wall"});
+    if(u.heroId==="lei") /* 拆城狂戰：優先拆最近的城牆／防禦塔 */
+      return nearest(alive.filter(function(b){return b.type==="wall"||b.type==="arrow"||b.type==="cannon"}))||nearest(nonWall)||nearest(alive);
     if(u.heroId==="qianhui") /* 遠程輔助：隔牆輸出非牆建築，不主動貼塔 */
       return nearest(nonWall)||nearest(alive);
     /* 大尾流氓／阿豐／小愷／聞天鼓／小楊：優先鎖定防禦塔（小楊拆塔專家、小愷扛塔） */
     return nearest(towers)||nearest(nonWall)||nearest(alive);
   }
-  if(u.type==="sap")return nearest(alive.filter(function(b){return b.type==="gate"}))||nearest(alive.filter(function(b){return b.type==="wall"}))||nearest(alive);
+  if(u.type==="sap")return nearest(alive.filter(function(b){return b.type==="wall"}))||nearest(alive); /* 破牆工兵首要目標：城牆 */
   if(u.type==="cav")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="barracks"||b.type==="main"}))||nearest(alive);
-  if(u.type==="car")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="main"}))||nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}));
-  if(u.type==="arch")return nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}))||nearest(alive);
+  if(u.type==="car")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="main"}))||nearest(alive.filter(function(b){return b.type!=="wall"}));
+  if(u.type==="arch")return nearest(alive.filter(function(b){return b.type!=="wall"}))||nearest(alive);
   if(guards.length){var g=guards.sort(function(a,b){return 距離(u,a.x,a.y)-距離(u,b.x,b.y)})[0];
     if(距離(u,g.x,g.y)<7)return{guy:g};}
-  return nearest(alive.filter(function(b){return b.type!=="wall"&&b.type!=="gate"}))||nearest(alive);
+  return nearest(alive.filter(function(b){return b.type!=="wall"}))||nearest(alive);
 }
 function 傷害建築(b,dmg){
   if(b.hp<=0)return;b.hp-=dmg;
@@ -2730,7 +2980,7 @@ function 傷害建築(b,dmg){
     var cc=建築中心(b);
     粒子(cc.x,cc.y,"#e8b64c",20);波紋(cc.x,cc.y,"rgba(255,150,80,");
     飄字(cc.x,b.y-.3,建築[b.type].名+"摧毀！","#ffd9a8",.55);
-    if(b.type!=="wall"&&b.type!=="gate")B.destroyed++;
+    if(b.type!=="wall")B.destroyed++;
     if(b.type==="arrow"||b.type==="cannon"){B.red=計算紅區(B.buildings);建紅區快取(B.red);
       toast(建築[b.type].名+"被摧毀，周圍紅區解除！");}
     更新戰鬥頂欄();
@@ -2865,7 +3115,7 @@ function 戰鬥更新(dt){
     if(u.type==="sap"&&dist<=1.05){
       觸發攻擊動畫(u,tc.x,tc.y); /* 重擊震波＋火花 */
       B.effects.push({x:u.x,y:u.y,r:.5,t:.6});粒子(u.x,u.y,"#ffb199",16);
-      傷害建築(tgt,(tgt.type==="wall"||tgt.type==="gate")?400:80);
+      傷害建築(tgt,tgt.type==="wall"?400:80);
       B.units.forEach(function(o){if(o.enemy&&o.hp>0&&距離(u,o.x,o.y)<=1.4)打單位(o,40,"sap");});
       u.hp=0;if(B.kind==="expedition")B.deaths.sap++;
       return;
@@ -2885,7 +3135,7 @@ function 戰鬥更新(dt){
       /* 牆擋路：近戰單位改打擋路的牆 */
       var step=單位速度(u)*dt,dirx=tc.x-u.x,diry=tc.y-u.y,len=Math.hypot(dirx,diry)||1;
       var nx=u.x+dirx/len*Math.min(step,len),ny=u.y+diry/len*Math.min(step,len);
-      var blocker=B.buildings.filter(function(b){return b.hp>0&&(b.type==="wall"||b.type==="gate")&&
+      var blocker=B.buildings.filter(function(b){return b.hp>0&&(b.type==="wall")&&
         nx>=b.x-.25&&nx<b.x+1.25&&ny>=b.y-.25&&ny<b.y+1.25&&b!==tgt;})[0];
       if(blocker&&u.射程<=1.5){
         if(建築距離(u,blocker)<=1.15){
@@ -2907,7 +3157,7 @@ function 移動(u,tx,ty,dt){
   設定朝向(u,dx,dy); /* 武將與小兵都依移動方向切換 2.5D 正／背面與水平鏡像 */
   var step=Math.min(len,單位速度(u)*dt);
   var nx=u.x+dx/len*step,ny=u.y+dy/len*step;
-  var blocked=B.buildings.some(function(b){if(b.hp<=0||b.type==="wall"||b.type==="gate")return false;var d=建築[b.type];
+  var blocked=B.buildings.some(function(b){if(b.hp<=0||b.type==="wall")return false;var d=建築[b.type];
     return nx>b.x-.2&&nx<b.x+d.寬+.2&&ny>b.y-.2&&ny<b.y+d.高+.2;});
   if(!blocked){u.x=nx;u.y=ny;}
   else{ if(!B.buildings.some(function(b){if(b.hp<=0)return false;var d=建築[b.type];return nx>b.x-.2&&nx<b.x+d.寬+.2&&u.y>b.y-.2&&u.y<b.y+d.高+.2;}))u.x=nx;
@@ -3168,6 +3418,7 @@ function 存檔簽章(d){
   try{return JSON.stringify({b:d.buildings.map(function(b){return[b.id,b.type,b.x,b.y,b.lv,b.dir||"",(b.queue||[]).length];}),
     t:d.troops,k:d.tech,h:d.heroes,f:Math.floor((Number(d.funds)||0)/100)});}catch(e){return String(Math.random());}}
 function 合併存檔(cloud){
+  轉換舊城門(cloud&&cloud.buildings); /* 比對簽章前先轉換，避免舊類型造成假差異 */
   return new Promise(function(resolve){
     if(存檔簽章(cloud)===存檔簽章(S)){
       S.pvpSeenDefense=Math.max(S.pvpSeenDefense|0,cloud.pvpSeenDefense|0);
@@ -3197,13 +3448,13 @@ function 套用存檔資料(d){
   if(mode==="battle")return false;
   if(!d||!Array.isArray(d.buildings)||!d.troops)return false;
   var c=JSON.parse(JSON.stringify(d)),seen={},next=1;
-  c.buildings=c.buildings.filter(function(b){return b&&建築[b.type];});
+  c.buildings=轉換舊城門(c.buildings).filter(function(b){return b&&建築[b.type];}); /* 雲端舊類型先轉城牆再篩選，不被丟棄留缺口 */
   if(!c.buildings.some(function(b){return b.type==="main";}))return false;
   c.buildings.forEach(function(b){next=Math.max(next,(b.id|0)+1);});
   c.buildings.forEach(function(b){
     if(!(b.id>0)||seen[b.id])b.id=next++;seen[b.id]=1;
     b.lv=Math.max(1,Math.min(5,b.lv|0||1));b.x=b.x|0;b.y=b.y|0;b.queue=Array.isArray(b.queue)?b.queue:[];
-    if(b.type==="wall"||b.type==="gate"){if(b.dir!=="ne"&&b.dir!=="nw")b.dir="auto";}});
+    if(b.type==="wall"){if(b.dir!=="ne"&&b.dir!=="nw")b.dir="auto";}});
   var tr={};Object.keys(兵種).forEach(function(k){tr[k]=Math.max(0,(c.troops&&c.troops[k])|0);});c.troops=tr;
   c.tech=c.tech||{atk:0,def:0,hp:0};c.heroes=正規化武將(c.heroes);c.funds=Math.max(0,Number(c.funds)||0);
   S=c;uid=1+S.buildings.reduce(function(m,b){return Math.max(m,b.id)},0);
@@ -3223,6 +3474,7 @@ function 排程雲端存檔(){
 }
 async function 雲端上傳(force,quiet){
   if(!已登入()||NET.uploading||NET.merging)return false;
+  轉換舊城門(S.buildings);
   var sig=存檔簽章(S);
   if(!force&&sig===NET.lastSig)return true;
   NET.uploading=true;NET.sync="syncing";更新同步顯示();
@@ -3370,21 +3622,22 @@ function 部隊總數(){return Object.keys(S.troops).reduce(function(s,k){return
 function 整理對手(row,type){
   if(!row)return null;
   var sj=row.save_json||{},bs=Array.isArray(sj.buildings)?sj.buildings:[],layout=[];
+  轉換舊城門(bs); /* 對手城池舊類型轉城牆，牆線不留缺口 */
   bs.forEach(function(b,i){
     if(!b||!建築[b.type])return;var d=建築[b.type],x=b.x|0,y=b.y|0;
     if(x<0||y<0||x+d.寬>城鎮格數||y+d.高>城鎮格數)return;
     layout.push({id:i+1,type:b.type,x:x,y:y,lv:Math.max(1,Math.min(5,b.lv|0||1)),
-      dir:(b.dir==="ne"||b.dir==="nw")?b.dir:(b.type==="wall"||b.type==="gate"?"auto":undefined)});});
+      dir:(b.dir==="ne"||b.dir==="nw")?b.dir:(b.type==="wall"?"auto":undefined)});});
   if(!layout.some(function(b){return b.type==="main";}))return null;
   var funds=Math.max(0,Number(sj.funds)||0);
   return{type:type,id:row.defender_id,nickname:row.nickname||"無名領主",code:row.friend_code||"",trophies:row.trophies|0,
     keep:Math.max(1,Math.min(5,row.keep_level|0||1)),layout:layout,
-    count:layout.filter(function(b){return b.type!=="wall"&&b.type!=="gate";}).length,
+    count:layout.filter(function(b){return b.type!=="wall";}).length,
     lootable:type==="friendly"?0:Math.floor(Math.min(50000,funds*0.3))};
 }
 function 模擬對手(){var lv=主城等級();
   return{type:"npc",id:null,nickname:"模擬城池・練兵場",code:"",trophies:null,keep:lv,layout:null,
-    count:敵城配置().filter(function(b){return b.type!=="wall"&&b.type!=="gate";}).length,lootable:600+lv*200+400};}
+    count:敵城配置().filter(function(b){return b.type!=="wall";}).length,lootable:600+lv*200+400};}
 function 對手卡(o,btns){
   return "<div class='netCard oppCard'><b>"+(o.type==="npc"?"🏯 ":"⚔️ ")+esc(o.nickname)+"</b>"+
     "<span>主堡 Lv"+o.keep+"・🏆 "+(o.trophies==null?"—":o.trophies)+"・建築 "+o.count+" 座</span>"+
