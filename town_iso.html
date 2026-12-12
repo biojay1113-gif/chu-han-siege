@@ -668,15 +668,342 @@ function 粒子(x,y,color,n){
   for(var i=0;i<(n||14);i++){var a=Math.random()*Math.PI*2,sp=34+Math.random()*105;
     particles.push({x:x,y:y,ox:0,oy:0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-78,t:0,life:.55+Math.random()*.5,
       color:color||"#f6d488",size:2+Math.random()*3.2});}
-  if(particles.length>260)particles.splice(0,particles.length-260);
+  if(particles.length>120)particles.splice(0,particles.length-120); /* 總粒子上限 120，手機不掉幀 */
 }
 function 波紋(x,y,color){ripples.push({x:x,y:y,r:.35,t:0,color:color||"rgba(246,212,136,"});}
 function 慶祝(x,y,text){飄字(x,y-.4,text,"#ffe9bb",.58);粒子(x,y,"#f6d488",18);波紋(x,y);震動();}
 function 特效更新(dt){
   floaters=floaters.filter(function(f){f.t+=dt;return f.t<f.life;}); /* 上浮位移在繪製時以像素計算 */
-  particles=particles.filter(function(p){p.t+=dt;p.ox+=p.vx*dt;p.oy+=p.vy*dt;p.vy+=300*dt;return p.t<p.life;});
+  particles=particles.filter(function(p){p.t+=dt;p.ox+=p.vx*dt;p.oy+=p.vy*dt;
+    if(p.dust){p.vx*=Math.exp(-3*dt);p.vy*=Math.exp(-3*dt);p.size+=dt*7;} /* 揚塵：腳底淡土色小團，緩慢擴散不墜落 */
+    else p.vy+=300*dt;
+    return p.t<p.life;});
   ripples=ripples.filter(function(r){r.t+=dt;r.r+=dt*5.2;return r.t<.7;});
+  combatFx=combatFx.filter(function(f){f.t+=dt;return f.t<f.life;}); /* 刀光／震波／音波／光環 */
 }
+
+/* ===== 共用動態引擎：武將＋所有小兵同一套走路／攻擊／受擊／大招動作 =====
+   每個場上單位都有 animPhase（隨機起始相位，成群小兵步伐錯開）、isMoving、
+   atkAnim（1→0，約 0.28 秒）、atkDirX/atkDirY（出手當下指向目標的螢幕單位向量）、
+   skillAnim（1→0，約 0.45 秒）、hitFlash（1→0，約 0.12 秒）。
+   繪製一律經 getUnitAnimTransform() 取得變形，再套
+   ctx.translate → ctx.rotate(tilt) → ctx.scale(scaleX*flip, scaleY)。
+   未來小兵換 2.5D 透明圖：把路徑填入下方 unitSprites[type].front/back 即可，
+   例如 inf:{front:"assets/units/inf_front.png",back:"assets/units/inf_back.png"}，
+   會自動套用同一套走路彈跳／前衝／後座／受擊閃白，不需改任何繪圖邏輯；
+   留空則不請求不存在的圖片，退回圓圈徽章（同樣有完整動作）。 */
+var unitSprites={
+ inf:{front:"",back:""},arch:{front:"",back:""},sap:{front:"",back:""},
+ cav:{front:"",back:""},car:{front:"",back:""}};
+/* 武將攻擊型態：近戰（大尾流氓、阿豐、小愷、雷萬鈞）前衝揮砍／重擊；
+   遠程（小楊、千慧女神、聞天鼓）後座力＋飛行特效。color/color2 為代表色。 */
+var 武將動畫={
+ dawei:{ranged:false,kind:"slash",color:"#ff5a3c",color2:"#ffd166"},   /* 赤金 */
+ afeng:{ranged:false,kind:"slash",color:"#f6d488",color2:"#fff3c4"},   /* 金龍 */
+ lei:{ranged:false,kind:"heavy",color:"#b388ff",color2:"#ffd166"},     /* 紫電 */
+ qianhui:{ranged:true,kind:"orb",color:"#7fe7d2",color2:"#eafff8"},    /* 青翠甘露 */
+ shi:{ranged:false,kind:"heavy",color:"#ffd166",color2:"#fff3c4"},     /* 小愷金盾 */
+ wen:{ranged:true,kind:"sound",color:"#f6d488",color2:"#ffe9bb"},      /* 金音波 */
+ xiaoyang:{ranged:true,kind:"arrow",color:"#7fe7d2",color2:"#ffd166"}  /* 青金箭陣 */
+};
+var combatFx=[]; /* 刀光／衝擊震波／音波／光球命中／大招光環，上限 80 個 */
+function 初始化單位動畫(u){
+  if(!u)return u;
+  if(u.animPhase===undefined)u.animPhase=Math.random()*Math.PI*2;
+  if(u.isMoving===undefined)u.isMoving=false;
+  if(u.atkAnim===undefined)u.atkAnim=0;
+  if(u.atkDirX===undefined)u.atkDirX=0;
+  if(u.atkDirY===undefined)u.atkDirY=-1;
+  if(u.skillAnim===undefined)u.skillAnim=0;
+  if(u.hitFlash===undefined)u.hitFlash=0;
+  if(u.faceBack===undefined)u.faceBack=true;
+  if(u.faceFlip===undefined)u.faceFlip=false;
+  if(u.prevX===undefined)u.prevX=u.x;
+  if(u.prevY===undefined)u.prevY=u.y;
+  return u;
+}
+function 單位動畫設定(u){
+  if(u.hero)return 武將動畫[u.heroId]||武將動畫.dawei;
+  if(u.type==="arch")return{ranged:true,kind:"arrow",color:"#ffd166",color2:"#fff3c4"};
+  if(u.type==="car")return{ranged:true,kind:"cannon",color:"#ffb199",color2:"#ffd166"};
+  if(u.type==="sap")return{ranged:false,kind:"heavy",color:"#ffb199",color2:"#ffd166"};
+  return{ranged:false,kind:"slash",color:u.enemy?"#ff8a70":"#cfe8ff",color2:"#ffd166"};
+}
+function 單位是否遠程(u){return !!單位動畫設定(u).ranged;}
+function 新增戰鬥特效(fx){
+  combatFx.push(fx);
+  if(combatFx.length>80)combatFx.splice(0,combatFx.length-80);
+}
+function 揚塵(x,y){
+  if(particles.length>=120)return; /* 與火花共用 120 顆總上限 */
+  particles.push({x:x,y:y,ox:(Math.random()-.5)*8,oy:0,vx:(Math.random()-.5)*16,
+    vy:-6-Math.random()*10,t:0,life:.45+Math.random()*.3,
+    color:"#cbb489",size:2.2+Math.random()*2.6,dust:true});
+}
+function 觸發攻擊動畫(u,tx,ty){
+  /* 出手瞬間呼叫：記錄螢幕方向向量（等角投影 screenDx=dx-dy、screenDy=(dx+dy)/2），
+     近戰同步生成刀光／衝擊震波；遠程由 發射遠程特效() 生成飛行物。 */
+  初始化單位動畫(u);
+  var dx=tx-u.x,dy=ty-u.y;
+  var sdx=dx-dy,sdy=(dx+dy)/2,len=Math.hypot(sdx,sdy)||1;
+  u.atkAnim=1;u.atkDirX=sdx/len;u.atkDirY=sdy/len;
+  設定朝向(u,dx,dy);
+  var cfg=單位動畫設定(u);
+  if(!cfg.ranged){
+    if(cfg.kind==="heavy")
+      新增戰鬥特效({kind:"shock",x:tx,y:ty,fromX:u.x,fromY:u.y,t:0,life:.3,
+        color:cfg.color,color2:cfg.color2,hero:!!u.hero,heroId:u.heroId||null});
+    else
+      新增戰鬥特效({kind:"slash",x:u.x,y:u.y,tx:tx,ty:ty,dirX:u.atkDirX,dirY:u.atkDirY,
+        t:0,life:.18,color:cfg.color,color2:cfg.color2,hero:!!u.hero});
+  }
+  return cfg;
+}
+function 發射遠程特效(u,tx,ty){
+  /* 純視覺飛行物（傷害沿用既有即時結算）：箭矢／光球／音波／砲彈依 kind 繪製拖尾 */
+  var cfg=單位動畫設定(u),dist=Math.hypot(tx-u.x,ty-u.y);
+  B.projectiles.push({x:u.x,y:u.y,tx:tx,ty:ty,t:0,
+    dur:Math.max(.18,Math.min(.5,dist/16)),dmg:0,from:"none",splash:0,
+    color:cfg.color,color2:cfg.color2,kind:cfg.kind,hero:!!u.hero});
+}
+function 觸發技能動畫(u){
+  初始化單位動畫(u);u.skillAnim=1;
+  var cfg=單位動畫設定(u);
+  新增戰鬥特效({kind:"aura",x:u.x,y:u.y,t:0,life:.45,
+    color:cfg.color,color2:cfg.color2,heroId:u.heroId||null});
+}
+function 觸發受擊(u){初始化單位動畫(u);u.hitFlash=1;}
+function getUnitAnimTransform(u,now){
+  /* 共用變形計算：武將 2.5D 圖檔、小兵圖檔與圓圈備援全部走這裡 */
+  初始化單位動畫(u);
+  now=now||performance.now();
+  var bobY=0,lungeX=0,lungeY=0,tilt=0,scaleX=1,scaleY=1;
+  var phase=u.animPhase;
+  var typeFactor=(u.type==="car"&&!u.hero)?.35:1; /* 攻城車是車輛，彈跳搖擺大幅收斂 */
+  if(u.isMoving){
+    bobY=-Math.abs(Math.sin(phase))*(u.hero?5.5:3.5)*typeFactor;
+    tilt=Math.sin(phase)*(u.hero?.08:.10)*typeFactor;
+    var elastic=Math.sin(phase*2)*.04*typeFactor; /* 落地微壓縮彈性 ±4% */
+    scaleX=1-elastic;scaleY=1+elastic;
+  }else{
+    var breathe=Math.sin(now/620+phase); /* 待機呼吸起伏 ±2.5% */
+    scaleY=1+breathe*.025;scaleX=1-breathe*.012;bobY=breathe*.7;
+  }
+  if(u.atkAnim>0){
+    var p=1-u.atkAnim,cfg=單位動畫設定(u),f=0;
+    if(cfg.ranged){
+      f=Math.sin(Math.min(1,p)*Math.PI); /* 後座力 3–5px 後回彈復位 */
+      var recoil=u.hero?5:4;
+      lungeX+=-u.atkDirX*recoil*f;lungeY+=-u.atkDirY*recoil*f;
+      tilt+=-u.atkDirX*.10*f;bobY-=1.6*f;
+    }else{
+      var dist=u.hero?12:9; /* 前衝 8–12px */
+      if(p<.3){var w=p/.3;f=-.28*(w*w*(3-2*w));}                 /* 前 30% 微後仰蓄力 */
+      else if(p<.55){var sp=(p-.3)/.25;f=-.28+1.28*(1-Math.pow(1-sp,3));} /* 猛力前衝 */
+      else{var rp=(p-.55)/.45;f=1-(rp*rp*(3-2*rp));}             /* 快速回彈復位 */
+      lungeX+=u.atkDirX*dist*f;lungeY+=u.atkDirY*dist*f;
+      var lean=u.atkDirX!==0?u.atkDirX:(u.atkDirY<0?-.45:.45);
+      tilt+=lean*.18*Math.max(0,f);                               /* 前傾約 0.18 rad */
+      scaleX*=1+.07*Math.max(0,f);scaleY*=1-.04*Math.max(0,f);
+    }
+  }
+  if(u.skillAnim>0){ /* 大招放大彈起：scale 由 1.24 回落 1.0 */
+    var ss=1+.24*u.skillAnim*u.skillAnim;
+    scaleX*=ss;scaleY*=ss;bobY-=6*u.skillAnim;
+  }
+  if(u.hitFlash>0){ /* 受擊瞬間微放大＋抖一下，閃白在繪製層處理 */
+    scaleX*=1+.10*u.hitFlash;scaleY*=1+.06*u.hitFlash;
+    tilt+=.06*u.hitFlash*(u.faceFlip?1:-1);
+  }
+  return{bobY:bobY,lungeX:lungeX,lungeY:lungeY,tilt:tilt,scaleX:scaleX,scaleY:scaleY,
+    shadowScale:Math.max(.72,Math.min(1,1-Math.abs(bobY)*.025)),
+    flip:u.faceFlip?-1:1,hitFlash:u.hitFlash||0};
+}
+function 更新單位動畫幀(dt){
+  /* 每幀在單位邏輯跑完後呼叫：以實際位移判斷 isMoving，推進步頻與各動畫計時 */
+  if(!B)return;
+  B.units.forEach(function(u){
+    初始化單位動畫(u);
+    if(u.atkAnim>0)u.atkAnim=Math.max(0,u.atkAnim-dt/.28);
+    if(u.skillAnim>0)u.skillAnim=Math.max(0,u.skillAnim-dt/.45);
+    if(u.hitFlash>0)u.hitFlash=Math.max(0,u.hitFlash-dt/.12);
+    var dx=u.x-u.prevX,dy=u.y-u.prevY,moved=Math.hypot(dx,dy);
+    u.isMoving=u.hp>0&&moved>.0008;
+    if(u.isMoving){
+      設定朝向(u,dx,dy); /* 武將與小兵都依移動方向切正／背面與鏡像 */
+      var prevPhase=u.animPhase;
+      var rate=(u.hero?8.2:9.2)*Math.max(.55,Math.min(1.35,單位速度(u)/2.2));
+      if(u.type==="car"&&!u.hero)rate*=.55;
+      u.animPhase+=dt*rate;
+      /* 步頻落地（相位跨過 π 整數倍）時偶爾揚塵 */
+      if(Math.floor(prevPhase/Math.PI)!==Math.floor(u.animPhase/Math.PI)&&Math.random()<.6)
+        揚塵(u.x,u.y);
+    }
+    u.prevX=u.x;u.prevY=u.y;
+  });
+  B.buildings.forEach(function(b){if(b.hitShake>0)b.hitShake=Math.max(0,b.hitShake-dt);});
+}
+function 畫技能光環(u,pos,tw){
+  /* 大招腳下代表色光環波紋＋各武將專屬圖騰（小愷金盾護罩、小楊青金箭陣等） */
+  if(!u.skillAnim||u.skillAnim<=0)return;
+  var cfg=單位動畫設定(u),p=1-u.skillAnim;
+  var rx=tw*(.55+p*1.05),gy=pos.y+tw*.06,i,a,x,y;
+  ctx.save();ctx.globalAlpha=Math.max(0,1-p)*.95;
+  ctx.strokeStyle=cfg.color;ctx.lineWidth=Math.max(2,tw*.07);
+  ctx.beginPath();ctx.ellipse(pos.x,gy,rx,rx/2,0,0,7);ctx.stroke();
+  ctx.strokeStyle=cfg.color2;ctx.lineWidth=Math.max(1.2,tw*.035);
+  ctx.beginPath();ctx.ellipse(pos.x,gy,rx*.72,rx*.36,0,0,7);ctx.stroke();
+  if(u.heroId==="shi"){ /* 金盾護罩半圓罩 */
+    ctx.strokeStyle="rgba(255,209,102,.92)";ctx.lineWidth=Math.max(2,tw*.06);
+    ctx.beginPath();ctx.arc(pos.x,pos.y-tw*.42,tw*.8,Math.PI,0);ctx.stroke();
+    ctx.beginPath();ctx.arc(pos.x,pos.y-tw*.42,tw*.62,Math.PI,0);ctx.stroke();
+  }else if(u.heroId==="xiaoyang"){ /* 青金箭陣放射刻度 */
+    ctx.strokeStyle=cfg.color2;ctx.lineWidth=2;ctx.lineCap="round";
+    for(i=0;i<8;i++){a=i/8*Math.PI*2+p*1.4;
+      x=pos.x+Math.cos(a)*rx;y=gy+Math.sin(a)*rx/2;
+      ctx.beginPath();ctx.moveTo(x,y);
+      ctx.lineTo(x+Math.cos(a)*tw*.24,y+Math.sin(a)*tw*.12);ctx.stroke();}
+  }else if(u.heroId==="lei"){ /* 紫電竄升 */
+    ctx.strokeStyle="#d8b4fe";ctx.lineWidth=2;ctx.lineJoin="round";
+    for(i=0;i<5;i++){a=i/5*Math.PI*2+.5;
+      x=pos.x+Math.cos(a)*rx*.8;y=gy+Math.sin(a)*rx*.4;
+      ctx.beginPath();ctx.moveTo(x,y);
+      ctx.lineTo(x+(i%2?5:-5),y-tw*.34);ctx.lineTo(x,y-tw*.62);ctx.stroke();}
+  }else if(u.heroId==="wen"){ /* 金音波擴散弧 */
+    ctx.strokeStyle=cfg.color2;ctx.lineWidth=2.2;
+    for(i=0;i<2;i++){var rr=tw*(.5+p*.7+i*.3);
+      ctx.beginPath();ctx.ellipse(pos.x,pos.y-tw*.5,rr,rr*.72,0,Math.PI*1.12,Math.PI*1.88);ctx.stroke();}
+  }else if(u.heroId==="qianhui"){ /* 甘露十字微光 */
+    ctx.strokeStyle=cfg.color2;ctx.lineWidth=2;ctx.lineCap="round";
+    for(i=0;i<6;i++){a=i/6*Math.PI*2+p;
+      x=pos.x+Math.cos(a)*rx*.85;y=pos.y-tw*.5+Math.sin(a)*tw*.42;
+      ctx.beginPath();ctx.moveTo(x-tw*.09,y);ctx.lineTo(x+tw*.09,y);
+      ctx.moveTo(x,y-tw*.09);ctx.lineTo(x,y+tw*.09);ctx.stroke();}
+  }else if(u.heroId==="afeng"){ /* 金龍雙旋弧 */
+    ctx.strokeStyle=cfg.color2;ctx.lineWidth=Math.max(2,tw*.055);ctx.lineCap="round";
+    for(i=0;i<2;i++){var st=p*3+i*Math.PI;
+      ctx.beginPath();ctx.ellipse(pos.x,gy,rx*.88,rx*.44,0,st,st+2.1);ctx.stroke();}
+  }else if(u.heroId==="dawei"){ /* 赤金斬擊弧 */
+    ctx.strokeStyle=cfg.color;ctx.lineWidth=Math.max(2.4,tw*.07);ctx.lineCap="round";
+    ctx.beginPath();ctx.arc(pos.x,pos.y-tw*.55,tw*.82,Math.PI*(1.05+p*.7),Math.PI*(1.75+p*.7));ctx.stroke();
+  }
+  ctx.restore();
+}
+function 畫戰鬥特效(){
+  var tw=格寬();
+  combatFx.forEach(function(f){
+    var p=Math.min(1,f.t/f.life),pos=gridToScreen(f.x,f.y),i,a;
+    ctx.save();ctx.globalAlpha=Math.max(0,1-p);
+    if(f.kind==="slash"){ /* 弧形刀光：白金／赤金漸層，0.18 秒淡出 */
+      var cx=pos.x+f.dirX*tw*.5,cy=pos.y-tw*.55+f.dirY*tw*.35;
+      var ang=Math.atan2(f.dirY,f.dirX),rad=tw*(f.hero?.92:.64);
+      var start=ang-1.15+p*1.5;
+      var grad=ctx.createLinearGradient(cx-rad,cy,cx+rad,cy);
+      grad.addColorStop(0,f.color);grad.addColorStop(.55,"#ffffff");grad.addColorStop(1,f.color2);
+      ctx.strokeStyle=grad;ctx.lineCap="round";
+      ctx.lineWidth=Math.max(3,tw*(f.hero?.17:.12))*(1-p*.55);
+      ctx.beginPath();ctx.arc(cx,cy,rad,start,start+1.55);ctx.stroke();
+      ctx.globalAlpha*=.55;ctx.lineWidth*=.45;
+      ctx.beginPath();ctx.arc(cx,cy,rad*.78,start+.18,start+1.35);ctx.stroke();
+    }else if(f.kind==="shock"){ /* 重擊衝擊震波環＋火花（雷萬鈞另加紫金雷弧） */
+      var rx=tw*(.25+p*(f.hero?1.08:.78)),cy2=pos.y-tw*.18;
+      ctx.strokeStyle=f.color;ctx.lineWidth=Math.max(2,tw*.08)*(1-p*.5);
+      ctx.beginPath();ctx.ellipse(pos.x,cy2,rx,rx/2,0,0,7);ctx.stroke();
+      ctx.strokeStyle=f.color2;ctx.lineWidth=2;ctx.lineCap="round";
+      for(i=0;i<7;i++){a=i/7*Math.PI*2+f.t*9;
+        ctx.beginPath();
+        ctx.moveTo(pos.x+Math.cos(a)*rx*.45,cy2+Math.sin(a)*rx*.24);
+        ctx.lineTo(pos.x+Math.cos(a)*rx*.82,cy2+Math.sin(a)*rx*.44);ctx.stroke();}
+      if(f.heroId==="lei"&&f.fromX!==undefined){
+        var fp=gridToScreen(f.fromX,f.fromY);
+        ctx.strokeStyle="#d8b4fe";ctx.lineWidth=2.4;ctx.lineJoin="round";
+        ctx.beginPath();ctx.moveTo(fp.x,fp.y-tw*.8);
+        for(i=1;i<5;i++){var tt=i/5;
+          ctx.lineTo(fp.x+(pos.x-fp.x)*tt+(i%2?7:-7),
+                     fp.y-tw*.8+(cy2-fp.y+tw*.8)*tt);}
+        ctx.lineTo(pos.x,cy2);ctx.stroke();
+      }
+    }else if(f.kind==="sound"){ /* 聞天鼓金色擴散音波 */
+      for(i=0;i<3;i++){var rr=tw*(.26+p*.8+i*.24);
+        ctx.strokeStyle=i%2?f.color2:f.color;ctx.lineWidth=2.4;
+        ctx.beginPath();ctx.ellipse(pos.x,pos.y-tw*.5,rr,rr*.72,0,0,7);ctx.stroke();}
+    }else if(f.kind==="orbImpact"){ /* 千慧女神光球命中微光波紋 */
+      var orx=tw*(.22+p*.72);
+      ctx.fillStyle=f.color;ctx.globalAlpha*=.5;
+      ctx.beginPath();ctx.arc(pos.x,pos.y-tw*.5,tw*.3*(1-p*.5),0,7);ctx.fill();
+      ctx.globalAlpha=Math.max(0,1-p);
+      ctx.strokeStyle=f.color2;ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.ellipse(pos.x,pos.y-tw*.2,orx,orx/2,0,0,7);ctx.stroke();
+    }else if(f.kind==="impact"){ /* 箭矢命中火花 */
+      ctx.strokeStyle=f.color2;ctx.lineWidth=2;ctx.lineCap="round";
+      for(i=0;i<5;i++){a=i/5*Math.PI*2+.4;
+        ctx.beginPath();
+        ctx.moveTo(pos.x+Math.cos(a)*tw*.08,pos.y-tw*.45+Math.sin(a)*tw*.08);
+        ctx.lineTo(pos.x+Math.cos(a)*tw*(.2+p*.22),pos.y-tw*.45+Math.sin(a)*tw*(.2+p*.22));
+        ctx.stroke();}
+    }else if(f.kind==="aura"){ /* 大招地面外圈波紋（腳下內圈在 畫技能光環） */
+      var arx=tw*(.7+p*1.8);
+      ctx.globalAlpha*=.55;ctx.strokeStyle=f.color;
+      ctx.lineWidth=Math.max(1.6,tw*.05);
+      ctx.beginPath();ctx.ellipse(pos.x,pos.y+tw*.06,arx,arx/2,0,0,7);ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+function 畫投射物(p){
+  var tw=格寬(),pos=gridToScreen(p.x,p.y),tgt=gridToScreen(p.tx,p.ty);
+  var lift=Math.sin(Math.min(1,p.t)*Math.PI)*tw*.55; /* 拋物線高度 */
+  var x=pos.x,y=pos.y-lift;
+  var ang=Math.atan2((tgt.y-tw*.25)-y,tgt.x-x);
+  var kind=p.kind||(p.from==="cannon"?"cannon":p.from==="arrow"?"arrow":"ball");
+  ctx.save();ctx.lineCap="round";
+  if(kind==="arrow"){ /* 亮金拖尾飛行箭矢（小楊百步穿楊為青金光尾） */
+    ctx.strokeStyle=p.color2||"#ffd166";ctx.globalAlpha=.7;
+    ctx.lineWidth=Math.max(2,tw*.07);
+    ctx.beginPath();ctx.moveTo(x-Math.cos(ang)*tw*.88,y-Math.sin(ang)*tw*.88);
+    ctx.lineTo(x,y);ctx.stroke();
+    ctx.globalAlpha=1;ctx.strokeStyle=p.color||"#fff3c4";
+    ctx.lineWidth=Math.max(1.6,tw*.045);
+    var tx2=x-Math.cos(ang)*tw*.4,ty2=y-Math.sin(ang)*tw*.4;
+    var hx2=x+Math.cos(ang)*tw*.24,hy2=y+Math.sin(ang)*tw*.24;
+    ctx.beginPath();ctx.moveTo(tx2,ty2);ctx.lineTo(hx2,hy2);ctx.stroke();
+    ctx.fillStyle="#ffffff"; /* 箭頭 */
+    ctx.beginPath();ctx.moveTo(hx2+Math.cos(ang)*tw*.14,hy2+Math.sin(ang)*tw*.14);
+    ctx.lineTo(hx2+Math.cos(ang+2.55)*tw*.15,hy2+Math.sin(ang+2.55)*tw*.15);
+    ctx.lineTo(hx2+Math.cos(ang-2.55)*tw*.15,hy2+Math.sin(ang-2.55)*tw*.15);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=p.color2||"#ffd166";ctx.lineWidth=1.8; /* 尾羽 */
+    ctx.beginPath();
+    ctx.moveTo(tx2,ty2);ctx.lineTo(tx2+Math.cos(ang+2.7)*tw*.17,ty2+Math.sin(ang+2.7)*tw*.17);
+    ctx.moveTo(tx2,ty2);ctx.lineTo(tx2+Math.cos(ang-2.7)*tw*.17,ty2+Math.sin(ang-2.7)*tw*.17);
+    ctx.stroke();
+  }else if(kind==="orb"){ /* 千慧女神柔和青白光球 */
+    ctx.globalAlpha=.32;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(x,y,tw*.3,0,7);ctx.fill();
+    ctx.globalAlpha=.65;
+    ctx.beginPath();ctx.arc(x-Math.cos(ang)*tw*.24,y-Math.sin(ang)*tw*.24,tw*.17,0,7);ctx.fill();
+    ctx.globalAlpha=1;ctx.fillStyle=p.color2||"#eafff8";
+    ctx.beginPath();ctx.arc(x,y,Math.max(3,tw*.13),0,7);ctx.fill();
+  }else if(kind==="sound"){ /* 聞天鼓金色音波弧，朝目標擴散 */
+    for(var i=0;i<3;i++){
+      ctx.strokeStyle=i%2?(p.color2||"#ffe9bb"):p.color;
+      ctx.globalAlpha=.9-i*.24;ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.arc(x,y,tw*(.2+i*.17),ang-.85,ang+.85);ctx.stroke();}
+  }else if(kind==="cannon"){ /* 攻城車／砲塔火彈拖尾 */
+    for(var j=3;j>=1;j--){
+      ctx.globalAlpha=.16*j;ctx.fillStyle="#ff9a5c";
+      ctx.beginPath();
+      ctx.arc(x-Math.cos(ang)*tw*.2*j,y-Math.sin(ang)*tw*.2*j,tw*.13*j*.62,0,7);ctx.fill();}
+    ctx.globalAlpha=1;ctx.fillStyle="#3a2a1c";
+    ctx.beginPath();ctx.arc(x,y,Math.max(3.4,tw*.15),0,7);ctx.fill();
+    ctx.strokeStyle="#ffb199";ctx.lineWidth=1.8;ctx.stroke();
+  }else{
+    ctx.fillStyle=p.color;ctx.beginPath();
+    ctx.arc(x,y,Math.max(2.6,tw*.11),0,7);ctx.fill();
+  }
+  ctx.restore();
+}
+
 /* ===== 靜態地形離屏快取 ===== */
 var terrainCanvas=null,terrainMode="",redCanvas=null;
 var ISO_CELL=64; /* 離屏快取的菱形格寬（px），格高 32，貼上時依鏡頭縮放 */
@@ -1061,6 +1388,11 @@ function 畫建築覆蓋(b,m,hp,maxHp){
 function 畫建築(b,hp,maxHp,alpha){
   var m=建築尺寸(b),d=m.d,tw=m.tw;
   ctx.save();if(alpha!==undefined)ctx.globalAlpha=alpha;
+  if(b.hitShake>0){ /* 命中建築受擊微震 2–3px，約 0.12 秒 */
+    var sh=Math.min(3,b.hitShake/.12*3);
+    ctx.translate(Math.sin(performance.now()/18+(b.id||0))*sh,
+                  Math.cos(performance.now()/21+(b.id||0))*sh*.55);
+  }
   var isWG=是牆門(b.type);
   /* 地面陰影＋石砌底座菱形（城牆／城門底座改沿牆向繪製，見 畫牆門） */
   ctx.fillStyle="rgba(0,0,0,.32)";
@@ -1218,12 +1550,17 @@ function 設定朝向(u,dx,dy){
   else if(screenDx>.03)u.faceFlip=false;
 }
 function 畫單位(u){
+  初始化單位動畫(u);
   var tw=格寬(),pos=gridToScreen(u.x,u.y);
+  var anim=getUnitAnimTransform(u,performance.now());
   var r=Math.max(7,tw*(u.hero?.46:.31));
-  /* 地面落點就是邏輯座標投影點：陰影中心對齊 pos，身體站在落點上方，
-     點哪個菱形格，士兵就站在那個菱形格裡，不往下偏移。 */
+  /* 地面落點就是邏輯座標投影點；陰影隨離地高度（bobY）微縮，立體感更明顯 */
   ctx.fillStyle="rgba(0,0,0,.32)";
-  ctx.beginPath();ctx.ellipse(pos.x,pos.y+r*.1,r*.95,r*.42,0,0,7);ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(pos.x,pos.y+r*.1,r*.95*anim.shadowScale,r*.42*anim.shadowScale,0,0,7);
+  ctx.fill();
+  畫技能光環(u,pos,tw); /* 大招光環在身體下方、陰影上方 */
+  var barX=pos.x+anim.lungeX;
   if(u.hero){
     var h=武將[u.heroId]||武將.dawei;
     /* 增益／護盾／嘲諷狀態圈：金=增益、藍=減傷護盾、紅=嘲諷 */
@@ -1234,53 +1571,100 @@ function 畫單位(u){
     var img=載入貼圖(u.faceBack?h.back:h.front);
     var topY;
     if(img&&img.complete&&img.naturalWidth>0&&img.naturalHeight>0){
-      /* 2.5D 透明小人：高度約 tw*1.45，腳底對齊格子落點，寬度依原圖比例不變形 */
+      /* 2.5D 透明小人：高度約 tw*1.45，腳底對齊格子落點，寬度依原圖比例不變形；
+         走路彈跳／跨步搖擺／攻擊前衝／大招放大全部套共用變形矩陣 */
       var spriteH=tw*1.45,spriteW=spriteH*img.naturalWidth/img.naturalHeight;
       var feetY=pos.y+tw*.08;
       ctx.save();
-      ctx.translate(pos.x,feetY);
-      if(u.faceFlip)ctx.scale(-1,1);
+      ctx.translate(pos.x+anim.lungeX,feetY+anim.bobY+anim.lungeY);
+      ctx.rotate(anim.tilt);
+      ctx.scale(anim.scaleX*anim.flip,anim.scaleY);
+      if(anim.hitFlash>0){try{ctx.filter="brightness("+(1+anim.hitFlash*1.7)+
+        ") saturate("+(1-anim.hitFlash*.55)+")";}catch(e){}}
       ctx.drawImage(img,-spriteW/2,-spriteH,spriteW,spriteH);
+      if(anim.hitFlash>0){ /* 受擊閃白／閃紅覆蓋（filter 不支援的瀏覽器也看得到） */
+        ctx.filter="none";ctx.globalAlpha=.34*anim.hitFlash;ctx.fillStyle="#fff1f0";
+        ctx.beginPath();ctx.ellipse(0,-spriteH/2,spriteW/2,spriteH/2,0,0,7);ctx.fill();
+        ctx.globalAlpha=.22*anim.hitFlash;ctx.fillStyle="#ff5a3c";
+        ctx.beginPath();ctx.ellipse(0,-spriteH/2,spriteW*.62,spriteH*.56,0,0,7);ctx.fill();
+      }
       ctx.restore();
       topY=feetY-spriteH;
     }else{
-      /* 圖片尚未載入完成或載入失敗：安全退回原本紅圓圈徽章，絕不報錯 */
+      /* 圖片尚未載入完成或載入失敗：安全退回原本紅圓圈徽章，動作照樣套用 */
       var cy0=pos.y-r*.82;
-      ctx.fillStyle="#c8402e";
-      ctx.beginPath();ctx.arc(pos.x,cy0,r,0,7);ctx.fill();
+      ctx.save();
+      ctx.translate(pos.x+anim.lungeX,cy0+anim.bobY+anim.lungeY);
+      ctx.rotate(anim.tilt);ctx.scale(anim.scaleX,anim.scaleY);
+      ctx.fillStyle=anim.hitFlash>.35?"#fff1f0":anim.hitFlash>0?"#ff8a70":"#c8402e";
+      ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
       ctx.strokeStyle="#ffd9a8";ctx.lineWidth=2.6;ctx.stroke();
-      ctx.fillStyle="#fff";ctx.font="bold "+Math.round(r*1.05)+"px 'Noto Serif TC',serif";
+      ctx.fillStyle=anim.hitFlash>.35?"#c8402e":"#fff";
+      ctx.font="bold "+Math.round(r*1.05)+"px 'Noto Serif TC',serif";
       ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillText(h.字,pos.x,cy0+1);
+      ctx.fillText(h.字,0,1);
+      ctx.restore();
       topY=cy0-r;
     }
-    /* 上方金色血條＋姓名標籤（常駐顯示，方便辨識 1～3 位武將） */
-    var bw=Math.max(46,tw*1.08),bh=6,barY=topY-bh-3;
-    ctx.fillStyle="rgba(0,0,0,.68)";ctx.fillRect(pos.x-bw/2,barY,bw,bh);
+    /* 上方金色血條＋姓名標籤，隨身體彈跳／前衝一起移動 */
+    var bw=Math.max(46,tw*1.08),bh=6,barY=topY+anim.bobY+anim.lungeY-bh-3;
+    ctx.fillStyle="rgba(0,0,0,.68)";ctx.fillRect(barX-bw/2,barY,bw,bh);
     ctx.fillStyle="#e8b64c";
-    ctx.fillRect(pos.x-bw/2+1,barY+1,(bw-2)*Math.max(0,Math.min(1,u.hp/u.maxHp)),bh-2);
+    ctx.fillRect(barX-bw/2+1,barY+1,(bw-2)*Math.max(0,Math.min(1,u.hp/u.maxHp)),bh-2);
     ctx.strokeStyle="rgba(255,233,187,.85)";ctx.lineWidth=1;
-    ctx.strokeRect(pos.x-bw/2,barY,bw,bh);
+    ctx.strokeRect(barX-bw/2,barY,bw,bh);
     ctx.font="bold "+Math.max(11,Math.min(14,Math.round(tw*.34)))+"px 'Noto Serif TC',sans-serif";
     ctx.textAlign="center";ctx.textBaseline="bottom";
     ctx.lineWidth=3.2;ctx.strokeStyle="rgba(20,12,4,.88)";
-    ctx.strokeText(h.名,pos.x,barY-2);
-    ctx.fillStyle="#ffe9bb";ctx.fillText(h.名,pos.x,barY-2);
+    ctx.strokeText(h.名,barX,barY-2);
+    ctx.fillStyle="#ffe9bb";ctx.fillText(h.名,barX,barY-2);
     return;
   }
-  var cy=pos.y-r*.82;
-  ctx.fillStyle=u.enemy?"#7a2e22":"#2e4a6b";
-  ctx.beginPath();ctx.arc(pos.x,cy,r,0,7);ctx.fill();
-  ctx.strokeStyle="rgba(255,255,255,.65)";
-  ctx.lineWidth=1.4;ctx.stroke();
-  ctx.fillStyle="#fff";ctx.font="bold "+Math.round(r*1.05)+"px 'Noto Serif TC',serif";
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(兵種[u.type].字,pos.x,cy+1);
+  /* 小兵：未來填入 unitSprites 2.5D 透明圖後自動走這條圖檔路徑，
+     與武將共用同一套變形矩陣；未填圖退回圓圈徽章，動作完全相同 */
+  var soldierSprites=unitSprites[u.type]||{};
+  var sImg=載入貼圖(u.faceBack?soldierSprites.back:soldierSprites.front);
+  var sTopY;
+  if(sImg&&sImg.complete&&sImg.naturalWidth>0&&sImg.naturalHeight>0){
+    var sH=tw*(u.type==="car"?1.02:u.type==="cav"?1.18:1.08);
+    var sW=sH*sImg.naturalWidth/sImg.naturalHeight;
+    var sFeetY=pos.y+tw*.08;
+    ctx.save();
+    ctx.translate(pos.x+anim.lungeX,sFeetY+anim.bobY+anim.lungeY);
+    ctx.rotate(anim.tilt);
+    ctx.scale(anim.scaleX*anim.flip,anim.scaleY);
+    if(anim.hitFlash>0){try{ctx.filter="brightness("+(1+anim.hitFlash*1.7)+
+      ") saturate("+(1-anim.hitFlash*.55)+")";}catch(e){}}
+    ctx.drawImage(sImg,-sW/2,-sH,sW,sH);
+    if(anim.hitFlash>0){
+      ctx.filter="none";ctx.globalAlpha=.34*anim.hitFlash;ctx.fillStyle="#fff1f0";
+      ctx.beginPath();ctx.ellipse(0,-sH/2,sW/2,sH/2,0,0,7);ctx.fill();
+    }
+    ctx.restore();
+    sTopY=sFeetY-sH;
+  }else{
+    var cy=pos.y-r*.82;
+    ctx.save();
+    ctx.translate(pos.x+anim.lungeX,cy+anim.bobY+anim.lungeY);
+    ctx.rotate(anim.tilt);ctx.scale(anim.scaleX,anim.scaleY);
+    ctx.fillStyle=anim.hitFlash>.35?"#fff1f0":anim.hitFlash>0?"#ff8a70":
+      (u.enemy?"#7a2e22":"#2e4a6b");
+    ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.65)";
+    ctx.lineWidth=1.4;ctx.stroke();
+    ctx.fillStyle=anim.hitFlash>.35?(u.enemy?"#7a2e22":"#2e4a6b"):"#fff";
+    ctx.font="bold "+Math.round(r*1.05)+"px 'Noto Serif TC',serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(兵種[u.type].字,0,1);
+    ctx.restore();
+    sTopY=cy-r;
+  }
   if(u.hp<u.maxHp){
     var bw2=r*2,bh2=Math.max(4,tw*.14);
-    ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(pos.x-bw2/2,cy-r-bh2-4,bw2,bh2);
+    var sBarY=sTopY+anim.bobY+anim.lungeY-bh2-4;
+    ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(barX-bw2/2,sBarY,bw2,bh2);
     ctx.fillStyle="#7fb069";
-    ctx.fillRect(pos.x-bw2/2+1,cy-r-bh2-3,(bw2-2)*Math.max(0,u.hp/u.maxHp),bh2-2);
+    ctx.fillRect(barX-bw2/2+1,sBarY+1,(bw2-2)*Math.max(0,u.hp/u.maxHp),bh2-2);
   }
 }
 function 畫地圖(){
@@ -1347,11 +1731,8 @@ function 畫地圖(){
       var pos=gridToScreen(e.x,e.y),rx=e.r*tw*.72;
       ctx.strokeStyle="rgba(255,190,90,"+Math.max(0,e.t)+")";ctx.lineWidth=3.4;
       ctx.beginPath();ctx.ellipse(pos.x,pos.y,rx,rx/2,0,0,7);ctx.stroke();});
-    B.projectiles.forEach(function(p){
-      var pos=gridToScreen(p.x,p.y);
-      var lift=Math.sin(Math.min(1,p.t)*Math.PI)*tw*.55; /* 拋物線高度 */
-      ctx.fillStyle=p.color;ctx.beginPath();
-      ctx.arc(pos.x,pos.y-lift,Math.max(2.6,tw*.11),0,7);ctx.fill();});
+    B.projectiles.forEach(function(p){畫投射物(p);});
+    畫戰鬥特效(); /* 刀光／震波／音波／光環蓋在單位與建築之上 */
   }else{
     var dragId=(G.type==="building")?G.buildingId:movingId;
     /* 深度排序後繪製，前排建築遮擋後排 */
@@ -1391,9 +1772,10 @@ function 畫地圖(){
     ctx.beginPath();ctx.ellipse(pos.x,pos.y,rx,rx/2,0,0,7);ctx.stroke();});
   particles.forEach(function(p){
     var pos=gridToScreen(p.x,p.y);
-    ctx.globalAlpha=Math.max(0,1-p.t/p.life);
+    ctx.globalAlpha=Math.max(0,1-p.t/p.life)*(p.dust?.45:1);
     ctx.fillStyle=p.color;ctx.beginPath();
-    ctx.arc(pos.x+p.ox,pos.y+p.oy-tw*.5,p.size,0,7);ctx.fill();});
+    /* 揚塵貼腳底、火花在身體高度 */
+    ctx.arc(pos.x+p.ox,pos.y+p.oy+(p.dust?tw*.05:-tw*.5),p.size,0,7);ctx.fill();});
   ctx.globalAlpha=1;
   floaters.forEach(function(f){
     var pos=gridToScreen(f.x,f.y);
@@ -1792,7 +2174,7 @@ function 綁定介面(){
     setMenu.classList.remove("open");
     顯示確認("重置存檔？","城鎮、資金與駐軍將回到開局配置，無法復原。",function(){
       S=預設城鎮();undoStack=[];selId=null;placing=null;movingId=null;ghost=null;mode="town";
-      floaters=[];particles=[];ripples=[];關抽屜();置中(true,false);存檔();刷新();toast("已重置為開局城鎮");
+      floaters=[];particles=[];ripples=[];combatFx=[];關抽屜();置中(true,false);存檔();刷新();toast("已重置為開局城鎮");
       延遲檢查選將();});};
   document.getElementById("dockBuild").onclick=function(){
     if(mode==="battle")return;
@@ -2142,7 +2524,7 @@ function 開始戰鬥(kind){
   B.red=計算紅區(buildings);建紅區快取(B.red);
   townCam={x:cam.x,y:cam.y,zoom:cam.zoom};
   mode="battle";selId=null;placing=null;movingId=null;ghost=null;showRed=true;
-  floaters=[];particles=[];ripples=[];
+  floaters=[];particles=[];ripples=[];combatFx=[];
   document.body.classList.add("battle");
   document.getElementById("setMenu").classList.remove("open");
   關抽屜();建地形快取();置中(true,false);
@@ -2171,7 +2553,7 @@ function 嘗試派兵(gx,gy){
       skillCd:0,buffAtkT:0,buffAtkMul:1,buffHasteT:0,buffHasteMul:1,
       buffMoveT:0,buffMoveMul:1,shieldT:0,shieldMul:1,tauntT:0,
       faceBack:true,faceFlip:false}; /* 下場先朝敵城（畫面上方）顯示背面小人，移動後依方向切換 */
-    B.units.push(hero);B.heroUnits[heroId]=hero;
+    B.units.push(初始化單位動畫(hero));B.heroUnits[heroId]=hero;
     慶祝(gx,gy,h.名+"下場！");
     hint(h.名+"已下場！右下角「"+h.技能+"」可立即施放（CD "+h.cd+" 秒）。");
     建技能列();更新兵種卡數值();更新技能鈕();return true;
@@ -2183,8 +2565,9 @@ function 嘗試派兵(gx,gy){
   B.deployMark={x:cx,y:cy,t:.55}; /* 落點標記：亮起被點選的那一格菱形 */
   /* 精準落點：士兵就生在手指點選的邏輯座標，不做隨機散佈——
      舊版 ±0.6 格散佈有約三成機率跨出點選的菱形格、甚至落進紅區邊緣。 */
-  B.units.push({type:k,enemy:false,x:gx,y:gy,hp:u.生命*hpMul,maxHp:u.生命*hpMul,
-    atk:u.攻擊*atkMul,間隔:u.間隔,射程:u.射程,速度:u.速度,cd:0,firstHit:k==="cav",defMul:defMul});
+  B.units.push(初始化單位動畫({type:k,enemy:false,x:gx,y:gy,hp:u.生命*hpMul,maxHp:u.生命*hpMul,
+    atk:u.攻擊*atkMul,間隔:u.間隔,射程:u.射程,速度:u.速度,cd:0,firstHit:k==="cav",defMul:defMul,
+    faceBack:true,faceFlip:false}));
   波紋(gx,gy,"rgba(160,200,255,");
   更新兵種卡數值();更新戰鬥頂欄();return true;
 }
@@ -2248,6 +2631,8 @@ function 選目標(u){
 }
 function 傷害建築(b,dmg){
   if(b.hp<=0)return;b.hp-=dmg;
+  b.hitShake=.12; /* 受擊微震 2–3px、約 0.12 秒（繪製層處理） */
+  var hc=建築中心(b);粒子(hc.x,hc.y,"#ffd9a8",3); /* 命中火花 */
   var now=performance.now();
   if(dmg>=18&&now-(b.floatAt||0)>480){b.floatAt=now;
     var c=建築中心(b);飄字(c.x+(Math.random()-.5)*.6,b.y-.25,"-"+Math.round(dmg),"#ffb199",.44);}
@@ -2315,7 +2700,7 @@ function 戰鬥更新(dt){
   var guardAlive=B.units.filter(function(u){return u.enemy&&u.hp>0}).length;
   var camp=B.buildings.filter(function(b){return b.type==="barracks"&&b.hp>0})[0]||B.buildings.filter(function(b){return b.type==="main"&&b.hp>0})[0];
   if(B.started&&B.guardTimer<=0&&camp&&guardAlive<8){B.guardTimer=12;var cc=建築中心(camp);
-    for(var i=0;i<2;i++)B.units.push({type:"inf",enemy:true,x:cc.x+(Math.random()-.5)*2,y:cc.y+2,hp:650,maxHp:650,atk:50,間隔:1,射程:.85,速度:1.6,cd:0,defMul:1});}
+    for(var i=0;i<2;i++)B.units.push(初始化單位動畫({type:"inf",enemy:true,x:cc.x+(Math.random()-.5)*2,y:cc.y+2,hp:650,maxHp:650,atk:50,間隔:1,射程:.85,速度:1.6,cd:0,defMul:1,faceBack:false,faceFlip:false}));}
   /* 防禦建築攻擊 */
   B.buildings.forEach(function(b){
     if(b.hp<=0)return;var d=建築[b.type];
@@ -2342,7 +2727,9 @@ function 戰鬥更新(dt){
     }
     b.cd=interval;
     B.projectiles.push({x:bc.x,y:bc.y,tx:tgt.x,ty:tgt.y,t:0,dur:Math.max(.18,距離({x:bc.x,y:bc.y},tgt.x,tgt.y)/16),
-      dmg:atk,from:b.type,splash:b.type==="cannon"?d.濺射[b.lv-1]:0,color:b.type==="cannon"?"#ffb199":"#ffe9bb"});
+      dmg:atk,from:b.type,splash:b.type==="cannon"?d.濺射[b.lv-1]:0,
+      kind:b.type==="cannon"?"cannon":"arrow",color2:"#fff3c4",
+      color:b.type==="cannon"?"#ffb199":"#ffe9bb"});
   });
   /* 投射物 */
   B.projectiles=B.projectiles.filter(function(p){
@@ -2352,6 +2739,15 @@ function 戰鬥更新(dt){
       if(p.splash>0){if(dd<=p.splash*.55)打單位(u,p.dmg,p.from);else if(dd<=p.splash)打單位(u,p.dmg*.5,p.from);}
       else if(dd<=.65)打單位(u,p.dmg,p.from);});
     if(p.splash>0){B.effects.push({x:p.tx,y:p.ty,r:.4,t:.45});粒子(p.tx,p.ty,"#ffb199",6);}
+    /* 飛行物命中特效：光球波紋／音波擴散／箭矢火花／砲彈震波 */
+    if(p.kind==="orb")新增戰鬥特效({kind:"orbImpact",x:p.tx,y:p.ty,t:0,life:.32,
+      color:p.color,color2:p.color2||"#ffffff"});
+    else if(p.kind==="sound")新增戰鬥特效({kind:"sound",x:p.tx,y:p.ty,t:0,life:.38,
+      color:p.color,color2:p.color2||"#ffe9bb"});
+    else if(p.kind==="arrow")新增戰鬥特效({kind:"impact",x:p.tx,y:p.ty,t:0,life:.2,
+      color:p.color,color2:p.color2||"#ffd166"});
+    else if(p.kind==="cannon")新增戰鬥特效({kind:"shock",x:p.tx,y:p.ty,fromX:p.x,fromY:p.y,
+      t:0,life:.3,color:"#ffb199",color2:"#ffd166",hero:false});
     return false;});
   /* 單位 */
   B.units.forEach(function(u){
@@ -2362,18 +2758,22 @@ function 戰鬥更新(dt){
       var f=foes.sort(function(a,c){var pa=(a.type==="car"?0:a.type==="arch"?1:2),pc=(c.type==="car"?0:c.type==="arch"?1:2);
         return pa!==pc?pa-pc:距離(u,a.x,a.y)-距離(u,c.x,c.y);})[0];
       var fd=距離(u,f.x,f.y);
-      if(fd<=u.射程+.35){if(u.cd<=0){u.cd=u.間隔;打單位(f,u.atk,"guard");}}
+      if(fd<=u.射程+.35){if(u.cd<=0){u.cd=u.間隔;觸發攻擊動畫(u,f.x,f.y);打單位(f,u.atk,"guard");}}
       else{移動(u,f.x,f.y,dt);}
       return;
     }
     var tgt=選目標(u);if(!tgt)return;
     if(tgt.guy){var gd=距離(u,tgt.guy.x,tgt.guy.y);
-      if(u.hero)設定朝向(u,tgt.guy.x-u.x,tgt.guy.y-u.y);
-      if(gd<=u.射程+.35){if(u.cd<=0){u.cd=單位間隔(u);打單位(tgt.guy,單位攻擊(u),"unit");}}
+      設定朝向(u,tgt.guy.x-u.x,tgt.guy.y-u.y);
+      if(gd<=u.射程+.35){if(u.cd<=0){u.cd=單位間隔(u);
+        var cfgG=觸發攻擊動畫(u,tgt.guy.x,tgt.guy.y);
+        if(cfgG.ranged)發射遠程特效(u,tgt.guy.x,tgt.guy.y);
+        打單位(tgt.guy,單位攻擊(u),"unit");}}
       else 移動(u,tgt.guy.x,tgt.guy.y,dt);
       return;}
     var dist=建築距離(u,tgt),tc=建築中心(tgt);
     if(u.type==="sap"&&dist<=1.05){
+      觸發攻擊動畫(u,tc.x,tc.y); /* 重擊震波＋火花 */
       B.effects.push({x:u.x,y:u.y,r:.5,t:.6});粒子(u.x,u.y,"#ffb199",16);
       傷害建築(tgt,(tgt.type==="wall"||tgt.type==="gate")?400:80);
       B.units.forEach(function(o){if(o.enemy&&o.hp>0&&距離(u,o.x,o.y)<=1.4)打單位(o,40,"sap");});
@@ -2381,14 +2781,15 @@ function 戰鬥更新(dt){
       return;
     }
     if(dist<=u.射程+.25){
-      if(u.hero)設定朝向(u,tc.x-u.x,tc.y-u.y); /* 停下攻擊時面向目標切換正／背面小人 */
+      設定朝向(u,tc.x-u.x,tc.y-u.y); /* 停下攻擊時面向目標切換正／背面小人 */
       if(u.cd<=0){u.cd=單位間隔(u);
+        var cfgB=觸發攻擊動畫(u,tc.x,tc.y); /* 近戰前衝刀光／遠程後座力 */
         /* 英雄對建築沿用原 0.85 係數；雷萬鈞普攻對城牆／防禦塔再額外 1.5 倍 */
         var mul=u.hero?.85:(u.type==="cav"?(tgt.type==="arrow"||tgt.type==="cannon"?.7:.5):(兵種[u.type].打建築||.4));
         if(u.hero&&u.heroId==="lei"&&(tgt.type==="wall"||tgt.type==="arrow"||tgt.type==="cannon"))mul*=1.5;
         var dmg=單位攻擊(u)*mul;if(u.firstHit){dmg*=2;u.firstHit=false;}
         傷害建築(tgt,dmg);
-        if(u.射程>1.5)B.projectiles.push({x:u.x,y:u.y,tx:tc.x,ty:tc.y,t:0,dur:.25,dmg:0,from:"none",splash:0,color:"#cfe8ff"});
+        if(cfgB.ranged)發射遠程特效(u,tc.x,tc.y); /* 箭矢／光球／音波／砲彈拖尾 */
       }
     }else{
       /* 牆擋路：近戰單位改打擋路的牆 */
@@ -2398,8 +2799,8 @@ function 戰鬥更新(dt){
         nx>=b.x-.25&&nx<b.x+1.25&&ny>=b.y-.25&&ny<b.y+1.25&&b!==tgt;})[0];
       if(blocker&&u.射程<=1.5){
         if(建築距離(u,blocker)<=1.15){
-          if(u.hero){var bc2=建築中心(blocker);設定朝向(u,bc2.x-u.x,bc2.y-u.y);}
-          if(u.cd<=0){u.cd=單位間隔(u);
+          var bc2=建築中心(blocker);設定朝向(u,bc2.x-u.x,bc2.y-u.y);
+          if(u.cd<=0){u.cd=單位間隔(u);觸發攻擊動畫(u,bc2.x,bc2.y);
           var m2=u.hero?.85:(u.type==="cav"?.5:(兵種[u.type].打建築||.35));
           if(u.hero&&u.heroId==="lei"&&blocker.type==="wall")m2*=1.5;
           傷害建築(blocker,單位攻擊(u)*m2);}}
@@ -2407,12 +2808,13 @@ function 戰鬥更新(dt){
       }else 移動(u,tc.x,tc.y,dt);
     }
   });
+  更新單位動畫幀(dt); /* 以實際位移推進走路步頻、攻擊／大招／受擊計時 */
   B.units=B.units.filter(function(u){return u.hp>0||u.hero;});
   更新戰鬥頂欄();更新技能鈕();
 }
 function 移動(u,tx,ty,dt){
   var dx=tx-u.x,dy=ty-u.y,len=Math.hypot(dx,dy);if(len<.01)return;
-  if(u.hero)設定朝向(u,dx,dy); /* 依移動方向切換 2.5D 正／背面與水平鏡像 */
+  設定朝向(u,dx,dy); /* 武將與小兵都依移動方向切換 2.5D 正／背面與水平鏡像 */
   var step=Math.min(len,單位速度(u)*dt);
   var nx=u.x+dx/len*step,ny=u.y+dy/len*step;
   var blocked=B.buildings.some(function(b){if(b.hp<=0||b.type==="wall"||b.type==="gate")return false;var d=建築[b.type];
@@ -2429,6 +2831,7 @@ function 打單位(u,dmg,from){
   var d=dmg*mul;
   if(from==="arrow"&&u.type==="inf"&&!u.hero)d*=.8;
   u.hp-=d;
+  if(d>0)觸發受擊(u); /* 受傷短暫閃白／閃紅 0.12 秒 */
   if(u.hp<=0){u.hp=0;
     粒子(u.x,u.y,u.enemy?"#e0573f":"#9db8d9",8);
     if(!u.enemy&&!u.hero&&B.kind==="expedition")B.deaths[u.type]++;
@@ -2471,6 +2874,7 @@ function 施放技能(heroId){
   var u=B.heroUnits[heroId],h=武將[heroId];
   if(!u||!h||u.hp<=0||u.skillCd>0)return;
   u.skillCd=h.cd;震動();
+  if(heroId!=="xiaoyang")觸發技能動畫(u); /* 放大彈起＋代表色光環；小楊等確認目標後才播 */
   var hx=u.x,hy=u.y;
   function 範圍特效(r){B.effects.push({x:hx,y:hy,r:.6,t:1});波紋(hx,hy);粒子(hx,hy,"#f6d488",18);}
   if(heroId==="dawei"){
@@ -2525,10 +2929,12 @@ function 施放技能(heroId){
     if(!tgt){u.skillCd=0;toast("百步穿楊：場上已無可攻擊的建築");更新技能鈕();return;}
     var tc=建築中心(tgt);
     設定朝向(u,tc.x-hx,tc.y-hy);
+    觸發技能動畫(u);觸發攻擊動畫(u,tc.x,tc.y); /* 青金箭陣光環＋後座力 */
     慶祝(hx,hy-1,"百步穿楊！");
-    for(var i=0;i<3;i++)
+    for(var i=0;i<3;i++) /* 三連箭帶青金光尾 */
       B.projectiles.push({x:hx,y:hy,tx:tc.x+(i-1)*.22,ty:tc.y+(i-1)*.14,t:0,
-        dur:.28+i*.07,dmg:0,from:"none",splash:0,color:"#ffe9bb"});
+        dur:.28+i*.07,dmg:0,from:"none",splash:0,kind:"arrow",hero:true,
+        color:"#7fe7d2",color2:"#ffd166"});
     粒子(tc.x,tc.y,"#ffe9bb",16);波紋(tc.x,tc.y,"rgba(255,190,90,");
     飄字(tc.x,tgt.y-.35,"-1100","#ffb199",.52);
     傷害建築(tgt,1100);
@@ -2571,7 +2977,7 @@ function 結束戰鬥(win,retreat){
     m.style.display="none";B=null;mode="town";showRed=false;
     document.body.classList.remove("battle");
     建技能列();
-    floaters=[];particles=[];ripples=[];
+    floaters=[];particles=[];ripples=[];combatFx=[];
     建地形快取();
     if(townCam){cam.x=townCam.x;cam.y=townCam.y;cam.zoom=townCam.zoom;夾鏡頭();}
     else 置中(true,false);
@@ -2587,6 +2993,9 @@ function 結束戰鬥(win,retreat){
 /* 預載 7 位武將頭像與 2.5D 正／背面小人，開戰下場時直接顯示；載入失敗自動退回徽章／圓圈 */
 武將順序.forEach(function(id){var h=武將[id];
   載入貼圖(h.portrait);載入貼圖(h.front);載入貼圖(h.back);});
+/* 未來小兵 2.5D 圖填入 unitSprites 後自動預載並套用共用動態引擎；留空不請求 */
+Object.keys(unitSprites).forEach(function(k){
+  載入貼圖(unitSprites[k].front);載入貼圖(unitSprites[k].back);});
 hint("點民居氣泡收 300 資金，拖曳移動地圖、雙指縮放。");
 延遲檢查選將(); /* 開局第一次／舊存檔依主堡等級自動跳出選將 */
 window.addEventListener("resize",調整畫布);
