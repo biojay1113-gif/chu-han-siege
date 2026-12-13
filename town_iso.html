@@ -53,15 +53,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
 #fundsWrap>span:last-child{flex:1 1 auto;min-width:0}
 #fundsBar{display:block;height:5px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;margin-top:3px;min-width:44px}
 #fundsBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#c9932c,var(--gold2));border-radius:3px}
-#ingotBtn{flex:0 0 auto;min-height:32px;padding:4px 8px;font-size:13px;border-radius:10px;font-weight:700;
-  color:#ffe9a8;background:linear-gradient(180deg,rgba(145,88,20,.92),rgba(88,48,12,.92));
-  border-color:rgba(242,199,98,.62);display:inline-flex;align-items:center;gap:4px}
 .ingotIc{display:inline-block;vertical-align:-2px;flex:0 0 auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
-#ingotBtn b{font-size:14.5px;color:#fff4c8;font-variant-numeric:tabular-nums}
-#ingotBtn .plus{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;
-  border-radius:50%;background:rgba(242,199,98,.25);color:#ffe7a0;font-size:12px;line-height:1}
-#builderBtn{flex:0 0 auto;min-height:32px;padding:4px 8px;font-size:13px;border-radius:10px;font-weight:700;color:var(--gold2)}
-#builderBtn .lbl{font-size:12px}
+.res .ic.icIngot{background:linear-gradient(180deg,#a86716,#6b3d0a);border:1px solid rgba(242,199,98,.55);width:24px;height:22px}
+.res .ic.icBuild{background:#5a4630;border:1px solid rgba(212,167,82,.42);font-size:12px}
+#shopBtn{flex:0 0 auto;min-height:32px;padding:4px 11px;font-size:13px;border-radius:10px;font-weight:700;
+  color:#fff4c8;background:linear-gradient(180deg,#c98a2c,#8a5314);border-color:rgba(242,199,98,.72)}
 .topActs button{width:100%;max-width:none !important;min-height:36px;padding:5px 8px;font-size:13px;border-radius:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #setBtn{flex:0 0 auto}
 #subHud{position:absolute;left:8px;right:8px;top:calc(100px + var(--safe-t));z-index:19;
@@ -90,9 +86,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .bqProg{display:block;width:100%;height:3px;border-radius:2px;background:rgba(0,0,0,.55);overflow:hidden}
 .bqProg i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#e0a332,#ffe28a);border-radius:2px}
 @media (max-width:420px){
-  #builderBtn .lbl{display:none}
-  #ingotBtn{padding:4px 7px;font-size:12.5px}
-  #builderBtn{padding:4px 7px;font-size:12.5px}
+  #shopBtn{padding:4px 9px;font-size:12.5px}
   .topActs button{font-size:12.5px;padding:5px 6px}
 }
 @media (min-width:760px){
@@ -415,8 +409,9 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
         <span><b id="stFunds">800</b> <span class="sub" id="stRate"></span>
         <span id="fundsBar"><i id="fundsFill"></i></span></span>
       </div>
-      <button id="ingotBtn" type="button" title="元寶（儲值點數）"><svg class="ingotIc" viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><defs><linearGradient id="ybG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4b8"/><stop offset="45%" stop-color="#f5c242"/><stop offset="100%" stop-color="#b87412"/></linearGradient></defs><ellipse cx="14" cy="7.2" rx="5.4" ry="4.2" fill="#ffe88a" stroke="#9c5e08" stroke-width="1.2"/><path d="M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z" fill="url(#ybG)" stroke="#8f5206" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 13.3 Q14 15.2 21 13.3" fill="none" stroke="#fff4bd" stroke-width="1.1" stroke-linecap="round" opacity=".8"/></svg><b id="stIngots">0</b><span class="plus">+</span></button>
-      <button id="builderBtn" type="button" title="工人與加速沙漏商店">🔨 <span id="stBuilders">1/1</span><span class="lbl"> 工人</span></button>
+      <div class="res" id="ingotWrap" title="元寶（儲值點數）"><span class="ic icIngot"><svg class="ingotIc" viewBox="0 0 28 20" width="18" height="13" aria-hidden="true"><defs><linearGradient id="ybG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4b8"/><stop offset="45%" stop-color="#f5c242"/><stop offset="100%" stop-color="#b87412"/></linearGradient></defs><ellipse cx="14" cy="7.2" rx="5.4" ry="4.2" fill="#ffe88a" stroke="#9c5e08" stroke-width="1.2"/><path d="M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z" fill="url(#ybG)" stroke="#8f5206" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 13.3 Q14 15.2 21 13.3" fill="none" stroke="#fff4bd" stroke-width="1.1" stroke-linecap="round" opacity=".8"/></svg></span><b id="stIngots">0</b></div>
+      <div class="res" id="builderWrap" title="閒置／總工人數"><span class="ic icBuild">🔨</span><b id="stBuilders">1/1</b></div>
+      <button id="shopBtn" type="button">商城</button>
     </div>
     <div class="topRow topActs">
       <button id="acctBtn" class="netHudBtn" type="button">👤 登入/註冊</button>
@@ -916,9 +911,9 @@ function 檢查施工完成(摘要){
 }
 function 工人忙碌提示(){
   var m=document.getElementById("modal"),box=document.getElementById("modalBox");
-  box.innerHTML="<h2>🔨 工人忙碌中</h2><p>所有工人忙碌中，請等待完工、使用加速沙漏，或至商店招募更多工人（上限 5 位）。</p>"+
+  box.innerHTML="<h2>🔨 工人忙碌中</h2><p>所有工人忙碌中，請等待完工、使用加速沙漏，或至商城招募更多工人（上限 5 位）。</p>"+
     "<p>目前工人："+S.builders+" 位，施工中 "+施工中數量()+" 座建築。</p>"+
-    "<button class='gold' id='busyShop' type='button'>🛠️ 開啟商店／工坊</button>"+
+    "<button class='gold' id='busyShop' type='button'>開啟商城</button>"+
     "<button id='busyNo' type='button'>知道了</button>";
   m.style.display="flex";
   document.getElementById("busyShop").onclick=function(){m.style.display="none";開商店();};
@@ -929,7 +924,7 @@ function 開商店(){
   var m=document.getElementById("modal"),box=document.getElementById("modalBox");
   var prevScroll=m.style.display==="flex"?box.scrollTop:0;
   var full=S.builders>=5;
-  box.innerHTML="<div class='shopHead'><h2>🛠️ 商店／工坊</h2><button id='shopCloseX' class='shopCloseX' type='button' aria-label='離開商店'>✕</button></div>"+
+  box.innerHTML="<div class='shopHead'><h2>商城</h2><button id='shopCloseX' class='shopCloseX' type='button' aria-label='離開商城'>✕</button></div>"+
     "<p><svg class='ingotIc' viewBox='0 0 28 20' width='20' height='14' aria-hidden='true'><defs><linearGradient id='ybG' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fff4b8'/><stop offset='45%' stop-color='#f5c242'/><stop offset='100%' stop-color='#b87412'/></linearGradient></defs><ellipse cx='14' cy='7.2' rx='5.4' ry='4.2' fill='#ffe88a' stroke='#9c5e08' stroke-width='1.2'/><path d='M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z' fill='url(#ybG)' stroke='#8f5206' stroke-width='1.3' stroke-linejoin='round'/><path d='M7 13.3 Q14 15.2 21 13.3' fill='none' stroke='#fff4bd' stroke-width='1.1' stroke-linecap='round' opacity='.8'/></svg> 元寶（儲值點數）：<b>"+(S.ingots|0)+"</b>　｜　🔨 工人：閒置 "+閒置工人()+"／總數 "+S.builders+" 位（施工中 "+施工中數量()+" 座）</p>"+
     "<div class='shopRow'><span class='grow'><b><svg class='ingotIc' viewBox='0 0 28 20' width='20' height='14' aria-hidden='true'><defs><linearGradient id='ybG' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fff4b8'/><stop offset='45%' stop-color='#f5c242'/><stop offset='100%' stop-color='#b87412'/></linearGradient></defs><ellipse cx='14' cy='7.2' rx='5.4' ry='4.2' fill='#ffe88a' stroke='#9c5e08' stroke-width='1.2'/><path d='M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z' fill='url(#ybG)' stroke='#8f5206' stroke-width='1.3' stroke-linejoin='round'/><path d='M7 13.3 Q14 15.2 21 13.3' fill='none' stroke='#fff4bd' stroke-width='1.1' stroke-linecap='round' opacity='.8'/></svg> 元寶儲值（目前 "+(S.ingots|0)+"）</b><br>"+
     "<small>正式版：課金儲值點數（預留，可用於招募工人、購買加速沙漏與限定禮包）</small></span>"+
@@ -951,7 +946,7 @@ function 開商店(){
     "5 分鐘訓練書 ×"+S.books.m5+"・15 分鐘訓練書 ×"+S.books.m15+"・1 小時訓練書 ×"+S.books.h1+"</span>"+
     "<button id='shopBook' class='gold' type='button'>測試版免費領取補充包（各 +10，無限領）</button></div>"+
     "<p><small>使用方式：施工中建築按沙漏、兵營訓練中按假人、校場研發中按訓練書，立即扣除對應時間。</small></p>"+
-    "<div class='shopFooter'><button id='shopClose' type='button'>離開商店</button></div>";
+    "<div class='shopFooter'><button id='shopClose' type='button'>離開商城</button></div>";
   m.style.display="flex";
   box.scrollTop=prevScroll;
   var closeShop=function(){m.style.display="none";m.onclick=null;};
@@ -3588,7 +3583,7 @@ function 畫建築抽屜(){
       "<button data-hg='m15' type='button'>15 分鐘沙漏 -900s（持有 "+S.hourglasses.m15+"）</button>"+
       "<button data-hg='h1' type='button'>1 小時沙漏 -3600s（持有 "+S.hourglasses.h1+"）</button></div>"+
       "<div class='row'><button id='pBuildCancel' type='button'>取消施工（退 "+Math.floor((b.buildCostGold||0)/2)+" 資金）</button>"+
-      "<button id='pShop' type='button'>🛠️ 商店／工坊</button></div>";
+      "<button id='pShop' type='button'>商城</button></div>";
   }
   html+="<div class='row sheetActions'>";
   if(building){/* 施工中不可再升級／移動／拆除，請用上方沙漏或取消施工 */}
@@ -3636,7 +3631,7 @@ function 畫建築抽屜(){
         "<button data-dummy='m1' type='button'"+(S.dummies.m1>0?"":" disabled")+">1 分鐘假人 -60s（持有 "+S.dummies.m1+"）</button>"+
         "<button data-dummy='m5' type='button'"+(S.dummies.m5>0?"":" disabled")+">5 分鐘假人 -300s（持有 "+S.dummies.m5+"）</button>"+
         "<button data-dummy='m15' type='button'"+(S.dummies.m15>0?"":" disabled")+">15 分鐘假人 -900s（持有 "+S.dummies.m15+"）</button>"+
-        "<button id='pDummyShop' type='button'>🛠️ 前往工坊領假人</button></div>";
+        "<button id='pDummyShop' type='button'>商城</button></div>";
     }
   }
   if(b.type==="drill"&&!新建施工中(b)){
@@ -3663,7 +3658,7 @@ function 畫建築抽屜(){
         "<button data-book='m15' type='button'"+(S.books.m15>0?"":" disabled")+">15 分鐘訓練書 -900s（持有 "+S.books.m15+"）</button>"+
         "<button data-book='h1' type='button'"+(S.books.h1>0?"":" disabled")+">1 小時訓練書 -3600s（持有 "+S.books.h1+"）</button></div>"+
         "<div class='row'><button id='pResearchCancel' type='button'>取消研發（退還 "+Math.floor((research.costGold||0)*.8)+" 資金）</button>"+
-        "<button id='pBookShop' type='button'>🛠️ 前往工坊領訓練書</button></div>";
+        "<button id='pBookShop' type='button'>商城</button></div>";
     }
     Object.keys(科技).forEach(function(k){var lv=S.tech[k],t=科技[k];
       var btn="";
@@ -3691,7 +3686,7 @@ function 畫建築抽屜(){
     var k=btn.getAttribute("data-hg"),spec=沙漏規格[k];
     if(!施工中(b))return;
     正規化工人沙漏(S);
-    if((S.hourglasses[k]|0)<=0){toast("沒有"+spec.名+"了，到商店／工坊領取補充包");開商店();return;}
+    if((S.hourglasses[k]|0)<=0){toast("沒有"+spec.名+"了，到商城領取補充包");開商店();return;}
     S.hourglasses[k]--;b.buildEndAt-=spec.秒*1000;
     if(b.buildEndAt<=Date.now()){完成施工(b,false);存檔();刷新();return;}
     存檔();刷新();
@@ -3778,7 +3773,7 @@ function 畫建築抽屜(){
     var k=btn.getAttribute("data-dummy"),spec=假人規格[k];
     if(!b.queue||!b.queue.length){toast("目前沒有正在訓練的部隊");return;}
     正規化工人沙漏(S);
-    if((S.dummies[k]|0)<=0){toast("沒有"+spec.名+"了，到商店／工坊領取補充包");開商店();return;}
+    if((S.dummies[k]|0)<=0){toast("沒有"+spec.名+"了，到商城領取補充包");開商店();return;}
     S.dummies[k]--;
     var res=用假人扣除(b.queue,spec.秒);
     res.done.forEach(function(unit){S.troops[unit]++;});
@@ -3794,7 +3789,7 @@ function 畫建築抽屜(){
     var k=btn.getAttribute("data-book"),spec=訓練書規格[k];
     正規化工人沙漏(S);
     if(!S.techResearch){toast("目前沒有研發中的科技");return;}
-    if((S.books[k]|0)<=0){toast("沒有"+spec.名+"了，到商店／工坊領取補充包");開商店();return;}
+    if((S.books[k]|0)<=0){toast("沒有"+spec.名+"了，到商城領取補充包");開商店();return;}
     S.books[k]--;S.techResearch.endAt-=spec.秒*1000;
     if(檢查研發完成())return;
     存檔();刷新();
@@ -3948,8 +3943,7 @@ function 綁定介面(){
   document.getElementById("retreatBtn").onclick=function(){結束戰鬥(false,true);};
   document.getElementById("battleRedBtn").onclick=function(){
     showRed=!showRed;刷新();hint(showRed?"紅區禁放兵，拆掉防禦塔可解除周圍 3 格。":"已隱藏紅區（仍不可在紅區下兵）。");};
-  document.getElementById("builderBtn").onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開商店();};
-  var ibtn=document.getElementById("ingotBtn");if(ibtn)ibtn.onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開商店();};
+  var sbtn=document.getElementById("shopBtn");if(sbtn)sbtn.onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開商店();};
   document.getElementById("acctBtn").onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開帳號視窗();};
   document.getElementById("pvpBtn").onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開對戰視窗();};
   建戰鬥兵種列(已選武將());
