@@ -1,0 +1,315 @@
+--- a/town_iso.html
++++ b/town_iso.html
+@@ -526,31 +526,31 @@
+  dawei:{id:"dawei",名:"大尾流氓",字:"氓",定位:"霸王猛將・近戰高攻",
+   portrait:"assets/heroes/dawei_portrait.jpg",front:"assets/heroes/dawei_front.png",back:"assets/heroes/dawei_back.png",
+   hp:4200,atk:190,間隔:.9,射程:.9,速度:2.5,技能:"霸王斬",cd:18,
+-  技能述:"自身與周圍友軍回復 350 血量，對半徑 4.5 格內敵方建築造成 600 傷害。"},
++  技能述:"自身與周圍友軍回復 300 血量，對半徑 4.5 格內敵方建築造成 500 傷害，自身攻速 +25%（持續 5 秒）。"},
+  afeng:{id:"afeng",名:"梁六哥",字:"六",定位:"漢帝統帥・全軍光環",
+   portrait:"assets/heroes/afeng_portrait.jpg",front:"assets/heroes/afeng_front.png",back:"assets/heroes/afeng_back.png",
+   hp:3600,atk:150,間隔:.95,射程:1.1,速度:2.4,技能:"漢旗號令",cd:20,
+-  技能述:"全場友軍 8 秒內攻擊力 +35%、攻速 +25%，並回復 200 血量。"},
++  技能述:"半徑 7 格內友軍 8 秒內攻擊力 +25%、攻速 +15%，並回復 150 血量。"},
+  lei:{id:"lei",名:"青春期",字:"青",定位:"拆城狂戰・建築剋星",
+   portrait:"assets/heroes/lei_portrait.jpg",front:"assets/heroes/lei_front.png",back:"assets/heroes/lei_back.png",
+-  hp:4600,atk:210,間隔:1.05,射程:.95,速度:2.2,技能:"天雷撼地",cd:18,
+-  技能述:"普攻對城牆／防禦塔額外 1.5 倍傷害。對半徑 4.2 格內敵方建築造成 900 拆遷傷害（對城牆 1.5 倍）。"},
++  hp:4600,atk:210,間隔:1.05,射程:.95,速度:2.2,技能:"天雷撼地",cd:20,
++  技能述:"普攻對城牆／防禦塔額外 1.3 倍傷害。對半徑 4.2 格內敵方建築造成 700 拆遷傷害（對城牆 910）。"},
+  qianhui:{id:"qianhui",名:"千慧女神",字:"慧",定位:"群體治癒・續航輔助",
+   portrait:"assets/heroes/qianhui_portrait.jpg",front:"assets/heroes/qianhui_front.png",back:"assets/heroes/qianhui_back.png",
+-  hp:3000,atk:110,間隔:1.1,射程:3.6,速度:2.4,技能:"甘露普降",cd:16,
+-  技能述:"半徑 6 格內所有友軍立即回復 150 血量，並持續 8 秒每秒回復 100 血量（總計 950）與減傷 30%。"},
++  hp:3000,atk:110,間隔:1.1,射程:3.6,速度:2.4,技能:"甘露普降",cd:18,
++  技能述:"半徑 6 格內所有友軍立即回復 130 血量，並持續 8 秒每秒回復 90 血量（總計 850）與減傷 25%。"},
+  shi:{id:"shi",名:"小愷",字:"愷",定位:"鐵壁坦克・扛塔神器",
+   portrait:"assets/heroes/shi_portrait.jpg",front:"assets/heroes/shi_front.png",back:"assets/heroes/shi_back.png",
+   hp:6500,atk:135,間隔:1,射程:.9,速度:2.1,技能:"不動如山",cd:20,
+-  技能述:"常駐減傷 20%。自身獲得 8 秒減傷 60% 並回復 600 血量，嘲諷半徑 6 格內箭塔／砲塔優先攻擊自己。"},
++  技能述:"常駐減傷 15%。自身獲得 8 秒減傷 50% 並回復 450 血量，嘲諷半徑 5 格內箭塔／砲塔優先攻擊自己。"},
+  wen:{id:"wen",名:"震天豐",字:"豐",定位:"衝鋒號手・快攻節奏",
+   portrait:"assets/heroes/wen_portrait.jpg",front:"assets/heroes/wen_front.png",back:"assets/heroes/wen_back.png",
+-  hp:3900,atk:155,間隔:.9,射程:1.2,速度:2.6,技能:"震天戰鼓",cd:18,
+-  技能述:"半徑 6.5 格內友軍 6 秒內移速 +45%、攻速 +40%。"},
++  hp:4100,atk:165,間隔:.9,射程:1.2,速度:2.6,技能:"震天戰鼓",cd:16,
++  技能述:"半徑 6.5 格內友軍 7 秒內移速 +45%、攻速 +45%、攻擊力 +10%。"},
+  xiaoyang:{id:"xiaoyang",名:"小楊",字:"楊",定位:"遠程狙殺・拆塔專家",
+   portrait:"assets/heroes/xiaoyang_portrait.jpg",front:"assets/heroes/xiaoyang_front.png",back:"assets/heroes/xiaoyang_back.png",
+-  hp:2800,atk:185,間隔:.85,射程:4.5,速度:2.7,技能:"百步穿楊",cd:16,
+-  技能述:"超遠程優先鎖定箭塔／砲塔。對最靠近自己的敵方防禦塔（無防禦塔則最近建築）射出三連貫穿箭，總計 1100 傷害。"}
++  hp:2800,atk:165,間隔:.85,射程:4.5,速度:2.7,技能:"百步穿楊",cd:20,
++  技能述:"超遠程優先鎖定箭塔／砲塔。對最靠近自己的敵方防禦塔（無防禦塔則最近建築）射出三連貫穿箭，總計 850 傷害。"}
+ };
+ var 存檔鍵="梁王宮之富邦天下存檔_v1", 舊存檔鍵="楚漢覺醒城鎮存檔_v1"; /* 更名後自動沿用舊存檔 */
+ /* ===== 狀態 ===== */
+@@ -4390,7 +4390,7 @@
+     B.deployMark={x:cx,y:cy,t:.55}; /* 落點標記：亮起被點選的那一格菱形 */
+     var hero={type:"inf",hero:true,heroId:heroId,enemy:false,team:"atk",x:gx,y:gy,
+       hp:h.hp,maxHp:h.hp,atk:h.atk,間隔:h.間隔,射程:h.射程,速度:h.速度,cd:0,firstHit:false,
+-      defMul:heroId==="shi"?.8:1, /* 小愷常駐減傷 20% */
++      defMul:heroId==="shi"?.85:1, /* 小愷常駐減傷 15% */
+       skillCd:0,buffAtkT:0,buffAtkMul:1,buffHasteT:0,buffHasteMul:1,
+       buffMoveT:0,buffMoveMul:1,shieldT:0,shieldMul:1,tauntT:0,
+       faceBack:true,faceFlip:false}; /* 下場先朝敵城（畫面上方）顯示背面小人，移動後依方向切換 */
+@@ -4503,10 +4503,11 @@
+ }
+ /* ===== 武將增益／回復（梁六哥、千慧女神、震天豐、小愷技能共用） ===== */
+ function 單位攻擊(u){return u.atk*(u.buffAtkT>0?(u.buffAtkMul||1):1);}
+-function 單位間隔(u){return u.間隔/(u.buffHasteT>0?(u.buffHasteMul||1):1);}
++function 單位間隔(u){return u.間隔/(u.buffHasteT>0?Math.min(1.5,u.buffHasteMul||1):1);} /* 攻速增益上限 +50% */
+ function 單位速度(u){return u.速度*(u.buffMoveT>0?(u.buffMoveMul||1):1);}
+ function 套增益(u,kind,dur,mul){
+   /* kind: atk 攻擊力／haste 攻速／move 移速；重複施放取較長剩餘時間與較高倍率，不無限疊乘 */
++  if(kind==="Haste")mul=Math.min(1.5,mul); /* 攻速增益上限 +50% */
+   var tKey="buff"+kind+"T",mKey="buff"+kind+"Mul";
+   if(!(u[tKey]>0))u[mKey]=mul;
+   else u[mKey]=Math.max(u[mKey]||1,mul);
+@@ -4602,7 +4603,7 @@
+   var unit=初始化單位動畫({type:"inf",hero:true,heroId:id,enemy:true,team:"def",
+     defender:true,isLord:true,x:spot[0],y:spot[1],
+     hp:h.hp,maxHp:h.hp,atk:h.atk,間隔:h.間隔,射程:h.射程,速度:h.速度,cd:0,firstHit:false,
+-    defMul:id==="shi"?.8:1,skillCd:1.5, /* 出擊後 1.5 秒暖機才自動放招 */
++    defMul:id==="shi"?.85:1,skillCd:1.5, /* 出擊後 1.5 秒暖機才自動放招 */
+     buffAtkT:0,buffAtkMul:1,buffHasteT:0,buffHasteMul:1,
+     buffMoveT:0,buffMoveMul:1,shieldT:0,shieldMul:1,tauntT:0,
+     faceBack:false,faceFlip:false});
+@@ -4635,17 +4636,18 @@
+     var cracks=[];for(var cki=0;cki<9;cki++)cracks.push({a:cki/9*Math.PI*2+Math.random()*.4,j:.16+Math.random()*.2});
+     新增戰鬥特效({kind:"whirlwind",x:hx,y:hy,t:0,life:4.95,r:4.5,cracks:cracks});
+     var healFx=0;
+-    guards.forEach(function(o){if(距離(o,hx,hy)<=5){回復單位(o,350,o!==u);
++    guards.forEach(function(o){if(距離(o,hx,hy)<=5){回復單位(o,300,o!==u);
+       if(healFx<24){治癒光點(o.x,o.y,"#7be495",3);healFx+=3;}}});
++    套增益(u,"Haste",5,1.25); /* 霸王斬：只提升大尾流氓自己攻速 +25%，持續 5 秒 */
+     attackers.slice().forEach(function(o){
+-      if(o.hp>0&&距離(o,hx,hy)<=4.5)打單位(o,600,"skill",u);});
++      if(o.hp>0&&距離(o,hx,hy)<=4.5)打單位(o,500,"skill",u);});
+   }else if(id==="afeng"){
+     粒子(hx,hy,"#f6d488",10);
+     新增戰鬥特效({kind:"hanFlag",x:hx,y:hy,t:0,life:9.9});
+     新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:7.2,r:7,color:"#e8b64c"});
+     guards.forEach(function(o){
+-      套增益(o,"Atk",8,1.35);套增益(o,"Haste",8,1.25);回復單位(o,200,o!==u);
+-      o.afengBuffT=8;});
++      if(距離(o,hx,hy)<=7){套增益(o,"Atk",8,1.25);套增益(o,"Haste",8,1.15);回復單位(o,150,o!==u);
++      o.afengBuffT=8;}});
+   }else if(id==="lei"){
+     B.shake=Math.max(B.shake,18);
+     var strikePts=attackers.filter(function(o){return 距離(u,o.x,o.y)<=4.2;})
+@@ -4659,7 +4661,7 @@
+     新增戰鬥特效({kind:"lightning",x:hx,y:hy,t:0,life:4.05,points:strikePts});
+     新增戰鬥特效({kind:"flash",x:hx,y:hy,t:0,life:1.35});
+     attackers.slice().forEach(function(o){
+-      if(o.hp>0&&距離(o,hx,hy)<=4.2)打單位(o,900,"skill",u);});
++      if(o.hp>0&&距離(o,hx,hy)<=4.2)打單位(o,700,"skill",u);});
+   }else if(id==="qianhui"){
+     粒子(hx,hy,"#bdf3e4",8);
+     var drops=[];for(var dri=0;dri<36;dri++){var da2=Math.random()*Math.PI*2,dr2=Math.sqrt(Math.random())*6;
+@@ -4668,24 +4670,24 @@
+     新增戰鬥特效({kind:"dewRain",x:hx,y:hy,t:0,life:8.0,r:6,drops:drops});
+     var pillarFx=0;
+     guards.forEach(function(o){
+-      if(距離(o,hx,hy)<=6){回復單位(o,150,true);套護盾(o,8,.7);
+-        o.qianhuiShieldT=8;o.qianhuiHealT=8;o.qianhuiHealAcc=0;o.qianhuiHealPerSec=100;
++      if(距離(o,hx,hy)<=6){回復單位(o,130,true);套護盾(o,8,.75);
++        o.qianhuiShieldT=8;o.qianhuiHealT=8;o.qianhuiHealAcc=0;o.qianhuiHealPerSec=90;
+         if(pillarFx<12){新增戰鬥特效({kind:"healPillar",x:o.x,y:o.y,unit:o,t:0,life:8.0});pillarFx++;}}});
+   }else if(id==="shi"){
+     粒子(hx,hy,"#e8b64c",12);
+     新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:5.4,r:2.2,color:"#b8860b"});
+-    var taunted=attackers.filter(function(o){return 距離(o,hx,hy)<=6;}).slice(0,8);
++    var taunted=attackers.filter(function(o){return 距離(o,hx,hy)<=5;}).slice(0,8);
+     taunted.forEach(function(o){o.aggroGuard=u;o.aggroT=8;});
+     if(taunted.length)
+       新增戰鬥特效({kind:"tauntLines",x:hx,y:hy,t:0,life:9.0,
+         targets:taunted.map(function(o){return{x:o.x,y:o.y};})});
+-    套護盾(u,8,.4);u.tauntT=8;回復單位(u,600,false);
++    套護盾(u,8,.5);u.tauntT=8;回復單位(u,450,false);
+   }else if(id==="wen"){
+     粒子(hx,hy,"#ffd166",10);
+     新增戰鬥特效({kind:"drumWaves",x:hx,y:hy,t:0,life:8.55,r:6.5});
+     guards.forEach(function(o){
+-      if(距離(o,hx,hy)<=6.5){套增益(o,"Move",6,1.45);套增益(o,"Haste",6,1.4);
+-        o.wenBuffT=6;}});
++      if(距離(o,hx,hy)<=6.5){套增益(o,"Move",7,1.45);套增益(o,"Haste",7,1.45);套增益(o,"Atk",7,1.1);
++        o.wenBuffT=7;}});
+   }else if(id==="xiaoyang"){
+     var tgt=城主小楊目標(u,attackers);
+     if(!tgt){u.skillCd=0;return;}
+@@ -4699,7 +4701,7 @@
+         color:"#7fe7d2",color2:"#ffd166"});
+     新增戰鬥特效({kind:"pierceCrack",x:tgt.x,y:tgt.y,t:0,life:4.5});
+     粒子(tgt.x,tgt.y,"#7fe7d2",14);波紋(tgt.x,tgt.y,"rgba(127,231,210,");
+-    [367,367,366].forEach(function(dmg){if(tgt.hp>0)打單位(tgt,dmg,"skill",u);});
++    [284,283,283].forEach(function(dmg){if(tgt.hp>0)打單位(tgt,dmg,"skill",u);});
+   }
+ }
+ function 更新城主(dt){
+@@ -4761,11 +4763,11 @@
+     var targets=B.units.filter(function(u){return !u.enemy&&u.hp>0&&建築距離(u,b)<=range&&(b.type!=="cannon"||建築距離(u,b)>=d.盲區);});
+     if(!targets.length)return;
+     var bc=建築中心(b),tgt;
+-    /* 小愷「不動如山」嘲諷：半徑 6 格內箭塔／砲塔優先攻擊小愷
++    /* 小愷「不動如山」嘲諷：半徑 5 格內箭塔／砲塔優先攻擊小愷
+        （仍受該塔射程與砲塔盲區限制，targets 已先篩選） */
+     if(b.type==="arrow"||b.type==="cannon"){
+       var taunter=targets.filter(function(u){
+-        return u.hero&&u.heroId==="shi"&&u.tauntT>0&&建築距離(u,b)<=6;
++        return u.hero&&u.heroId==="shi"&&u.tauntT>0&&建築距離(u,b)<=5;
+       })[0];
+       if(taunter)tgt=taunter;
+     }
+@@ -4869,9 +4871,9 @@
+       設定朝向(u,tc.x-u.x,tc.y-u.y); /* 停下攻擊時面向目標切換正／背面小人 */
+       if(u.cd<=0){u.cd=單位間隔(u);
+         var cfgB=觸發攻擊動畫(u,tc.x,tc.y); /* 近戰前衝刀光／遠程後座力 */
+-        /* 英雄對建築沿用原 0.85 係數；青春期普攻對城牆／防禦塔再額外 1.5 倍 */
++        /* 英雄對建築沿用原 0.85 係數；青春期普攻對城牆／防禦塔再額外 1.3 倍 */
+         var mul=u.hero?.85:(u.type==="cav"?(tgt.type==="arrow"||tgt.type==="cannon"?.7:.5):(兵種[u.type].打建築||.4));
+-        if(u.hero&&u.heroId==="lei"&&(tgt.type==="wall"||tgt.type==="arrow"||tgt.type==="cannon"))mul*=1.5;
++        if(u.hero&&u.heroId==="lei"&&(tgt.type==="wall"||tgt.type==="arrow"||tgt.type==="cannon"))mul*=1.3;
+         var dmg=單位攻擊(u)*mul;if(u.firstHit){dmg*=2;u.firstHit=false;}
+         傷害建築(tgt,dmg);
+         if(cfgB.ranged)發射遠程特效(u,tc.x,tc.y); /* 箭矢／光球／音波／砲彈拖尾 */
+@@ -4887,7 +4889,7 @@
+           var bc2=建築中心(blocker);設定朝向(u,bc2.x-u.x,bc2.y-u.y);
+           if(u.cd<=0){u.cd=單位間隔(u);觸發攻擊動畫(u,bc2.x,bc2.y);
+           var m2=u.hero?.85:(u.type==="cav"?.5:(兵種[u.type].打建築||.35));
+-          if(u.hero&&u.heroId==="lei"&&blocker.type==="wall")m2*=1.5;
++          if(u.hero&&u.heroId==="lei"&&blocker.type==="wall")m2*=1.3;
+           傷害建築(blocker,單位攻擊(u)*m2);}}
+         else 移動(u,建築中心(blocker).x,建築中心(blocker).y,dt);
+       }else 移動(u,tc.x,tc.y,dt);
+@@ -4912,9 +4914,10 @@
+ function 打單位(u,dmg,from,source){
+   if(u.hp<=0)return;
+   if(from==="guard"&&source&&!u.enemy){u.aggroGuard=source;u.aggroT=3;} /* 被守軍攻擊→反擊該守軍 */
+-  /* 減傷取最強一層：小愷常駐 20%（defMul .8）、甘露護盾 30%（.7）、不動如山 60%（.4） */
++  /* 減傷取最強一層：小愷常駐 15%（defMul .85）、甘露護盾 25%（.75）、不動如山 50%（.5）；總減傷上限 70% */
+   var mul=u.defMul||1;
+   if(u.shieldT>0)mul=Math.min(mul,u.shieldMul||1);
++  mul=Math.max(.3,mul); /* 總減傷上限 70% */
+   var d=dmg*mul;
+   if(from==="arrow"&&u.type==="inf"&&!u.hero)d*=.8;
+   u.hp-=d;
+@@ -4968,31 +4971,32 @@
+   var hx=u.x,hy=u.y;
+   function 範圍特效(r){B.effects.push({x:hx,y:hy,r:.6,t:1});波紋(hx,hy);粒子(hx,hy,"#f6d488",18);}
+   if(heroId==="dawei"){
+-    /* 霸王斬：自身與周圍友軍回血 +350，半徑 4.5 格內敵方建築 600 傷害 */
++    /* 霸王斬：自身與周圍友軍回血 +300，半徑 4.5 格內敵方建築 500 傷害，自身攻速 +25%（5 秒） */
+     B.shake=16;招式亮字(hx,hy-1,"霸王斬！");粒子(hx,hy,"#e8b64c",10);
+     var cracks=[];for(var cki=0;cki<9;cki++)cracks.push({a:cki/9*Math.PI*2+Math.random()*.4,j:.16+Math.random()*.2});
+     新增戰鬥特效({kind:"whirlwind",x:hx,y:hy,t:0,life:4.95,r:4.5,cracks:cracks});
+     var healFx=0;
+-    友軍清單().forEach(function(o){if(距離(o,hx,hy)<=5){回復單位(o,350,o!==u);
++    友軍清單().forEach(function(o){if(距離(o,hx,hy)<=5){回復單位(o,300,o!==u);
+       if(healFx<24){治癒光點(o.x,o.y,"#7be495",3);healFx+=3;}}});
+     B.buildings.slice().forEach(function(b){
+-      if(!B.over&&b.hp>0&&建築距離(u,b)<=4.5)傷害建築(b,600);
++      if(!B.over&&b.hp>0&&建築距離(u,b)<=4.5)傷害建築(b,500);
+     });
+     B.units.slice().forEach(function(o){ /* 霸王斬範圍內守軍同樣受傷 */
+-      if(o.enemy&&o.hp>0&&距離(o,hx,hy)<=4.5)打單位(o,600,"skill",u);});
+-    toast("霸王斬！範圍建築 600 傷害，周圍友軍回復 350");
++      if(o.enemy&&o.hp>0&&距離(o,hx,hy)<=4.5)打單位(o,500,"skill",u);});
++    套增益(u,"Haste",5,1.25); /* 只提升大尾流氓自己攻速 +25%，持續 5 秒，不含周圍友軍 */
++    toast("霸王斬！範圍建築 500 傷害，周圍友軍回復 300，自身攻速 +25%（5 秒）");
+   }else if(heroId==="afeng"){
+-    /* 漢旗號令：全場友軍 8 秒攻擊力 +35%、攻速 +25%，回復 200 */
++    /* 漢旗號令：半徑 7 格內友軍 8 秒攻擊力 +25%、攻速 +15%，回復 150 */
+     招式亮字(hx,hy-1,"漢旗號令！");粒子(hx,hy,"#f6d488",10);
+     新增戰鬥特效({kind:"hanFlag",x:hx,y:hy,t:0,life:9.9});
+     新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:7.2,r:7,color:"#e8b64c"});
+     友軍清單().forEach(function(o){
+-      套增益(o,"Atk",8,1.35);套增益(o,"Haste",8,1.25);回復單位(o,200,o!==u);
+-      o.afengBuffT=8; /* 純視覺：淡金光環計時 */
++      if(距離(o,hx,hy)<=7){套增益(o,"Atk",8,1.25);套增益(o,"Haste",8,1.15);回復單位(o,150,o!==u);
++      o.afengBuffT=8;} /* 純視覺：淡金光環計時 */
+     });
+-    toast("漢旗號令！全場友軍攻擊 +35%、攻速 +25%（8 秒），回復 200");
++    toast("漢旗號令！半徑 7 格內友軍攻擊 +25%、攻速 +15%（8 秒），回復 150");
+   }else if(heroId==="lei"){
+-    /* 天雷撼地：半徑 4.2 格內建築 900 拆遷傷害，對城牆 1.5 倍（1350） */
++    /* 天雷撼地：半徑 4.2 格內建築 700 拆遷傷害，對城牆 1.3 倍（910） */
+     B.shake=18;招式亮字(hx,hy-1,"天雷撼地！");
+     var strikePts=B.buildings.filter(function(b){return b.hp>0&&建築距離(u,b)<=4.2;})
+       .sort(function(a,b){return 建築距離(u,a)-建築距離(u,b);}).slice(0,5)
+@@ -5006,13 +5010,13 @@
+     新增戰鬥特效({kind:"flash",x:hx,y:hy,t:0,life:1.35});
+     B.buildings.slice().forEach(function(b){
+       if(!B.over&&b.hp>0&&建築距離(u,b)<=4.2)
+-        傷害建築(b,b.type==="wall"?1350:900);
++        傷害建築(b,b.type==="wall"?910:700);
+     });
+     B.units.slice().forEach(function(o){ /* 天雷撼地範圍內守軍同樣受傷 */
+-      if(o.enemy&&o.hp>0&&距離(o,hx,hy)<=4.2)打單位(o,900,"skill",u);});
+-    toast("天雷撼地！範圍建築 900 拆遷傷害（城牆 1350）");
++      if(o.enemy&&o.hp>0&&距離(o,hx,hy)<=4.2)打單位(o,700,"skill",u);});
++    toast("天雷撼地！範圍建築 700 拆遷傷害（城牆 910）");
+   }else if(heroId==="qianhui"){
+-    /* 甘露普降：半徑 6 格內友軍回復 550，5 秒減傷 30% */
++    /* 甘露普降：半徑 6 格內友軍回復總計 850（立即 130＋每秒 90×8 秒），8 秒減傷 25% */
+     招式亮字(hx,hy-1,"甘露普降！");粒子(hx,hy,"#bdf3e4",8);
+     var drops=[];for(var dri=0;dri<36;dri++){var da2=Math.random()*Math.PI*2,dr2=Math.sqrt(Math.random())*6;
+       drops.push({dx:Math.cos(da2)*dr2,dy:Math.sin(da2)*dr2,off:Math.random(),
+@@ -5020,33 +5024,33 @@
+     新增戰鬥特效({kind:"dewRain",x:hx,y:hy,t:0,life:8.0,r:6,drops:drops});
+     var pillarFx=0;
+     友軍清單().forEach(function(o){
+-      if(距離(o,hx,hy)<=6){回復單位(o,150,true);套護盾(o,8,.7);
+-        o.qianhuiShieldT=8;o.qianhuiHealT=8;o.qianhuiHealAcc=0;o.qianhuiHealPerSec=100;
++      if(距離(o,hx,hy)<=6){回復單位(o,130,true);套護盾(o,8,.75);
++        o.qianhuiShieldT=8;o.qianhuiHealT=8;o.qianhuiHealAcc=0;o.qianhuiHealPerSec=90;
+         if(pillarFx<12){新增戰鬥特效({kind:"healPillar",x:o.x,y:o.y,unit:o,t:0,life:8.0});pillarFx++;}}
+     });
+-    toast("甘露普降！範圍友軍立即回復 150，持續 8 秒每秒補血 100、減傷 30%");
++    toast("甘露普降！範圍友軍立即回復 130，持續 8 秒每秒補血 90（總計 850）、減傷 25%");
+   }else if(heroId==="shi"){
+-    /* 不動如山：自身 8 秒減傷 60%＋回復 600，嘲諷半徑 6 格內箭塔／砲塔 */
++    /* 不動如山：自身 8 秒減傷 50%＋回復 450，嘲諷半徑 5 格內箭塔／砲塔 */
+     招式亮字(hx,hy-1,"不動如山！");粒子(hx,hy,"#e8b64c",12);
+     新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:5.4,r:2.2,color:"#b8860b"});
+     var tauntTargets=B.buildings.filter(function(b){
+-      return b.hp>0&&(b.type==="arrow"||b.type==="cannon")&&建築距離(u,b)<=6;
++      return b.hp>0&&(b.type==="arrow"||b.type==="cannon")&&建築距離(u,b)<=5;
+     }).map(function(b){return 建築中心(b);});
+     if(tauntTargets.length)
+       新增戰鬥特效({kind:"tauntLines",x:hx,y:hy,t:0,life:9.0,targets:tauntTargets});
+-    套護盾(u,8,.4);u.tauntT=8;回復單位(u,600,false);
+-    toast("不動如山！小愷 8 秒減傷 60%、回復 600，嘲諷周圍防禦塔");
++    套護盾(u,8,.5);u.tauntT=8;回復單位(u,450,false);
++    toast("不動如山！小愷 8 秒減傷 50%、回復 450，嘲諷周圍防禦塔");
+   }else if(heroId==="wen"){
+-    /* 震天戰鼓：半徑 6.5 格內友軍 6 秒移速 +45%、攻速 +40% */
++    /* 震天戰鼓：半徑 6.5 格內友軍 7 秒移速 +45%、攻速 +45%、攻擊力 +10% */
+     招式亮字(hx,hy-1,"震天戰鼓！");粒子(hx,hy,"#ffd166",10);
+     新增戰鬥特效({kind:"drumWaves",x:hx,y:hy,t:0,life:8.55,r:6.5});
+     友軍清單().forEach(function(o){
+-      if(距離(o,hx,hy)<=6.5){套增益(o,"Move",6,1.45);套增益(o,"Haste",6,1.4);
+-        o.wenBuffT=6; /* 純視覺：疾風殘影計時 */}
++      if(距離(o,hx,hy)<=6.5){套增益(o,"Move",7,1.45);套增益(o,"Haste",7,1.45);套增益(o,"Atk",7,1.1);
++        o.wenBuffT=7; /* 純視覺：疾風殘影計時 */}
+     });
+-    toast("震天戰鼓！範圍友軍移速 +45%、攻速 +40%（6 秒）");
++    toast("震天戰鼓！範圍友軍移速 +45%、攻速 +45%、攻擊 +10%（7 秒）");
+   }else if(heroId==="xiaoyang"){
+-    /* 百步穿楊：最靠近自己的防禦塔（無塔則最近建築）三連貫穿箭，總計 1100 */
++    /* 百步穿楊：最靠近自己的防禦塔（無塔則最近建築）三連貫穿箭，總計 850 */
+     var alive=B.buildings.filter(function(b){return b.hp>0;});
+     var towers=alive.filter(function(b){return b.type==="arrow"||b.type==="cannon";});
+     var pool=towers.length?towers:alive;
+@@ -5064,9 +5068,9 @@
+         color:"#7fe7d2",color2:"#ffd166"});
+     新增戰鬥特效({kind:"pierceCrack",x:tc.x,y:tc.y,t:0,life:4.5});
+     粒子(tc.x,tc.y,"#7fe7d2",14);波紋(tc.x,tc.y,"rgba(127,231,210,");
+-    飄字(tc.x,tgt.y-.35,"-1100","#ffb199",.52);
+-    傷害建築(tgt,1100);
+-    toast("百步穿楊！三連貫穿箭命中"+建築[tgt.type].名+"，總計 1100 傷害");
++    飄字(tc.x,tgt.y-.35,"-850","#ffb199",.52);
++    傷害建築(tgt,850);
++    toast("百步穿楊！三連貫穿箭命中"+建築[tgt.type].名+"，總計 850 傷害");
+   }
+   更新技能鈕();
+ }
