@@ -3754,7 +3754,7 @@ function 雲端初始化(){
     if(s&&s.user&&!NET.user){NET.user=s.user;登入後處理();}else 更新帳號鈕();
   }).catch(function(){更新帳號鈕();});
   setInterval(function(){if(已登入()&&!document.hidden&&!NET.merging)檢查防禦戰報();},90000);
-  document.addEventListener("visibilitychange",function(){if(document.hidden&&已登入())雲端上傳(false,true);});
+  function 離頁自動同步(){if(!已登入())return;if(NET.timer){clearTimeout(NET.timer);NET.timer=null;}雲端上傳(false,true);}document.addEventListener("visibilitychange",function(){if(document.hidden)離頁自動同步();});window.addEventListener("pagehide",離頁自動同步);
   更新帳號鈕();
 }
 /* ---- 領主資料 ---- */
@@ -4040,13 +4040,11 @@ function 畫帳號視窗(){
     "<button id='aNick' type='button'>儲存</button></span></label>"+
     "<span>🏆 獎盃 <b>"+esc(p.trophies)+"</b>・戰績 <b>"+esc(p.wins)+" 勝 "+esc(p.losses)+" 敗</b></span>"+
     "<span class='netRow'>好友代碼 <b class='fcode'>"+esc(p.friend_code)+"</b><button id='aCopy' type='button'>複製</button></span></div>"+
-    "<div class='netCard'><b>☁️ 雲端存檔</b><span id='netSyncText'>"+esc(同步文字())+"</span>"+
-    "<span class='netMut'>每次存檔後約 3 秒自動上傳（最短 30 秒一次）。</span></div>"+
-    "<button id='aUpload' class='gold' type='button'>☁️ 立即雲端存檔</button>"+
+    "<div class='netCard'><b>☁️ 全自動雲端存檔</b><span id='netSyncText'>"+esc(同步文字())+"</span>"+
+    "<span class='netMut'>所有進度皆自動存檔並同步至雲端，切換 App 或關閉網頁時也會自動補送，免手動存檔。</span></div>"+
     "<button id='aOut' type='button'>登出</button>";
   開網路視窗(h);綁定表單();
   document.getElementById("aCopy").onclick=function(){if(NET.profile)複製(NET.profile.friend_code);};
-  document.getElementById("aUpload").onclick=function(){雲端上傳(true,false).then(function(ok){if(ok)toast("已存到雲端！");});};
   document.getElementById("aOut").onclick=function(){
     顯示確認("登出帳號？","登出後仍可用本機進度繼續玩，重新登入會再次同步。",function(){
       雲端上傳(true,true).finally(function(){NET.client.auth.signOut().finally(function(){
