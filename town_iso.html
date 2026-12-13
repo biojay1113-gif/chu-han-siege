@@ -484,6 +484,9 @@ var 建造時間={
  barracks:[30,300,1500,3600,10800], cannon:[45,360,1800,5400,14400],
  arrow:[20,180,900,2700,7200], house:[15,120,600,1800,5400], wall:[0,0,0,0,0]};
 var 沙漏規格={m5:{名:"5 分鐘沙漏",秒:300},m15:{名:"15 分鐘沙漏",秒:900},h1:{名:"1 小時沙漏",秒:3600}};
+var 假人規格={m1:{名:"1 分鐘訓練假人",秒:60},m5:{名:"5 分鐘訓練假人",秒:300},m15:{名:"15 分鐘訓練假人",秒:900}};
+var 訓練書規格={m5:{名:"5 分鐘兵法訓練書",秒:300},m15:{名:"15 分鐘兵法訓練書",秒:900},h1:{名:"1 小時兵法訓練書",秒:3600}};
+var 科技研發時間=[60,180,480,1200,2700]; /* 索引=目標等級-1：Lv1 1分/Lv2 3分/Lv3 8分/Lv4 20分/Lv5 45分 */
 var 兵種={
  inf:{名:"步卒",字:"步",造價:20,秒:3,人口:1,生命:650,攻擊:55,間隔:1,射程:.8,速度:1.6,打建築:.35,長按:.18,解鎖:1,述:"肉盾抗傷"},
  arch:{名:"弓弩手",字:"弩",造價:30,秒:4,人口:1,生命:320,攻擊:70,間隔:1.1,射程:4.5,速度:1.5,打建築:.5,長按:.18,解鎖:1,述:"遠程隔牆"},
@@ -548,7 +551,7 @@ function 預設城鎮(){
   add("barracks",8,13); add("arrow",5,5); add("arrow",13,5); add("cannon",12,11);
   var wallPos=[[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[4,7],[4,8],[4,9],[15,7],[15,8],[15,9],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12]];
   wallPos.forEach(function(p){add("wall",p[0],p[1]);});
-  return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},heroes:[],lordHero:null,ingots:0,builders:1,hourglasses:{m5:0,m15:0,h1:0},savedAt:Date.now()};
+  return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},heroes:[],lordHero:null,ingots:0,builders:1,hourglasses:{m5:0,m15:0,h1:0},dummies:{m1:0,m5:0,m15:0},books:{m5:0,m15:0,h1:0},techResearch:null,savedAt:Date.now()};
 }
 function 主城(){return S.buildings.filter(function(b){return b.type==="main"})[0];}
 function 主城等級(){var m=主城();return m?m.lv:1;}
@@ -723,7 +726,56 @@ function 正規化工人沙漏(d){
   d.hourglasses={m5:Math.max(0,Math.floor(Number(h.m5)||0)),
                  m15:Math.max(0,Math.floor(Number(h.m15)||0)),
                  h1:Math.max(0,Math.floor(Number(h.h1)||0))};
+  var dm=(d.dummies&&typeof d.dummies==="object")?d.dummies:{};
+  d.dummies={m1:Math.max(0,Math.floor(Number(dm.m1)||0)),
+             m5:Math.max(0,Math.floor(Number(dm.m5)||0)),
+             m15:Math.max(0,Math.floor(Number(dm.m15)||0))};
+  var bk=(d.books&&typeof d.books==="object")?d.books:{};
+  d.books={m5:Math.max(0,Math.floor(Number(bk.m5)||0)),
+           m15:Math.max(0,Math.floor(Number(bk.m15)||0)),
+           h1:Math.max(0,Math.floor(Number(bk.h1)||0))};
+  d.techResearch=正規化研發(d.techResearch);
   return d;
+}
+function 正規化研發(r){
+  if(!r||typeof r!=="object")return null;
+  if(r.key!=="atk"&&r.key!=="def"&&r.key!=="hp")return null;
+  var targetLv=Math.floor(Number(r.targetLv)||0);
+  var endAt=Number(r.endAt)||0,startAt=Number(r.startAt)||0;
+  if(targetLv<1||targetLv>5||!(endAt>0))return null;
+  var totalSec=Math.max(1,Math.floor(Number(r.totalSec)||科技研發時間[targetLv-1]));
+  if(!(startAt>0))startAt=endAt-totalSec*1000;
+  return{key:r.key,targetLv:targetLv,startAt:startAt,endAt:endAt,totalSec:totalSec,
+    costGold:Math.max(0,Math.floor(Number(r.costGold)||0))};
+}
+function 研發剩餘秒(r,now){return r?Math.max(0,Math.ceil((r.endAt-(now||Date.now()))/1000)):0;}
+function 研發進度(r,now){
+  if(!r)return 0;
+  return Math.max(0,Math.min(1,1-研發剩餘秒(r,now)/Math.max(1,r.totalSec||1)));
+}
+function 用假人扣除(queue,sec){
+  /* 純邏輯：依序扣除訓練佇列時間，回傳完成單位清單與實際扣除秒數（不改 troops） */
+  var done=[],used=0;
+  while(sec>0&&queue&&queue.length){
+    var q=queue[0];
+    if(q.remaining<=sec){sec-=q.remaining;used+=q.remaining;done.push(q.unit);queue.shift();}
+    else{q.remaining-=sec;used+=sec;sec=0;}
+  }
+  return{done:done,used:used};
+}
+function 檢查研發完成(){
+  if(!S)return false;
+  正規化工人沙漏(S);
+  var r=S.techResearch;
+  if(!r||r.endAt>Date.now())return false;
+  S.tech[r.key]=r.targetLv;S.techResearch=null;
+  var drill=S.buildings.filter(function(b){return b.type==="drill";})[0];
+  var d=drill?建築.drill:建築.main;
+  var cx=drill?drill.x+d.寬/2:8,cy=drill?drill.y+d.高/2:7;
+  慶祝(cx,cy,"📖 "+科技[r.key].名+" Lv"+r.targetLv);
+  存檔();刷新();
+  toast("📖 "+科技[r.key].名+"研發完成，已升至 Lv"+r.targetLv+"，下一場攻城生效");
+  return true;
 }
 /* ===== 城主駐守（任命一名已擁有武將駐守主城，防守時出擊迎敵） =====
    S.lordHero 存武將 id 或 null；舊存檔自動補 null；重選武將後原城主不在
@@ -875,7 +927,15 @@ function 開商店(){
     "<small>正式版：課金購買（預留）</small><br>"+
     "5 分鐘沙漏 ×"+S.hourglasses.m5+"・15 分鐘沙漏 ×"+S.hourglasses.m15+"・1 小時沙漏 ×"+S.hourglasses.h1+"</span>"+
     "<button id='shopPack' class='gold' type='button'>測試版免費領取補充包（各 +10，無限領）</button></div>"+
-    "<p><small>使用方式：點選施工中的建築，在面板按沙漏按鈕立即扣除施工時間。</small></p>"+
+    "<div class='shopRow'><span class='grow'><b>🪆 訓練假人補充包</b><br>"+
+    "<small>正式版：課金／元寶購買（預留）・兵營訓練加速</small><br>"+
+    "1 分鐘假人 ×"+S.dummies.m1+"・5 分鐘假人 ×"+S.dummies.m5+"・15 分鐘假人 ×"+S.dummies.m15+"</span>"+
+    "<button id='shopDummy' class='gold' type='button'>測試版免費領取補充包（各 +10，無限領）</button></div>"+
+    "<div class='shopRow'><span class='grow'><b>📖 兵法訓練書補充包</b><br>"+
+    "<small>正式版：課金／元寶購買（預留）・校場科技研發加速</small><br>"+
+    "5 分鐘訓練書 ×"+S.books.m5+"・15 分鐘訓練書 ×"+S.books.m15+"・1 小時訓練書 ×"+S.books.h1+"</span>"+
+    "<button id='shopBook' class='gold' type='button'>測試版免費領取補充包（各 +10，無限領）</button></div>"+
+    "<p><small>使用方式：施工中建築按沙漏、兵營訓練中按假人、校場研發中按訓練書，立即扣除對應時間。</small></p>"+
     "<button id='shopClose' type='button'>關閉</button>";
   m.style.display="flex";
   document.getElementById("shopClose").onclick=function(){m.style.display="none";};
@@ -894,6 +954,16 @@ function 開商店(){
     S.hourglasses.m5+=10;S.hourglasses.m15+=10;S.hourglasses.h1+=10;
     存檔();刷新();開商店();
     toast("⏳ 已領取沙漏補充包：5分／15分／1小時各 +10");
+  };
+  document.getElementById("shopDummy").onclick=function(){
+    S.dummies.m1+=10;S.dummies.m5+=10;S.dummies.m15+=10;
+    存檔();刷新();開商店();
+    toast("🪆 已領取訓練假人補充包：1分／5分／15分各 +10");
+  };
+  document.getElementById("shopBook").onclick=function(){
+    S.books.m5+=10;S.books.m15+=10;S.books.h1+=10;
+    存檔();刷新();開商店();
+    toast("📖 已領取兵法訓練書補充包：5分／15分／1小時各 +10");
   };
 }
 /* ===== 武將選將與解鎖（寫入存檔 S.heroes，最多 3 位） ===== */
@@ -1021,7 +1091,7 @@ function 讀檔(){
     var hrs=Math.min(8,Math.max(0,(Date.now()-(S.savedAt||Date.now()))/3600000));
     if(hrs>0.01){var gain=0;S.buildings.forEach(function(b){if(b.type==="house"&&!新建施工中(b)){var add=建築.house.產量[b.lv-1]*60*hrs;var before=b.stored||0;b.stored=Math.min(建築.house.儲存[b.lv-1],before+add);gain+=b.stored-before;}});
       if(gain>=1)setTimeout(function(){toast("離線補算：民居累積了 "+Math.floor(gain)+" 資金，點氣泡收取");},600);}
-    setTimeout(function(){檢查施工完成(true);},800); /* 離線期間到期的施工自動完工並摘要提示 */
+    setTimeout(function(){檢查施工完成(true);檢查研發完成();},800); /* 離線期間到期的施工／研發自動完成並摘要提示 */
     return;}}}catch(e){}
   S=預設城鎮();
 }
@@ -3056,7 +3126,7 @@ function 畫地圖(){
   var isEditOverlay=(mode==="edit"||!!placing||!!movingId);
   var bgGrad=ctx.createRadialGradient(view.w/2,view.h/2,60,view.w/2,view.h/2,Math.max(view.w,view.h)*.75);
   if(mode==="battle"){bgGrad.addColorStop(0,"#8a7a52");bgGrad.addColorStop(1,"#5f5138");}
-  else if(isEditOverlay){bgGrad.addColorStop(0,"#8c2424");bgGrad.addColorStop(1,"#521212");}
+  else if(isEditOverlay){bgGrad.addColorStop(0,"#5c2323");bgGrad.addColorStop(1,"#341313");}
   else{bgGrad.addColorStop(0,"#4c554c");bgGrad.addColorStop(1,"#2e362f");}
   ctx.fillStyle=bgGrad;ctx.fillRect(-24,-24,view.w+48,view.h+48);
   var corners=[screenToGrid(0,0),screenToGrid(view.w,0),screenToGrid(0,view.h),screenToGrid(view.w,view.h)];
@@ -3064,7 +3134,7 @@ function 畫地圖(){
       gxMax=Math.ceil(Math.max.apply(null,corners.map(function(c){return c.x})))+1,
       gyMin=Math.floor(Math.min.apply(null,corners.map(function(c){return c.y})))-1,
       gyMax=Math.ceil(Math.max.apply(null,corners.map(function(c){return c.y})))+1;
-  ctx.strokeStyle=mode==="battle"?"rgba(60,50,30,.30)":isEditOverlay?"rgba(255,145,145,.38)":"rgba(16,24,20,.38)";ctx.lineWidth=1;
+  ctx.strokeStyle=mode==="battle"?"rgba(60,50,30,.30)":isEditOverlay?"rgba(210,120,120,.24)":"rgba(16,24,20,.38)";ctx.lineWidth=1;
   ctx.beginPath();
   for(var gx=gxMin;gx<=gxMax;gx++){
     var p1=gridToScreen(gx,gyMin),p2=gridToScreen(gx,gyMax);
@@ -3183,15 +3253,23 @@ function 更新建造佇列(){
   var bar=document.getElementById("buildQueueBar");
   if(!bar)return;
   var list=S.buildings.filter(施工中).sort(function(a,b){return (a.buildEndAt||0)-(b.buildEndAt||0);});
-  var key=list.length?list.map(function(b){return b.id+":"+b.buildTargetLv+":"+(b.isNewBuild?1:0);}).join("|"):"idle:"+閒置工人()+"/"+S.builders;
+  正規化工人沙漏(S);
+  var research=S.techResearch;
+  var key=(list.length?list.map(function(b){return b.id+":"+b.buildTargetLv+":"+(b.isNewBuild?1:0);}).join("|"):"idle:"+閒置工人()+"/"+S.builders)
+    +(research?"|tech:"+research.key+":"+research.targetLv:"");
   if(key!==_lastBqKey){
     _lastBqKey=key;
-    if(!list.length){
+    if(!list.length&&!research){
       bar.innerHTML="<button type='button' class='bqEmpty' id='bqIdleBtn'>🔨 建造佇列：空閒（"+閒置工人()+"/"+S.builders+" 待命）</button>";
       var idleBtn=document.getElementById("bqIdleBtn");
       if(idleBtn)idleBtn.onclick=function(){if(mode==="battle")return;開商店();};
     }else{
-      bar.innerHTML=list.map(function(b){
+      bar.innerHTML=(research?
+        "<button type='button' class='bqItem' id='bqTech' title='點擊開啟校場加速研發'>"+
+        "<span class='bqTop'><span class='bqName'>📖 "+科技[research.key].名+" Lv"+research.targetLv+"</span>"+
+        "<span class='bqTime' data-rt='1'>"+倒數文字(研發剩餘秒(research))+"</span></span>"+
+        "<span class='bqProg'><i data-rp='1' style='width:"+Math.round(研發進度(research)*100)+"%'></i></span></button>":"")
+        +list.map(function(b){
         var d=建築[b.type]||{名:"建築"};
         var tag=b.isNewBuild?"新建":("Lv"+b.buildTargetLv);
         return "<button type='button' class='bqItem' data-bid='"+b.id+"' title='點擊選取並加速施工'>"+
@@ -3199,7 +3277,16 @@ function 更新建造佇列(){
           "<span class='bqTime' data-bt='"+b.id+"'>"+倒數文字(施工剩餘秒(b))+"</span></span>"+
           "<span class='bqProg'><i data-bp='"+b.id+"' style='width:"+Math.round(施工進度(b)*100)+"%'></i></span></button>";
       }).join("");
-      bar.querySelectorAll(".bqItem").forEach(function(el){
+      var techBtn=document.getElementById("bqTech");
+      if(techBtn)techBtn.onclick=function(){
+        if(mode==="battle")return;
+        var drill=S.buildings.filter(function(x){return x.type==="drill"&&!新建施工中(x);})[0]
+          ||S.buildings.filter(function(x){return x.type==="drill";})[0];
+        if(!drill){toast("校場已被拆除，研發仍會自動完成；重建校場後可加速");return;}
+        selId=drill.id;placing=null;movingId=null;ghost=null;
+        開抽屜("building");刷新();
+      };
+      bar.querySelectorAll(".bqItem[data-bid]").forEach(function(el){
         el.onclick=function(){
           if(mode==="battle")return;
           var bid=el.getAttribute("data-bid"),tb=找建築(bid);
@@ -3212,6 +3299,12 @@ function 更新建造佇列(){
     return;
   }
   /* 佇列名單未變：只就地刷新倒數文字與進度條，不重建 DOM */
+  if(research){
+    var rte=bar.querySelector("[data-rt='1']");
+    if(rte)rte.textContent=倒數文字(研發剩餘秒(research));
+    var rpe=bar.querySelector("[data-rp='1']");
+    if(rpe)rpe.style.width=Math.round(研發進度(research)*100)+"%";
+  }
   list.forEach(function(b){
     var te=bar.querySelector("[data-bt='"+b.id+"']");
     if(te)te.textContent=倒數文字(施工剩餘秒(b));
@@ -3257,6 +3350,12 @@ function 更新抽屜動態(){
     if(el&&el.textContent!==String(stored))el.textContent=stored;
     var btn=document.getElementById("pCollect");
     if(btn){var label="收取 "+stored+" 資金";if(btn.textContent!==label)btn.textContent=label;}
+  }
+  if(b.type==="drill"&&S.techResearch){
+    var rrem=document.getElementById("pResearchRemain");
+    if(rrem)rrem.textContent=倒數文字(研發剩餘秒(S.techResearch))+"（"+時間文字(研發剩餘秒(S.techResearch))+"）";
+    var rbar=document.getElementById("pResearchBar");
+    if(rbar)rbar.style.width=Math.round(研發進度(S.techResearch)*100)+"%";
   }
   if(b.type==="drill"){
     var gel=document.getElementById("pGarrison");
@@ -3512,6 +3611,14 @@ function 畫建築抽屜(){
       html+="<button data-train='"+k+"' "+(locked?"disabled":"")+"><img class='trainThumb' src='"+unitSpritePath(k,getTroopVisualLv(false),false)+"' alt='' onerror=\"this.style.display='none'\">"+u.名+"・"+u.造價+" 資金・"+u.秒+" 秒"+(locked?"（兵營 "+u.解鎖+" 級解鎖）":"")+"</button>";});
     html+="</div>";
     (b.queue||[]).forEach(function(q,i){html+="<div class='qitem'><span>"+(i===0?"訓練中":"排隊")+"："+兵種[q.unit].名+"（剩 <span data-q-remaining='"+i+"'>"+Math.ceil(q.remaining)+"</span> 秒）</span><div class='bar'><i data-q-bar='"+i+"' style='width:"+Math.round((1-q.remaining/q.total)*100)+"%'></i></div><button data-cancel='"+i+"'>取消退費</button></div>";});
+    if(b.queue&&b.queue.length){
+      正規化工人沙漏(S);
+      html+="<p style='margin-top:8px'><b style='color:var(--gold2)'>🪆 訓練假人加速</b>（依序扣除訓練佇列時間，扣滿整隻立刻完工）</p><div class='row'>"+
+        "<button data-dummy='m1' type='button'"+(S.dummies.m1>0?"":" disabled")+">1 分鐘假人 -60s（持有 "+S.dummies.m1+"）</button>"+
+        "<button data-dummy='m5' type='button'"+(S.dummies.m5>0?"":" disabled")+">5 分鐘假人 -300s（持有 "+S.dummies.m5+"）</button>"+
+        "<button data-dummy='m15' type='button'"+(S.dummies.m15>0?"":" disabled")+">15 分鐘假人 -900s（持有 "+S.dummies.m15+"）</button>"+
+        "<button id='pDummyShop' type='button'>🛠️ 前往工坊領假人</button></div>";
+    }
   }
   if(b.type==="drill"&&!新建施工中(b)){
     var gar2=確保校場駐軍(b),gcap2=校場駐防人口上限(b.lv),gpop2=校場駐軍人口(gar2);
@@ -3525,10 +3632,27 @@ function 畫建築抽屜(){
         "<button data-garrison-remove='"+k+"' type='button'>-1 撤回</button></div>";});
     html+="<div class='row'><button id='gFill' class='gold' type='button'>一鍵補滿</button>"+
       "<button id='gRecallAll' type='button'>全部撤回</button></div>";
-    html+="<p style='margin-top:10px'><b style='color:var(--gold2)'>校場科技</b>（全城共享，多座校場不重複計算；科技等級不可超過這座校場 Lv"+b.lv+"，即時套用到下一場攻城）</p>";
+    正規化工人沙漏(S);
+    var research=S.techResearch;
+    html+="<p style='margin-top:10px'><b style='color:var(--gold2)'>校場科技</b>（全城共享，多座校場不重複計算；科技等級不可超過這座校場 Lv"+b.lv+"，研發需時間、離線也會繼續跑，全城同時只能研發 1 項）</p>";
+    if(research){
+      html+="<div class='qitem'><span style='flex:1'>📖 研發中：<b>"+科技[research.key].名+" Lv"+research.targetLv+"</b>・剩餘 <b id='pResearchRemain'>"+
+        倒數文字(研發剩餘秒(research))+"（"+時間文字(研發剩餘秒(research))+"）</b></span>"+
+        "<div class='bar'><i id='pResearchBar' style='width:"+Math.round(研發進度(research)*100)+"%'></i></div></div>"+
+        "<p style='margin-top:8px'><b style='color:var(--gold2)'>📖 使用訓練書加速</b>（點一下立即扣除研發時間）</p><div class='row'>"+
+        "<button data-book='m5' type='button'"+(S.books.m5>0?"":" disabled")+">5 分鐘訓練書 -300s（持有 "+S.books.m5+"）</button>"+
+        "<button data-book='m15' type='button'"+(S.books.m15>0?"":" disabled")+">15 分鐘訓練書 -900s（持有 "+S.books.m15+"）</button>"+
+        "<button data-book='h1' type='button'"+(S.books.h1>0?"":" disabled")+">1 小時訓練書 -3600s（持有 "+S.books.h1+"）</button></div>"+
+        "<div class='row'><button id='pResearchCancel' type='button'>取消研發（退還 "+Math.floor((research.costGold||0)*.8)+" 資金）</button>"+
+        "<button id='pBookShop' type='button'>🛠️ 前往工坊領訓練書</button></div>";
+    }
     Object.keys(科技).forEach(function(k){var lv=S.tech[k],t=科技[k];
-      html+="<div class='qitem'><span style='flex:1'>"+t.名+" Lv"+lv+"：目前 +"+t.加成[lv]+"%"+(lv<5?" → Lv"+(lv+1)+" +"+t.加成[lv+1]+"%":"（滿級）")+"</span>"+
-        (lv<5?"<button data-tech='"+k+"'>升級・"+科技費用[lv]+" 資金</button>":"")+"</div>";});
+      var btn="";
+      if(lv<5){
+        if(research)btn="<button data-tech='"+k+"' disabled>"+(research.key===k?"研發中…":"研發中")+"</button>";
+        else btn="<button data-tech='"+k+"'>升級・"+科技費用[lv]+" 資金・"+時間文字(科技研發時間[lv])+"</button>";
+      }
+      html+="<div class='qitem'><span style='flex:1'>"+t.名+" Lv"+lv+"：目前 +"+t.加成[lv]+"%"+(lv<5?" → Lv"+(lv+1)+" +"+t.加成[lv+1]+"%":"（滿級）")+"</span>"+btn+"</div>";});
   }
   c.innerHTML=html;
   c.scrollTop=sheetScrollReset?0:prevScroll;sheetScrollReset=false;
@@ -3630,14 +3754,54 @@ function 畫建築抽屜(){
     var old=S.lordHero;S.lordHero=null;存檔();刷新();
     toast("已卸任城主"+(old&&武將[old]?"（"+武將[old].名+"）":"")+"，主城暫無城主駐守");});
   on("gRecallAll",function(){garrisonOp(校場全部撤回(b));});
+  on("pDummyShop",function(){開商店();});
+  c.querySelectorAll("[data-dummy]").forEach(function(btn){btn.onclick=function(){
+    var k=btn.getAttribute("data-dummy"),spec=假人規格[k];
+    if(!b.queue||!b.queue.length){toast("目前沒有正在訓練的部隊");return;}
+    正規化工人沙漏(S);
+    if((S.dummies[k]|0)<=0){toast("沒有"+spec.名+"了，到商店／工坊領取補充包");開商店();return;}
+    S.dummies[k]--;
+    var res=用假人扣除(b.queue,spec.秒);
+    res.done.forEach(function(unit){S.troops[unit]++;});
+    存檔();刷新();
+    if(res.done.length)
+      toast("🪆 使用"+spec.名+"，立刻完成 "+res.done.length+" 隻（"+
+        res.done.map(function(unit){return 兵種[unit].名;}).join("、")+"），駐軍 "+駐軍人口()+"/"+駐軍上限());
+    else
+      toast("🪆 使用"+spec.名+"，訓練縮短 "+Math.ceil(res.used)+" 秒");
+  };});
+  on("pBookShop",function(){開商店();});
+  c.querySelectorAll("[data-book]").forEach(function(btn){btn.onclick=function(){
+    var k=btn.getAttribute("data-book"),spec=訓練書規格[k];
+    正規化工人沙漏(S);
+    if(!S.techResearch){toast("目前沒有研發中的科技");return;}
+    if((S.books[k]|0)<=0){toast("沒有"+spec.名+"了，到商店／工坊領取補充包");開商店();return;}
+    S.books[k]--;S.techResearch.endAt-=spec.秒*1000;
+    if(檢查研發完成())return;
+    存檔();刷新();
+    toast("📖 已使用"+spec.名+"，研發剩餘 "+倒數文字(研發剩餘秒(S.techResearch)));
+  };});
+  on("pResearchCancel",function(){
+    正規化工人沙漏(S);
+    if(!S.techResearch)return;
+    var refund=Math.floor((S.techResearch.costGold||0)*.8);
+    var name=科技[S.techResearch.key].名;
+    S.techResearch=null;
+    S.funds=Math.min(資金上限(),S.funds+refund);
+    存檔();刷新();
+    toast("已取消"+name+"研發，退還 "+refund+" 資金（80%）");
+  });
   c.querySelectorAll("[data-tech]").forEach(function(btn){btn.onclick=function(){
     var k=btn.getAttribute("data-tech");
+    正規化工人沙漏(S);
+    if(S.techResearch){toast("📖 "+科技[S.techResearch.key].名+"研發中，全城同時只能研發 1 項，先加速或取消");return;}
     if(S.tech[k]>=b.lv){toast("科技等級不能超過校場等級，先升級校場");return;}
-    var cost=科技費用[S.tech[k]];
+    var cost=科技費用[S.tech[k]],sec=科技研發時間[S.tech[k]],now=Date.now();
     if(S.funds<cost){toast("資金不足，研究需要 "+cost);return;}
-    S.funds-=cost;S.tech[k]++;
-    慶祝(b.x+d.寬/2,b.y+d.高/2,科技[k].名+" Lv"+S.tech[k]);
-    存檔();刷新();toast(科技[k].名+"科技升到 Lv"+S.tech[k]+"，下一場攻城生效");};});
+    S.funds-=cost;
+    S.techResearch={key:k,targetLv:S.tech[k]+1,startAt:now,endAt:now+sec*1000,totalSec:sec,costGold:cost};
+    存檔();刷新();
+    toast("📖 開始研發"+科技[k].名+" Lv"+S.techResearch.targetLv+"，需 "+時間文字(sec)+"（離線也會繼續跑）");};});
 }
 function 收單座(b){
   var amt=Math.floor(b.stored||0);if(amt<=0){toast("這座民居還沒有可收的資金");return;}
@@ -5015,7 +5179,7 @@ function 存檔簽章(d){
       b.type==="drill"?正規化校場駐軍(b.garrison,b.lv):null,
       b.buildEndAt||0,b.buildTargetLv||0,b.isNewBuild?1:0];}),
     t:d.troops,k:d.tech,h:d.heroes,f:Math.floor((Number(d.funds)||0)/100),
-    w:d.builders,ing:d.ingots||0,hg:d.hourglasses,lord:d.lordHero||null});}catch(e){return String(Math.random());}}
+    w:d.builders,ing:d.ingots||0,hg:d.hourglasses,dm:d.dummies,bk:d.books,tr:d.techResearch,lord:d.lordHero||null});}catch(e){return String(Math.random());}}
 function 合併存檔(cloud,cloudUpdatedAt){
   轉換舊城門(cloud&&cloud.buildings); /* 比對簽章前先轉換，避免舊類型造成假差異 */
   cloudUpdatedAt=cloudUpdatedAt||NET.cloudUpdatedAt||0;
@@ -5095,7 +5259,7 @@ function 套用存檔資料(d){
   undoStack=[];selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;
   if(mode==="edit")mode="town";
   關抽屜();建地形快取();置中(true,false);存檔();刷新();延遲檢查選將();
-  setTimeout(function(){檢查施工完成(true);},300);
+  setTimeout(function(){檢查施工完成(true);檢查研發完成();},300);
   return true;
 }
 /* ---- 雲端上傳（本機存檔後自動排程；約 3 秒防抖、最短 30 秒一次，內容沒變不重送） ---- */
@@ -5524,7 +5688,7 @@ hint("點民居氣泡收 300 資金，拖曳移動地圖、雙指縮放。");
 /* 連線元件以 defer 載入：DOM 解析完成後才初始化帳號；載不到就維持本機模式 */
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",雲端初始化);else 雲端初始化();
 window.addEventListener("resize",調整畫布);
-document.addEventListener("visibilitychange",function(){if(!document.hidden)檢查施工完成(true);});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){檢查施工完成(true);檢查研發完成();}});
 window.addEventListener("orientationchange",function(){setTimeout(調整畫布,60);});
 var lastT=performance.now(),saveTimer=0,uiTimer=0;
 function loop(now){
@@ -5553,7 +5717,7 @@ function loop(now){
         慶祝(b.x+1.5,b.y+1.5,兵種[done.unit].名+"訓練完成");
         toast(兵種[done.unit].名+"訓練完成，駐軍 "+駐軍人口()+"/"+駐軍上限());存檔();刷新();}}});
     uiTimer+=dt;
-    if(uiTimer>1){uiTimer=0;檢查施工完成(false);刷新數值();}/* 每秒只更新數值，絕不重建按鈕 DOM；施工到期才完整刷新 */
+    if(uiTimer>1){uiTimer=0;檢查施工完成(false);檢查研發完成();刷新數值();}/* 每秒只更新數值，絕不重建按鈕 DOM；施工到期才完整刷新 */
     else if(training)更新抽屜動態();
   }else{
     戰鬥更新(dt);
