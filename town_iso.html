@@ -436,7 +436,7 @@ var 武將={
   portrait:"assets/heroes/afeng_portrait.jpg",front:"assets/heroes/afeng_front.png",back:"assets/heroes/afeng_back.png",
   hp:3600,atk:150,間隔:.95,射程:1.1,速度:2.4,技能:"漢旗號令",cd:20,
   技能述:"全場友軍 8 秒內攻擊力 +35%、攻速 +25%，並回復 200 血量。"},
- lei:{id:"lei",名:"叛逆期",字:"叛",定位:"拆城狂戰・建築剋星",
+ lei:{id:"lei",名:"青春期",字:"青",定位:"拆城狂戰・建築剋星",
   portrait:"assets/heroes/lei_portrait.jpg",front:"assets/heroes/lei_front.png",back:"assets/heroes/lei_back.png",
   hp:4600,atk:210,間隔:1.05,射程:.95,速度:2.2,技能:"天雷撼地",cd:18,
   技能述:"普攻對城牆／防禦塔額外 1.5 倍傷害。對半徑 4.2 格內敵方建築造成 900 拆遷傷害（對城牆 1.5 倍）。"},
@@ -930,7 +930,7 @@ function 預載小兵貼圖(){
   if(!unitPreloadedLv[cur])loadLv(cur);
   var rest=[1,2,3,4,5].filter(function(l){return !unitPreloadedLv[l];});
   if(rest.length)setTimeout(function(){rest.forEach(function(l){if(!unitPreloadedLv[l])loadLv(l);});},600);}
-/* 武將攻擊型態：近戰（大尾流氓、梁六哥、小愷、叛逆期）前衝揮砍／重擊；
+/* 武將攻擊型態：近戰（大尾流氓、梁六哥、小愷、青春期）前衝揮砍／重擊；
    遠程（小楊、千慧女神、震天豐）後座力＋飛行特效。color/color2 為代表色。 */
 var 武將動畫={
  dawei:{ranged:false,kind:"slash",color:"#ff5a3c",color2:"#ffd166"},   /* 赤金 */
@@ -1141,7 +1141,7 @@ function 畫戰鬥特效(){
       ctx.beginPath();ctx.arc(cx,cy,rad,start,start+1.55);ctx.stroke();
       ctx.globalAlpha*=.55;ctx.lineWidth*=.45;
       ctx.beginPath();ctx.arc(cx,cy,rad*.78,start+.18,start+1.35);ctx.stroke();
-    }else if(f.kind==="shock"){ /* 重擊衝擊震波環＋火花（叛逆期另加紫金雷弧） */
+    }else if(f.kind==="shock"){ /* 重擊衝擊震波環＋火花（青春期另加紫金雷弧） */
       var rx=tw*(.25+p*(f.hero?1.08:.78)),cy2=pos.y-tw*.18;
       ctx.strokeStyle=f.color;ctx.lineWidth=Math.max(2,tw*.08)*(1-p*.5);
       ctx.beginPath();ctx.ellipse(pos.x,cy2,rx,rx/2,0,0,7);ctx.stroke();
@@ -3596,7 +3596,7 @@ function 戰鬥更新(dt){
       設定朝向(u,tc.x-u.x,tc.y-u.y); /* 停下攻擊時面向目標切換正／背面小人 */
       if(u.cd<=0){u.cd=單位間隔(u);
         var cfgB=觸發攻擊動畫(u,tc.x,tc.y); /* 近戰前衝刀光／遠程後座力 */
-        /* 英雄對建築沿用原 0.85 係數；叛逆期普攻對城牆／防禦塔再額外 1.5 倍 */
+        /* 英雄對建築沿用原 0.85 係數；青春期普攻對城牆／防禦塔再額外 1.5 倍 */
         var mul=u.hero?.85:(u.type==="cav"?(tgt.type==="arrow"||tgt.type==="cannon"?.7:.5):(兵種[u.type].打建築||.4));
         if(u.hero&&u.heroId==="lei"&&(tgt.type==="wall"||tgt.type==="arrow"||tgt.type==="cannon"))mul*=1.5;
         var dmg=單位攻擊(u)*mul;if(u.firstHit){dmg*=2;u.firstHit=false;}
