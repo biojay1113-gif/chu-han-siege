@@ -269,9 +269,23 @@ body.battle #undoBtn{display:none}
 .buildCard small{display:block;color:var(--mut);font-size:12px;font-weight:400;margin-top:3px}
 .buildCard.sel{outline:2.5px solid var(--gold)}
 /* ===== 結算／確認彈窗與提示 ===== */
-.modal{position:fixed;inset:0;background:rgba(10,6,3,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{position:fixed;inset:0;background:rgba(10,6,3,.74);display:none;align-items:center;justify-content:center;z-index:50;
+  padding:calc(14px + var(--safe-t)) 14px calc(14px + var(--safe-b))}
 .modal .box{background:linear-gradient(180deg,#372a1c,#241a10);border:2px solid var(--gold);border-radius:18px;
-  padding:22px;max-width:430px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+  padding:18px 16px;max-width:430px;width:100%;max-height:calc(100dvh - 28px - var(--safe-t) - var(--safe-b));
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.7);position:relative}
+.shopHead{position:sticky;top:-18px;z-index:3;display:flex;align-items:center;justify-content:center;
+  margin:-18px -16px 10px;padding:14px 48px 10px;background:linear-gradient(180deg,#392b1d 75%,rgba(55,42,28,.92));
+  border-bottom:1px solid rgba(212,167,82,.3)}
+.shopHead h2{margin:0;font-size:24px}
+.shopCloseX{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:36px !important;min-height:36px !important;
+  margin:0 !important;padding:0 !important;border-radius:10px;font-size:18px !important;line-height:1}
+.shopFooter{position:sticky;bottom:-18px;z-index:3;margin:12px -16px -18px;
+  padding:10px 16px calc(12px + var(--safe-b) * .25);
+  background:linear-gradient(180deg,rgba(36,26,16,.88),#21170e 35%);
+  border-top:1px solid rgba(212,167,82,.35)}
+.shopFooter button{margin-top:0 !important}
 .modal h2{margin:0 0 8px;font-size:30px;color:var(--gold2);letter-spacing:.08em}
 .modal p{color:var(--ink);line-height:1.8;margin:4px 0;font-size:16px}
 .modal button{width:100%;margin-top:12px;font-size:17px}
@@ -913,8 +927,9 @@ function 工人忙碌提示(){
 function 開商店(){
   正規化工人沙漏(S);
   var m=document.getElementById("modal"),box=document.getElementById("modalBox");
+  var prevScroll=m.style.display==="flex"?box.scrollTop:0;
   var full=S.builders>=5;
-  box.innerHTML="<h2>🛠️ 商店／工坊</h2>"+
+  box.innerHTML="<div class='shopHead'><h2>🛠️ 商店／工坊</h2><button id='shopCloseX' class='shopCloseX' type='button' aria-label='離開商店'>✕</button></div>"+
     "<p><svg class='ingotIc' viewBox='0 0 28 20' width='20' height='14' aria-hidden='true'><defs><linearGradient id='ybG' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fff4b8'/><stop offset='45%' stop-color='#f5c242'/><stop offset='100%' stop-color='#b87412'/></linearGradient></defs><ellipse cx='14' cy='7.2' rx='5.4' ry='4.2' fill='#ffe88a' stroke='#9c5e08' stroke-width='1.2'/><path d='M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z' fill='url(#ybG)' stroke='#8f5206' stroke-width='1.3' stroke-linejoin='round'/><path d='M7 13.3 Q14 15.2 21 13.3' fill='none' stroke='#fff4bd' stroke-width='1.1' stroke-linecap='round' opacity='.8'/></svg> 元寶（儲值點數）：<b>"+(S.ingots|0)+"</b>　｜　🔨 工人：閒置 "+閒置工人()+"／總數 "+S.builders+" 位（施工中 "+施工中數量()+" 座）</p>"+
     "<div class='shopRow'><span class='grow'><b><svg class='ingotIc' viewBox='0 0 28 20' width='20' height='14' aria-hidden='true'><defs><linearGradient id='ybG' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fff4b8'/><stop offset='45%' stop-color='#f5c242'/><stop offset='100%' stop-color='#b87412'/></linearGradient></defs><ellipse cx='14' cy='7.2' rx='5.4' ry='4.2' fill='#ffe88a' stroke='#9c5e08' stroke-width='1.2'/><path d='M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z' fill='url(#ybG)' stroke='#8f5206' stroke-width='1.3' stroke-linejoin='round'/><path d='M7 13.3 Q14 15.2 21 13.3' fill='none' stroke='#fff4bd' stroke-width='1.1' stroke-linecap='round' opacity='.8'/></svg> 元寶儲值（目前 "+(S.ingots|0)+"）</b><br>"+
     "<small>正式版：課金儲值點數（預留，可用於招募工人、購買加速沙漏與限定禮包）</small></span>"+
@@ -936,9 +951,13 @@ function 開商店(){
     "5 分鐘訓練書 ×"+S.books.m5+"・15 分鐘訓練書 ×"+S.books.m15+"・1 小時訓練書 ×"+S.books.h1+"</span>"+
     "<button id='shopBook' class='gold' type='button'>測試版免費領取補充包（各 +10，無限領）</button></div>"+
     "<p><small>使用方式：施工中建築按沙漏、兵營訓練中按假人、校場研發中按訓練書，立即扣除對應時間。</small></p>"+
-    "<button id='shopClose' type='button'>關閉</button>";
+    "<div class='shopFooter'><button id='shopClose' type='button'>離開商店</button></div>";
   m.style.display="flex";
-  document.getElementById("shopClose").onclick=function(){m.style.display="none";};
+  box.scrollTop=prevScroll;
+  var closeShop=function(){m.style.display="none";m.onclick=null;};
+  document.getElementById("shopClose").onclick=closeShop;
+  var sx=document.getElementById("shopCloseX");if(sx)sx.onclick=closeShop;
+  m.onclick=function(ev){if(ev.target===m)closeShop();};
   var ib=document.getElementById("shopIngot");
   if(ib)ib.onclick=function(){
     S.ingots=(S.ingots|0)+100;存檔();刷新();開商店();
