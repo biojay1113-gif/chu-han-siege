@@ -402,7 +402,6 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
       </div>
       <button id="ingotBtn" type="button" title="元寶（儲值點數）">💎 <b id="stIngots">0</b><span class="plus">+</span></button>
       <button id="builderBtn" type="button" title="工人與加速沙漏商店">🔨 <span id="stBuilders">1/1</span><span class="lbl"> 工人</span></button>
-  var ibtn=document.getElementById("ingotBtn");if(ibtn)ibtn.onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開商店();};
     </div>
     <div class="topRow topActs">
       <button id="acctBtn" class="netHudBtn" type="button">👤 登入/註冊</button>
@@ -3764,6 +3763,7 @@ function 綁定介面(){
   document.getElementById("battleRedBtn").onclick=function(){
     showRed=!showRed;刷新();hint(showRed?"紅區禁放兵，拆掉防禦塔可解除周圍 3 格。":"已隱藏紅區（仍不可在紅區下兵）。");};
   document.getElementById("builderBtn").onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開商店();};
+  var ibtn=document.getElementById("ingotBtn");if(ibtn)ibtn.onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開商店();};
   document.getElementById("acctBtn").onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開帳號視窗();};
   document.getElementById("pvpBtn").onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開對戰視窗();};
   建戰鬥兵種列(已選武將());
