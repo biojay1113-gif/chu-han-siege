@@ -432,7 +432,7 @@ var 武將={
   portrait:"assets/heroes/dawei_portrait.jpg",front:"assets/heroes/dawei_front.png",back:"assets/heroes/dawei_back.png",
   hp:4200,atk:190,間隔:.9,射程:.9,速度:2.5,技能:"霸王斬",cd:18,
   技能述:"自身與周圍友軍回復 350 血量，對半徑 4.5 格內敵方建築造成 600 傷害。"},
- afeng:{id:"afeng",名:"阿豐",字:"豐",定位:"漢帝統帥・全軍光環",
+ afeng:{id:"afeng",名:"梁六哥",字:"六",定位:"漢帝統帥・全軍光環",
   portrait:"assets/heroes/afeng_portrait.jpg",front:"assets/heroes/afeng_front.png",back:"assets/heroes/afeng_back.png",
   hp:3600,atk:150,間隔:.95,射程:1.1,速度:2.4,技能:"漢旗號令",cd:20,
   技能述:"全場友軍 8 秒內攻擊力 +35%、攻速 +25%，並回復 200 血量。"},
@@ -448,11 +448,11 @@ var 武將={
   portrait:"assets/heroes/shi_portrait.jpg",front:"assets/heroes/shi_front.png",back:"assets/heroes/shi_back.png",
   hp:6500,atk:135,間隔:1,射程:.9,速度:2.1,技能:"不動如山",cd:20,
   技能述:"常駐減傷 20%。自身獲得 8 秒減傷 60% 並回復 600 血量，嘲諷半徑 6 格內箭塔／砲塔優先攻擊自己。"},
- wen:{id:"wen",名:"聞天鼓",字:"鼓",定位:"衝鋒號手・快攻節奏",
+ wen:{id:"wen",名:"震天豐",字:"豐",定位:"衝鋒號手・快攻節奏",
   portrait:"assets/heroes/wen_portrait.jpg",front:"assets/heroes/wen_front.png",back:"assets/heroes/wen_back.png",
   hp:3900,atk:155,間隔:.9,射程:1.2,速度:2.6,技能:"震天戰鼓",cd:18,
   技能述:"半徑 6.5 格內友軍 6 秒內移速 +45%、攻速 +40%。"},
- xiaoyang:{id:"xiaoyang",名:"小楊",字:"楊",定位:"遠程狙殺・拆塔專家",
+ xiaoyang:{id:"xiaoyang",名:"叛逆期",字:"叛",定位:"遠程狙殺・拆塔專家",
   portrait:"assets/heroes/xiaoyang_portrait.jpg",front:"assets/heroes/xiaoyang_front.png",back:"assets/heroes/xiaoyang_back.png",
   hp:2800,atk:185,間隔:.85,射程:4.5,速度:2.7,技能:"百步穿楊",cd:16,
   技能述:"超遠程優先鎖定箭塔／砲塔。對最靠近自己的敵方防禦塔（無防禦塔則最近建築）射出三連貫穿箭，總計 1100 傷害。"}
@@ -788,8 +788,8 @@ function 預載小兵貼圖(){
   if(!unitPreloadedLv[cur])loadLv(cur);
   var rest=[1,2,3,4,5].filter(function(l){return !unitPreloadedLv[l];});
   if(rest.length)setTimeout(function(){rest.forEach(function(l){if(!unitPreloadedLv[l])loadLv(l);});},600);}
-/* 武將攻擊型態：近戰（大尾流氓、阿豐、小愷、雷萬鈞）前衝揮砍／重擊；
-   遠程（小楊、千慧女神、聞天鼓）後座力＋飛行特效。color/color2 為代表色。 */
+/* 武將攻擊型態：近戰（大尾流氓、梁六哥、小愷、雷萬鈞）前衝揮砍／重擊；
+   遠程（叛逆期、千慧女神、震天豐）後座力＋飛行特效。color/color2 為代表色。 */
 var 武將動畫={
  dawei:{ranged:false,kind:"slash",color:"#ff5a3c",color2:"#ffd166"},   /* 赤金 */
  afeng:{ranged:false,kind:"slash",color:"#f6d488",color2:"#fff3c4"},   /* 金龍 */
@@ -937,7 +937,7 @@ function 更新單位動畫幀(dt){
   B.buildings.forEach(function(b){if(b.hitShake>0)b.hitShake=Math.max(0,b.hitShake-dt);});
 }
 function 畫技能光環(u,pos,tw){
-  /* 大招腳下代表色光環波紋＋各武將專屬圖騰（小愷金盾護罩、小楊青金箭陣等） */
+  /* 大招腳下代表色光環波紋＋各武將專屬圖騰（小愷金盾護罩、叛逆期青金箭陣等） */
   if(!u.skillAnim||u.skillAnim<=0)return;
   var cfg=單位動畫設定(u),p=1-u.skillAnim;
   var rx=tw*(.55+p*1.05),gy=pos.y+tw*.06,i,a,x,y;
@@ -1016,7 +1016,7 @@ function 畫戰鬥特效(){
                      fp.y-tw*.8+(cy2-fp.y+tw*.8)*tt);}
         ctx.lineTo(pos.x,cy2);ctx.stroke();
       }
-    }else if(f.kind==="sound"){ /* 聞天鼓金色擴散音波 */
+    }else if(f.kind==="sound"){ /* 震天豐金色擴散音波 */
       for(i=0;i<3;i++){var rr=tw*(.26+p*.8+i*.24);
         ctx.strokeStyle=i%2?f.color2:f.color;ctx.lineWidth=2.4;
         ctx.beginPath();ctx.ellipse(pos.x,pos.y-tw*.5,rr,rr*.72,0,0,7);ctx.stroke();}
@@ -1050,7 +1050,7 @@ function 畫投射物(p){
   var ang=Math.atan2((tgt.y-tw*.25)-y,tgt.x-x);
   var kind=p.kind||(p.from==="cannon"?"cannon":p.from==="arrow"?"arrow":"ball");
   ctx.save();ctx.lineCap="round";
-  if(kind==="arrow"){ /* 亮金拖尾飛行箭矢（小楊百步穿楊為青金光尾） */
+  if(kind==="arrow"){ /* 亮金拖尾飛行箭矢（叛逆期百步穿楊為青金光尾） */
     ctx.strokeStyle=p.color2||"#ffd166";ctx.globalAlpha=.7;
     ctx.lineWidth=Math.max(2,tw*.07);
     ctx.beginPath();ctx.moveTo(x-Math.cos(ang)*tw*.88,y-Math.sin(ang)*tw*.88);
@@ -1077,7 +1077,7 @@ function 畫投射物(p){
     ctx.beginPath();ctx.arc(x-Math.cos(ang)*tw*.24,y-Math.sin(ang)*tw*.24,tw*.17,0,7);ctx.fill();
     ctx.globalAlpha=1;ctx.fillStyle=p.color2||"#eafff8";
     ctx.beginPath();ctx.arc(x,y,Math.max(3,tw*.13),0,7);ctx.fill();
-  }else if(kind==="sound"){ /* 聞天鼓金色音波弧，朝目標擴散 */
+  }else if(kind==="sound"){ /* 震天豐金色音波弧，朝目標擴散 */
     for(var i=0;i<3;i++){
       ctx.strokeStyle=i%2?(p.color2||"#ffe9bb"):p.color;
       ctx.globalAlpha=.9-i*.24;ctx.lineWidth=2.4;
@@ -2958,7 +2958,7 @@ function 選目標(u){
       return nearest(alive.filter(function(b){return b.type==="wall"||b.type==="arrow"||b.type==="cannon"}))||nearest(nonWall)||nearest(alive);
     if(u.heroId==="qianhui") /* 遠程輔助：隔牆輸出非牆建築，不主動貼塔 */
       return nearest(nonWall)||nearest(alive);
-    /* 大尾流氓／阿豐／小愷／聞天鼓／小楊：優先鎖定防禦塔（小楊拆塔專家、小愷扛塔） */
+    /* 大尾流氓／梁六哥／小愷／震天豐／叛逆期：優先鎖定防禦塔（叛逆期拆塔專家、小愷扛塔） */
     return nearest(towers)||nearest(nonWall)||nearest(alive);
   }
   if(u.type==="sap")return nearest(alive.filter(function(b){return b.type==="wall"}))||nearest(alive); /* 破牆工兵首要目標：城牆 */
@@ -2986,7 +2986,7 @@ function 傷害建築(b,dmg){
     更新戰鬥頂欄();
     if(b.type==="main")結束戰鬥(true,false);}
 }
-/* ===== 武將增益／回復（阿豐、千慧女神、聞天鼓、小愷技能共用） ===== */
+/* ===== 武將增益／回復（梁六哥、千慧女神、震天豐、小愷技能共用） ===== */
 function 單位攻擊(u){return u.atk*(u.buffAtkT>0?(u.buffAtkMul||1):1);}
 function 單位間隔(u){return u.間隔/(u.buffHasteT>0?(u.buffHasteMul||1):1);}
 function 單位速度(u){return u.速度*(u.buffMoveT>0?(u.buffMoveMul||1):1);}
@@ -3214,7 +3214,7 @@ function 施放技能(heroId){
   var u=B.heroUnits[heroId],h=武將[heroId];
   if(!u||!h||u.hp<=0||u.skillCd>0)return;
   u.skillCd=h.cd;震動();
-  if(heroId!=="xiaoyang")觸發技能動畫(u); /* 放大彈起＋代表色光環；小楊等確認目標後才播 */
+  if(heroId!=="xiaoyang")觸發技能動畫(u); /* 放大彈起＋代表色光環；叛逆期等確認目標後才播 */
   var hx=u.x,hy=u.y;
   function 範圍特效(r){B.effects.push({x:hx,y:hy,r:.6,t:1});波紋(hx,hy);粒子(hx,hy,"#f6d488",18);}
   if(heroId==="dawei"){
