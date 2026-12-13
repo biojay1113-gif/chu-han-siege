@@ -56,6 +56,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 #ingotBtn{flex:0 0 auto;min-height:32px;padding:4px 8px;font-size:13px;border-radius:10px;font-weight:700;
   color:#ffe9a8;background:linear-gradient(180deg,rgba(145,88,20,.92),rgba(88,48,12,.92));
   border-color:rgba(242,199,98,.62);display:inline-flex;align-items:center;gap:4px}
+.ingotIc{display:inline-block;vertical-align:-2px;flex:0 0 auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 #ingotBtn b{font-size:14.5px;color:#fff4c8;font-variant-numeric:tabular-nums}
 #ingotBtn .plus{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;
   border-radius:50%;background:rgba(242,199,98,.25);color:#ffe7a0;font-size:12px;line-height:1}
@@ -400,7 +401,7 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
         <span><b id="stFunds">800</b> <span class="sub" id="stRate"></span>
         <span id="fundsBar"><i id="fundsFill"></i></span></span>
       </div>
-      <button id="ingotBtn" type="button" title="元寶（儲值點數）">💎 <b id="stIngots">0</b><span class="plus">+</span></button>
+      <button id="ingotBtn" type="button" title="元寶（儲值點數）"><svg class="ingotIc" viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><defs><linearGradient id="ybG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4b8"/><stop offset="45%" stop-color="#f5c242"/><stop offset="100%" stop-color="#b87412"/></linearGradient></defs><ellipse cx="14" cy="7.2" rx="5.4" ry="4.2" fill="#ffe88a" stroke="#9c5e08" stroke-width="1.2"/><path d="M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z" fill="url(#ybG)" stroke="#8f5206" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 13.3 Q14 15.2 21 13.3" fill="none" stroke="#fff4bd" stroke-width="1.1" stroke-linecap="round" opacity=".8"/></svg><b id="stIngots">0</b><span class="plus">+</span></button>
       <button id="builderBtn" type="button" title="工人與加速沙漏商店">🔨 <span id="stBuilders">1/1</span><span class="lbl"> 工人</span></button>
     </div>
     <div class="topRow topActs">
@@ -862,8 +863,8 @@ function 開商店(){
   var m=document.getElementById("modal"),box=document.getElementById("modalBox");
   var full=S.builders>=5;
   box.innerHTML="<h2>🛠️ 商店／工坊</h2>"+
-    "<p>💎 元寶（儲值點數）：<b>"+(S.ingots|0)+"</b>　｜　🔨 工人：閒置 "+閒置工人()+"／總數 "+S.builders+" 位（施工中 "+施工中數量()+" 座）</p>"+
-    "<div class='shopRow'><span class='grow'><b>💎 元寶儲值（目前 "+(S.ingots|0)+"）</b><br>"+
+    "<p><svg class='ingotIc' viewBox='0 0 28 20' width='20' height='14' aria-hidden='true'><defs><linearGradient id='ybG' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fff4b8'/><stop offset='45%' stop-color='#f5c242'/><stop offset='100%' stop-color='#b87412'/></linearGradient></defs><ellipse cx='14' cy='7.2' rx='5.4' ry='4.2' fill='#ffe88a' stroke='#9c5e08' stroke-width='1.2'/><path d='M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z' fill='url(#ybG)' stroke='#8f5206' stroke-width='1.3' stroke-linejoin='round'/><path d='M7 13.3 Q14 15.2 21 13.3' fill='none' stroke='#fff4bd' stroke-width='1.1' stroke-linecap='round' opacity='.8'/></svg> 元寶（儲值點數）：<b>"+(S.ingots|0)+"</b>　｜　🔨 工人：閒置 "+閒置工人()+"／總數 "+S.builders+" 位（施工中 "+施工中數量()+" 座）</p>"+
+    "<div class='shopRow'><span class='grow'><b><svg class='ingotIc' viewBox='0 0 28 20' width='20' height='14' aria-hidden='true'><defs><linearGradient id='ybG' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#fff4b8'/><stop offset='45%' stop-color='#f5c242'/><stop offset='100%' stop-color='#b87412'/></linearGradient></defs><ellipse cx='14' cy='7.2' rx='5.4' ry='4.2' fill='#ffe88a' stroke='#9c5e08' stroke-width='1.2'/><path d='M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z' fill='url(#ybG)' stroke='#8f5206' stroke-width='1.3' stroke-linejoin='round'/><path d='M7 13.3 Q14 15.2 21 13.3' fill='none' stroke='#fff4bd' stroke-width='1.1' stroke-linecap='round' opacity='.8'/></svg> 元寶儲值（目前 "+(S.ingots|0)+"）</b><br>"+
     "<small>正式版：課金儲值點數（預留，可用於招募工人、購買加速沙漏與限定禮包）</small></span>"+
     "<button id='shopIngot' class='gold' type='button'>測試版免費領取 +100 元寶</button></div>"+
     "<div class='shopRow'><span class='grow'><b>工人招募（"+S.builders+" / 5 位）</b><br>"+
@@ -881,7 +882,7 @@ function 開商店(){
   var ib=document.getElementById("shopIngot");
   if(ib)ib.onclick=function(){
     S.ingots=(S.ingots|0)+100;存檔();刷新();開商店();
-    toast("💎 已領取測試元寶 +100，目前 "+S.ingots);
+    toast("已領取測試元寶 +100，目前 "+S.ingots+" 元寶");
   };
   var bb=document.getElementById("shopBuilder");
   if(bb)bb.onclick=function(){
