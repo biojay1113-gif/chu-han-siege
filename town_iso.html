@@ -538,7 +538,7 @@ var 武將={
  qianhui:{id:"qianhui",名:"千慧女神",字:"慧",定位:"群體治癒・續航輔助",
   portrait:"assets/heroes/qianhui_portrait.jpg",front:"assets/heroes/qianhui_front.png",back:"assets/heroes/qianhui_back.png",
   hp:3000,atk:110,間隔:1.1,射程:3.6,速度:2.4,技能:"甘露普降",cd:16,
-  技能述:"半徑 6 格內所有友軍回復 550 血量，並獲得 8 秒減傷 30%（治癒特效持續 8 秒）。"},
+  技能述:"半徑 6 格內所有友軍立即回復 150 血量，並持續 8 秒每秒回復 100 血量（總計 950）與減傷 30%。"},
  shi:{id:"shi",名:"小愷",字:"愷",定位:"鐵壁坦克・扛塔神器",
   portrait:"assets/heroes/shi_portrait.jpg",front:"assets/heroes/shi_front.png",back:"assets/heroes/shi_back.png",
   hp:6500,atk:135,間隔:1,射程:.9,速度:2.1,技能:"不動如山",cd:20,
@@ -1427,7 +1427,7 @@ function 揚塵(x,y){
     color:"#cbb489",size:2.2+Math.random()*2.6,dust:true});
 }
 function 招式亮字(x,y,text,color){ /* 大招名金邊亮字：微放大彈出＋上浮，0.9 秒；城主版傳紅金色 */
-  floaters.push({x:x,y:y,text:text,color:color||"#ffe9bb",size:.78,t:0,life:2.7,big:true});
+  floaters.push({x:x,y:y,text:text,color:color||"#ffe9bb",size:.78,t:0,life:8.1,big:true});
   if(floaters.length>40)floaters.shift();
 }
 function 治癒光點(x,y,color,n){ /* 緩升治癒光點（綠／翡翠），共用 120 粒子上限 */
@@ -1469,7 +1469,7 @@ function 發射遠程特效(u,tx,ty){
 function 觸發技能動畫(u){
   初始化單位動畫(u);u.skillAnim=1;
   var cfg=單位動畫設定(u);
-  新增戰鬥特效({kind:"aura",x:u.x,y:u.y,t:0,life:1.35,
+  新增戰鬥特效({kind:"aura",x:u.x,y:u.y,t:0,life:4.05,
     color:cfg.color,color2:cfg.color2,heroId:u.heroId||null});
 }
 function 觸發受擊(u){初始化單位動畫(u);u.hitFlash=1;}
@@ -1525,7 +1525,7 @@ function 更新單位動畫幀(dt){
   B.units.forEach(function(u){
     初始化單位動畫(u);
     if(u.atkAnim>0)u.atkAnim=Math.max(0,u.atkAnim-dt/.28);
-    if(u.skillAnim>0)u.skillAnim=Math.max(0,u.skillAnim-dt/1.35);
+    if(u.skillAnim>0)u.skillAnim=Math.max(0,u.skillAnim-dt/4.05);
     if(u.hitFlash>0)u.hitFlash=Math.max(0,u.hitFlash-dt/.12);
     var dx=u.x-u.prevX,dy=u.y-u.prevY,moved=Math.hypot(dx,dy);
     u.isMoving=u.hp>0&&moved>.0008;
@@ -1729,7 +1729,7 @@ function 畫戰鬥特效(){
         }
       });
     }else if(f.kind==="flash"){ /* 雷光螢幕白閃（約 0.15 秒） */
-      ctx.globalAlpha=.34*(1-p);ctx.fillStyle="#cfe6ff";
+      ctx.globalAlpha=.28*(1-p)*(1-p);ctx.fillStyle="#cfe6ff";
       ctx.fillRect(pos.x-view.w,pos.y-view.h,view.w*2,view.h*2);
     }else if(f.kind==="dewRain"){ /* 甘露普降：青白光雨／花瓣飄落 */
       (f.drops||[]).forEach(function(dr){
@@ -4633,7 +4633,7 @@ function 城主自動技能(u){
   if(id==="dawei"){
     B.shake=Math.max(B.shake,16);粒子(hx,hy,"#e8b64c",10);
     var cracks=[];for(var cki=0;cki<9;cki++)cracks.push({a:cki/9*Math.PI*2+Math.random()*.4,j:.16+Math.random()*.2});
-    新增戰鬥特效({kind:"whirlwind",x:hx,y:hy,t:0,life:1.65,r:4.5,cracks:cracks});
+    新增戰鬥特效({kind:"whirlwind",x:hx,y:hy,t:0,life:4.95,r:4.5,cracks:cracks});
     var healFx=0;
     guards.forEach(function(o){if(距離(o,hx,hy)<=5){回復單位(o,350,o!==u);
       if(healFx<24){治癒光點(o.x,o.y,"#7be495",3);healFx+=3;}}});
@@ -4641,8 +4641,8 @@ function 城主自動技能(u){
       if(o.hp>0&&距離(o,hx,hy)<=4.5)打單位(o,600,"skill",u);});
   }else if(id==="afeng"){
     粒子(hx,hy,"#f6d488",10);
-    新增戰鬥特效({kind:"hanFlag",x:hx,y:hy,t:0,life:3.3});
-    新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:2.4,r:7,color:"#e8b64c"});
+    新增戰鬥特效({kind:"hanFlag",x:hx,y:hy,t:0,life:9.9});
+    新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:7.2,r:7,color:"#e8b64c"});
     guards.forEach(function(o){
       套增益(o,"Atk",8,1.35);套增益(o,"Haste",8,1.25);回復單位(o,200,o!==u);
       o.afengBuffT=8;});
@@ -4656,8 +4656,8 @@ function 城主自動技能(u){
     strikePts.forEach(function(pt){pt.jitter=[];
       for(var ji=0;ji<5;ji++)pt.jitter.push(Math.random()*2-1);
       粒子(pt.x,pt.y,"#bfe3ff",5);});
-    新增戰鬥特效({kind:"lightning",x:hx,y:hy,t:0,life:1.35,points:strikePts});
-    新增戰鬥特效({kind:"flash",x:hx,y:hy,t:0,life:.45});
+    新增戰鬥特效({kind:"lightning",x:hx,y:hy,t:0,life:4.05,points:strikePts});
+    新增戰鬥特效({kind:"flash",x:hx,y:hy,t:0,life:1.35});
     attackers.slice().forEach(function(o){
       if(o.hp>0&&距離(o,hx,hy)<=4.2)打單位(o,900,"skill",u);});
   }else if(id==="qianhui"){
@@ -4668,21 +4668,21 @@ function 城主自動技能(u){
     新增戰鬥特效({kind:"dewRain",x:hx,y:hy,t:0,life:8.0,r:6,drops:drops});
     var pillarFx=0;
     guards.forEach(function(o){
-      if(距離(o,hx,hy)<=6){回復單位(o,550,o!==u);套護盾(o,8,.7);
-        o.qianhuiShieldT=8;
+      if(距離(o,hx,hy)<=6){回復單位(o,150,true);套護盾(o,8,.7);
+        o.qianhuiShieldT=8;o.qianhuiHealT=8;o.qianhuiHealAcc=0;o.qianhuiHealPerSec=100;
         if(pillarFx<12){新增戰鬥特效({kind:"healPillar",x:o.x,y:o.y,unit:o,t:0,life:8.0});pillarFx++;}}});
   }else if(id==="shi"){
     粒子(hx,hy,"#e8b64c",12);
-    新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:1.8,r:2.2,color:"#b8860b"});
+    新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:5.4,r:2.2,color:"#b8860b"});
     var taunted=attackers.filter(function(o){return 距離(o,hx,hy)<=6;}).slice(0,8);
     taunted.forEach(function(o){o.aggroGuard=u;o.aggroT=8;});
     if(taunted.length)
-      新增戰鬥特效({kind:"tauntLines",x:hx,y:hy,t:0,life:3.0,
+      新增戰鬥特效({kind:"tauntLines",x:hx,y:hy,t:0,life:9.0,
         targets:taunted.map(function(o){return{x:o.x,y:o.y};})});
     套護盾(u,8,.4);u.tauntT=8;回復單位(u,600,false);
   }else if(id==="wen"){
     粒子(hx,hy,"#ffd166",10);
-    新增戰鬥特效({kind:"drumWaves",x:hx,y:hy,t:0,life:2.85,r:6.5});
+    新增戰鬥特效({kind:"drumWaves",x:hx,y:hy,t:0,life:8.55,r:6.5});
     guards.forEach(function(o){
       if(距離(o,hx,hy)<=6.5){套增益(o,"Move",6,1.45);套增益(o,"Haste",6,1.4);
         o.wenBuffT=6;}});
@@ -4692,12 +4692,12 @@ function 城主自動技能(u){
     設定朝向(u,tgt.x-hx,tgt.y-hy);
     觸發技能動畫(u);觸發攻擊動畫(u,tgt.x,tgt.y);
     粒子(hx,hy,"#7fe7d2",8);
-    新增戰鬥特效({kind:"snipeMark",x:tgt.x,y:tgt.y,t:0,life:1.5});
+    新增戰鬥特效({kind:"snipeMark",x:tgt.x,y:tgt.y,t:0,life:4.5});
     for(var i=0;i<3;i++)
       B.projectiles.push({x:hx,y:hy,tx:tgt.x+(i-1)*.22,ty:tgt.y+(i-1)*.14,t:0,
         dur:.28+i*.07,dmg:0,from:"none",splash:0,kind:"arrow",hero:true,pierce:true,
         color:"#7fe7d2",color2:"#ffd166"});
-    新增戰鬥特效({kind:"pierceCrack",x:tgt.x,y:tgt.y,t:0,life:1.5});
+    新增戰鬥特效({kind:"pierceCrack",x:tgt.x,y:tgt.y,t:0,life:4.5});
     粒子(tgt.x,tgt.y,"#7fe7d2",14);波紋(tgt.x,tgt.y,"rgba(127,231,210,");
     [367,367,366].forEach(function(dmg){if(tgt.hp>0)打單位(tgt,dmg,"skill",u);});
   }
@@ -4735,6 +4735,16 @@ function 戰鬥更新(dt){
     ["buffAtkT","buffHasteT","buffMoveT","shieldT","tauntT","aggroT","afengBuffT","qianhuiShieldT","wenBuffT"].forEach(function(k){
       if(u[k]>0)u[k]=Math.max(0,u[k]-dt);
     });
+    if(u.qianhuiHealT>0&&u.hp>0){
+      u.qianhuiHealT=Math.max(0,u.qianhuiHealT-dt);
+      u.qianhuiHealAcc=(u.qianhuiHealAcc||0)+dt;
+      while(u.qianhuiHealAcc>=1){
+        u.qianhuiHealAcc-=1;
+        var qh=回復單位(u,u.qianhuiHealPerSec||100,true);
+        if(qh>0)治癒光點(u.x,u.y,"#7be495",2);
+      }
+      if(u.qianhuiHealT<=0)u.qianhuiHealAcc=0;
+    }
   });
   if(B.shake>0)B.shake=Math.max(0,B.shake-dt*26);
   B.effects=B.effects.filter(function(e){e.t-=dt*1.4;e.r+=dt*7;return e.t>0;});
@@ -4961,7 +4971,7 @@ function 施放技能(heroId){
     /* 霸王斬：自身與周圍友軍回血 +350，半徑 4.5 格內敵方建築 600 傷害 */
     B.shake=16;招式亮字(hx,hy-1,"霸王斬！");粒子(hx,hy,"#e8b64c",10);
     var cracks=[];for(var cki=0;cki<9;cki++)cracks.push({a:cki/9*Math.PI*2+Math.random()*.4,j:.16+Math.random()*.2});
-    新增戰鬥特效({kind:"whirlwind",x:hx,y:hy,t:0,life:1.65,r:4.5,cracks:cracks});
+    新增戰鬥特效({kind:"whirlwind",x:hx,y:hy,t:0,life:4.95,r:4.5,cracks:cracks});
     var healFx=0;
     友軍清單().forEach(function(o){if(距離(o,hx,hy)<=5){回復單位(o,350,o!==u);
       if(healFx<24){治癒光點(o.x,o.y,"#7be495",3);healFx+=3;}}});
@@ -4974,8 +4984,8 @@ function 施放技能(heroId){
   }else if(heroId==="afeng"){
     /* 漢旗號令：全場友軍 8 秒攻擊力 +35%、攻速 +25%，回復 200 */
     招式亮字(hx,hy-1,"漢旗號令！");粒子(hx,hy,"#f6d488",10);
-    新增戰鬥特效({kind:"hanFlag",x:hx,y:hy,t:0,life:3.3});
-    新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:2.4,r:7,color:"#e8b64c"});
+    新增戰鬥特效({kind:"hanFlag",x:hx,y:hy,t:0,life:9.9});
+    新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:7.2,r:7,color:"#e8b64c"});
     友軍清單().forEach(function(o){
       套增益(o,"Atk",8,1.35);套增益(o,"Haste",8,1.25);回復單位(o,200,o!==u);
       o.afengBuffT=8; /* 純視覺：淡金光環計時 */
@@ -4992,8 +5002,8 @@ function 施放技能(heroId){
     strikePts.forEach(function(pt){pt.jitter=[];
       for(var ji=0;ji<5;ji++)pt.jitter.push(Math.random()*2-1);
       粒子(pt.x,pt.y,"#bfe3ff",5);});
-    新增戰鬥特效({kind:"lightning",x:hx,y:hy,t:0,life:1.35,points:strikePts});
-    新增戰鬥特效({kind:"flash",x:hx,y:hy,t:0,life:.45});
+    新增戰鬥特效({kind:"lightning",x:hx,y:hy,t:0,life:4.05,points:strikePts});
+    新增戰鬥特效({kind:"flash",x:hx,y:hy,t:0,life:1.35});
     B.buildings.slice().forEach(function(b){
       if(!B.over&&b.hp>0&&建築距離(u,b)<=4.2)
         傷害建築(b,b.type==="wall"?1350:900);
@@ -5010,26 +5020,26 @@ function 施放技能(heroId){
     新增戰鬥特效({kind:"dewRain",x:hx,y:hy,t:0,life:8.0,r:6,drops:drops});
     var pillarFx=0;
     友軍清單().forEach(function(o){
-      if(距離(o,hx,hy)<=6){回復單位(o,550,o!==u);套護盾(o,8,.7);
-        o.qianhuiShieldT=8; /* 純視覺：護盾弧圈計時 */
+      if(距離(o,hx,hy)<=6){回復單位(o,150,true);套護盾(o,8,.7);
+        o.qianhuiShieldT=8;o.qianhuiHealT=8;o.qianhuiHealAcc=0;o.qianhuiHealPerSec=100;
         if(pillarFx<12){新增戰鬥特效({kind:"healPillar",x:o.x,y:o.y,unit:o,t:0,life:8.0});pillarFx++;}}
     });
-    toast("甘露普降！範圍友軍回復 550，8 秒減傷 30%");
+    toast("甘露普降！範圍友軍立即回復 150，持續 8 秒每秒補血 100、減傷 30%");
   }else if(heroId==="shi"){
     /* 不動如山：自身 8 秒減傷 60%＋回復 600，嘲諷半徑 6 格內箭塔／砲塔 */
     招式亮字(hx,hy-1,"不動如山！");粒子(hx,hy,"#e8b64c",12);
-    新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:1.8,r:2.2,color:"#b8860b"});
+    新增戰鬥特效({kind:"ringWave",x:hx,y:hy,t:0,life:5.4,r:2.2,color:"#b8860b"});
     var tauntTargets=B.buildings.filter(function(b){
       return b.hp>0&&(b.type==="arrow"||b.type==="cannon")&&建築距離(u,b)<=6;
     }).map(function(b){return 建築中心(b);});
     if(tauntTargets.length)
-      新增戰鬥特效({kind:"tauntLines",x:hx,y:hy,t:0,life:3.0,targets:tauntTargets});
+      新增戰鬥特效({kind:"tauntLines",x:hx,y:hy,t:0,life:9.0,targets:tauntTargets});
     套護盾(u,8,.4);u.tauntT=8;回復單位(u,600,false);
     toast("不動如山！小愷 8 秒減傷 60%、回復 600，嘲諷周圍防禦塔");
   }else if(heroId==="wen"){
     /* 震天戰鼓：半徑 6.5 格內友軍 6 秒移速 +45%、攻速 +40% */
     招式亮字(hx,hy-1,"震天戰鼓！");粒子(hx,hy,"#ffd166",10);
-    新增戰鬥特效({kind:"drumWaves",x:hx,y:hy,t:0,life:2.85,r:6.5});
+    新增戰鬥特效({kind:"drumWaves",x:hx,y:hy,t:0,life:8.55,r:6.5});
     友軍清單().forEach(function(o){
       if(距離(o,hx,hy)<=6.5){套增益(o,"Move",6,1.45);套增益(o,"Haste",6,1.4);
         o.wenBuffT=6; /* 純視覺：疾風殘影計時 */}
@@ -5047,12 +5057,12 @@ function 施放技能(heroId){
     設定朝向(u,tc.x-hx,tc.y-hy);
     觸發技能動畫(u);觸發攻擊動畫(u,tc.x,tc.y); /* 青金箭陣光環＋後座力 */
     招式亮字(hx,hy-1,"百步穿楊！");粒子(hx,hy,"#7fe7d2",8);
-    新增戰鬥特效({kind:"snipeMark",x:tc.x,y:tc.y,t:0,life:1.5});
+    新增戰鬥特效({kind:"snipeMark",x:tc.x,y:tc.y,t:0,life:4.5});
     for(var i=0;i<3;i++) /* 三連貫穿光箭：加粗拉長流光尾跡 */
       B.projectiles.push({x:hx,y:hy,tx:tc.x+(i-1)*.22,ty:tc.y+(i-1)*.14,t:0,
         dur:.28+i*.07,dmg:0,from:"none",splash:0,kind:"arrow",hero:true,pierce:true,
         color:"#7fe7d2",color2:"#ffd166"});
-    新增戰鬥特效({kind:"pierceCrack",x:tc.x,y:tc.y,t:0,life:1.5});
+    新增戰鬥特效({kind:"pierceCrack",x:tc.x,y:tc.y,t:0,life:4.5});
     粒子(tc.x,tc.y,"#7fe7d2",14);波紋(tc.x,tc.y,"rgba(127,231,210,");
     飄字(tc.x,tgt.y-.35,"-1100","#ffb199",.52);
     傷害建築(tgt,1100);
