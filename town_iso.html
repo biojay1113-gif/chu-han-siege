@@ -37,29 +37,75 @@ button.on{outline:2px solid var(--gold);color:var(--gold2)}
 button:disabled{opacity:.42;cursor:not-allowed}
 /* ===== 頂部懸浮資源條 ===== */
 #topbar{position:absolute;left:8px;right:8px;top:calc(8px + var(--safe-t));z-index:20;
-  display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:7px 9px;border-radius:14px;
   background:var(--glass);border:1px solid var(--line);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden}
-.res{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut);min-width:0}
+.topRow{display:flex;align-items:center;gap:7px;width:100%;min-width:0}
+.topRes{justify-content:space-between}
+.topActs{display:grid;grid-template-columns:1.18fr 1fr 1fr;gap:6px;width:100%}
+.res{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut);min-width:0;flex:0 0 auto}
 .res .ic{display:inline-flex;width:22px;height:22px;flex:0 0 auto;align-items:center;justify-content:center;
   background:var(--red);color:#fff;border-radius:6px;font-size:13px;font-weight:700}
-.res b{font-size:16px;color:var(--gold2);font-variant-numeric:tabular-nums}
-.res .sub{font-size:11.5px}
+.res b{font-size:15.5px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.res .sub{font-size:11px}
 #fundsWrap{flex:1 1 auto;min-width:0}
+#fundsWrap>span:last-child{flex:1 1 auto;min-width:0}
 #fundsBar{display:block;height:5px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;margin-top:3px;min-width:44px}
 #fundsBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#c9932c,var(--gold2));border-radius:3px}
-#setBtn{flex:0 0 auto;min-height:36px;padding:6px 10px;font-size:13.5px;border-radius:10px}
-#builderBtn{flex:0 0 auto;min-height:36px;padding:6px 9px;font-size:13.5px;border-radius:10px;font-weight:700;color:var(--gold2)}
+#ingotBtn{flex:0 0 auto;min-height:32px;padding:4px 8px;font-size:13px;border-radius:10px;font-weight:700;
+  color:#ffe9a8;background:linear-gradient(180deg,rgba(145,88,20,.92),rgba(88,48,12,.92));
+  border-color:rgba(242,199,98,.62);display:inline-flex;align-items:center;gap:4px}
+#ingotBtn b{font-size:14.5px;color:#fff4c8;font-variant-numeric:tabular-nums}
+#ingotBtn .plus{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;
+  border-radius:50%;background:rgba(242,199,98,.25);color:#ffe7a0;font-size:12px;line-height:1}
+#builderBtn{flex:0 0 auto;min-height:32px;padding:4px 8px;font-size:13px;border-radius:10px;font-weight:700;color:var(--gold2)}
 #builderBtn .lbl{font-size:12px}
-@media (max-width:480px){#builderBtn{padding:6px 7px;font-size:12.5px}#builderBtn .lbl{display:none}#pvpBtn .lbl{display:none}.netHudBtn{padding:6px 7px;font-size:12.5px}}
-.shopRow{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:10px 0;padding:10px 12px;border:1px solid rgba(212,167,84,.28);border-radius:10px;background:rgba(0,0,0,.2);text-align:left}
-.shopRow .grow{flex:none;min-width:0;line-height:1.45}
-.shopRow button{width:100%;margin-top:0;flex:none;font-size:15px;padding:10px 12px;white-space:normal}
-.modal .box{max-height:88vh;overflow-y:auto}
-body.battle #topbar{display:none}
+.topActs button{width:100%;max-width:none !important;min-height:36px;padding:5px 8px;font-size:13px;border-radius:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#setBtn{flex:0 0 auto}
+#subHud{position:absolute;left:8px;right:8px;top:calc(100px + var(--safe-t));z-index:19;
+  display:flex;align-items:center;gap:6px;pointer-events:none}
+#subHud>*{pointer-events:auto}
+.subStats{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:4px 8px;border-radius:11px;
+  background:rgba(22,15,10,.78);border:1px solid rgba(212,167,82,.35);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.subStats .res{font-size:12px;gap:4px}
+.subStats .res .ic{width:18px;height:18px;font-size:11px;border-radius:5px}
+.subStats .res b{font-size:13.5px}
+.subStats .res .sub{font-size:10.5px}
+#buildQueueBar{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;
+  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#buildQueueBar::-webkit-scrollbar{display:none}
+.bqEmpty{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;min-height:28px;border-radius:11px;
+  background:rgba(22,15,10,.72);border:1px solid rgba(212,167,82,.28);color:var(--mut);font-size:12px;
+  white-space:nowrap;flex:0 0 auto}
+.bqItem{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px 9px;min-height:30px;min-width:118px;
+  border-radius:11px;background:rgba(36,24,13,.88);border:1px solid rgba(235,186,88,.55);
+  color:#f7ead0;font-size:11.5px;text-align:left;white-space:nowrap;flex:0 0 auto;
+  box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.bqTop{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+.bqName{font-weight:700;color:#ffe4a3;overflow:hidden;text-overflow:ellipsis;max-width:96px}
+.bqTime{font-variant-numeric:tabular-nums;color:#fff;font-weight:700;font-size:11.5px}
+.bqProg{display:block;width:100%;height:3px;border-radius:2px;background:rgba(0,0,0,.55);overflow:hidden}
+.bqProg i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#e0a332,#ffe28a);border-radius:2px}
+@media (max-width:420px){
+  #builderBtn .lbl{display:none}
+  #ingotBtn{padding:4px 7px;font-size:12.5px}
+  #builderBtn{padding:4px 7px;font-size:12.5px}
+  .topActs button{font-size:12.5px;padding:5px 6px}
+}
+@media (min-width:760px){
+  #topbar{flex-direction:row;align-items:center;gap:10px;padding:7px 10px}
+  .topRes{flex:1 1 auto;width:auto}
+  .topActs{display:flex;flex:0 0 auto;width:auto;gap:8px}
+  .topActs button{width:auto;padding:6px 11px;font-size:13.5px}
+  #subHud{top:calc(62px + var(--safe-t))}
+  #setMenu{top:calc(62px + var(--safe-t))}
+  #hint{top:calc(102px + var(--safe-t))}
+}
+body.battle #topbar,body.battle #subHud{display:none}
 /* ===== 設定／工具選單 ===== */
-#setMenu{position:absolute;right:8px;top:calc(62px + var(--safe-t));z-index:40;width:230px;
+#setMenu{position:absolute;right:8px;top:calc(98px + var(--safe-t));z-index:40;width:230px;
   background:rgba(30,21,13,.96);border:1px solid var(--gold);border-radius:14px;padding:8px;
   box-shadow:0 16px 40px rgba(0,0,0,.6);
   display:none;transform-origin:top right}
@@ -68,7 +114,7 @@ body.battle #topbar{display:none}
 #setMenu button{display:block;width:100%;text-align:left;margin:4px 0;min-height:42px;font-size:14.5px}
 #setInfo{color:var(--mut);font-size:12px;line-height:1.6;padding:4px 6px 2px;white-space:normal}
 /* ===== 提示膠囊 ===== */
-#hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(62px + var(--safe-t));z-index:15;
+#hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(138px + var(--safe-t));z-index:15;
   max-width:min(94vw,560px);background:rgba(20,14,8,.78);border:1px solid rgba(232,182,76,.5);
   color:#ffe9bb;border-radius:999px;padding:6px 14px;font-size:13px;text-align:center;pointer-events:none;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -340,8 +386,7 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
 .logRow .trophy{flex:0 0 auto;color:var(--gold2);font-size:15px}
 .tag{font-style:normal;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:6px;background:#3b4f6b;color:#dfeaff}
 .pvpStars{font-size:34px !important;color:var(--gold2) !important;letter-spacing:.12em;margin:0 !important}
-@media (max-width:480px){.netHudBtn{padding:6px 7px;font-size:12px;max-width:112px}}
-@media (max-width:380px){#pvpBtn .lbl{display:none}}
+/* 頂欄已改為雙排響應式排版，按鈕完整顯示 */
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -350,16 +395,27 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
   <canvas id="cv"></canvas>
 
   <div id="topbar">
-    <div class="res" id="fundsWrap"><span class="ic">金</span>
-      <span><b id="stFunds">800</b> <span class="sub" id="stRate"></span>
-      <span id="fundsBar"><i id="fundsFill"></i></span></span>
+    <div class="topRow topRes">
+      <div class="res" id="fundsWrap"><span class="ic">金</span>
+        <span><b id="stFunds">800</b> <span class="sub" id="stRate"></span>
+        <span id="fundsBar"><i id="fundsFill"></i></span></span>
+      </div>
+      <button id="ingotBtn" type="button" title="元寶（儲值點數）">💎 <b id="stIngots">0</b><span class="plus">+</span></button>
+      <button id="builderBtn" type="button" title="工人與加速沙漏商店">🔨 <span id="stBuilders">1/1</span><span class="lbl"> 工人</span></button>
+  var ibtn=document.getElementById("ingotBtn");if(ibtn)ibtn.onclick=function(){if(mode==="battle")return;setMenu.classList.remove("open");開商店();};
     </div>
-    <div class="res"><span class="ic">軍</span><b id="stPop">30</b><span class="sub" id="stPopCap"></span></div>
-    <div class="res"><span class="ic">城</span><b id="stMain">Lv1</b></div>
-    <button id="builderBtn" type="button" title="工人與加速沙漏商店">🔨 <span id="stBuilders">1/1</span><span class="lbl"> 工坊</span></button>
-    <button id="acctBtn" class="netHudBtn" type="button">👤 登入/註冊</button>
-    <button id="pvpBtn" class="netHudBtn" type="button">⚔️<span class="lbl"> 玩家對戰</span></button>
-    <button id="setBtn" type="button">設定／工具</button>
+    <div class="topRow topActs">
+      <button id="acctBtn" class="netHudBtn" type="button">👤 登入/註冊</button>
+      <button id="pvpBtn" class="netHudBtn" type="button">⚔️<span class="lbl"> 玩家對戰</span></button>
+      <button id="setBtn" type="button">⚙️ 設定／工具</button>
+    </div>
+  </div>
+  <div id="subHud">
+    <div class="subStats">
+      <div class="res"><span class="ic">軍</span><b id="stPop">30</b><span class="sub" id="stPopCap"></span></div>
+      <div class="res"><span class="ic">城</span><b id="stMain">Lv1</b></div>
+    </div>
+    <div id="buildQueueBar" aria-label="建造佇列"></div>
   </div>
 
   <div id="setMenu">
@@ -492,7 +548,7 @@ function 預設城鎮(){
   add("barracks",8,13); add("arrow",5,5); add("arrow",13,5); add("cannon",12,11);
   var wallPos=[[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[4,7],[4,8],[4,9],[15,7],[15,8],[15,9],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12]];
   wallPos.forEach(function(p){add("wall",p[0],p[1]);});
-  return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},heroes:[],lordHero:null,builders:1,hourglasses:{m5:0,m15:0,h1:0},savedAt:Date.now()};
+  return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},heroes:[],lordHero:null,ingots:0,builders:1,hourglasses:{m5:0,m15:0,h1:0},savedAt:Date.now()};
 }
 function 主城(){return S.buildings.filter(function(b){return b.type==="main"})[0];}
 function 主城等級(){var m=主城();return m?m.lv:1;}
@@ -662,6 +718,7 @@ function 正規化工人沙漏(d){
   if(!d||typeof d!=="object")return d;
   var n=Math.floor(Number(d.builders)||1);
   d.builders=Math.max(1,Math.min(5,n));
+  d.ingots=Math.max(0,Math.floor(Number(d.ingots)||0));
   var h=(d.hourglasses&&typeof d.hourglasses==="object")?d.hourglasses:{};
   d.hourglasses={m5:Math.max(0,Math.floor(Number(h.m5)||0)),
                  m15:Math.max(0,Math.floor(Number(h.m15)||0)),
@@ -806,7 +863,10 @@ function 開商店(){
   var m=document.getElementById("modal"),box=document.getElementById("modalBox");
   var full=S.builders>=5;
   box.innerHTML="<h2>🛠️ 商店／工坊</h2>"+
-    "<p>🔨 工人：閒置 "+閒置工人()+"／總數 "+S.builders+" 位（施工中 "+施工中數量()+" 座）</p>"+
+    "<p>💎 元寶（儲值點數）：<b>"+(S.ingots|0)+"</b>　｜　🔨 工人：閒置 "+閒置工人()+"／總數 "+S.builders+" 位（施工中 "+施工中數量()+" 座）</p>"+
+    "<div class='shopRow'><span class='grow'><b>💎 元寶儲值（目前 "+(S.ingots|0)+"）</b><br>"+
+    "<small>正式版：課金儲值點數（預留，可用於招募工人、購買加速沙漏與限定禮包）</small></span>"+
+    "<button id='shopIngot' class='gold' type='button'>測試版免費領取 +100 元寶</button></div>"+
     "<div class='shopRow'><span class='grow'><b>工人招募（"+S.builders+" / 5 位）</b><br>"+
     "<small>正式版：課金招募（預留）・每位工人可同時施工一座建築</small></span>"+
     "<button id='shopBuilder' class='gold' type='button'"+(full?" disabled":"")+">"+
@@ -819,6 +879,11 @@ function 開商店(){
     "<button id='shopClose' type='button'>關閉</button>";
   m.style.display="flex";
   document.getElementById("shopClose").onclick=function(){m.style.display="none";};
+  var ib=document.getElementById("shopIngot");
+  if(ib)ib.onclick=function(){
+    S.ingots=(S.ingots|0)+100;存檔();刷新();開商店();
+    toast("💎 已領取測試元寶 +100，目前 "+S.ingots);
+  };
   var bb=document.getElementById("shopBuilder");
   if(bb)bb.onclick=function(){
     if(S.builders>=5){toast("工人已達上限 5 位");return;}
@@ -3111,6 +3176,47 @@ function 畫地圖(){
   ctx.setTransform(1,0,0,1,0,0);
 }
 /* ===== 介面刷新（嚴格原則：每秒計時器只呼叫 刷新數值，不重建按鈕 DOM） ===== */
+var _lastBqKey="";
+function 更新建造佇列(){
+  var bar=document.getElementById("buildQueueBar");
+  if(!bar)return;
+  var list=S.buildings.filter(施工中).sort(function(a,b){return (a.buildEndAt||0)-(b.buildEndAt||0);});
+  var key=list.length?list.map(function(b){return b.id+":"+b.buildTargetLv+":"+(b.isNewBuild?1:0);}).join("|"):"idle:"+閒置工人()+"/"+S.builders;
+  if(key!==_lastBqKey){
+    _lastBqKey=key;
+    if(!list.length){
+      bar.innerHTML="<button type='button' class='bqEmpty' id='bqIdleBtn'>🔨 建造佇列：空閒（"+閒置工人()+"/"+S.builders+" 待命）</button>";
+      var idleBtn=document.getElementById("bqIdleBtn");
+      if(idleBtn)idleBtn.onclick=function(){if(mode==="battle")return;開商店();};
+    }else{
+      bar.innerHTML=list.map(function(b){
+        var d=建築[b.type]||{名:"建築"};
+        var tag=b.isNewBuild?"新建":("Lv"+b.buildTargetLv);
+        return "<button type='button' class='bqItem' data-bid='"+b.id+"' title='點擊選取並加速施工'>"+
+          "<span class='bqTop'><span class='bqName'>🔨 "+d.名+" "+tag+"</span>"+
+          "<span class='bqTime' data-bt='"+b.id+"'>"+倒數文字(施工剩餘秒(b))+"</span></span>"+
+          "<span class='bqProg'><i data-bp='"+b.id+"' style='width:"+Math.round(施工進度(b)*100)+"%'></i></span></button>";
+      }).join("");
+      bar.querySelectorAll(".bqItem").forEach(function(el){
+        el.onclick=function(){
+          if(mode==="battle")return;
+          var bid=el.getAttribute("data-bid"),tb=找建築(bid);
+          if(!tb)return;
+          selId=tb.id;placing=null;movingId=null;ghost=null;
+          開抽屜("building");刷新();
+        };
+      });
+    }
+    return;
+  }
+  /* 佇列名單未變：只就地刷新倒數文字與進度條，不重建 DOM */
+  list.forEach(function(b){
+    var te=bar.querySelector("[data-bt='"+b.id+"']");
+    if(te)te.textContent=倒數文字(施工剩餘秒(b));
+    var pe=bar.querySelector("[data-bp='"+b.id+"']");
+    if(pe)pe.style.width=Math.round(施工進度(b)*100)+"%";
+  });
+}
 function 更新狀態列(){
   document.getElementById("stFunds").textContent=Math.floor(S.funds);
   document.getElementById("stRate").textContent="+"+每分鐘產量()+"/分";
@@ -3120,6 +3226,9 @@ function 更新狀態列(){
   document.getElementById("stMain").textContent="Lv"+主城等級();
   var bw=document.getElementById("stBuilders");
   if(bw)bw.textContent=閒置工人()+"/"+S.builders;
+  var ig=document.getElementById("stIngots");
+  if(ig)ig.textContent=String(S.ingots|0);
+  更新建造佇列();
   document.getElementById("setInfo").textContent=
     (mode==="battle"?"攻城中":mode==="edit"?"編輯城鎮":"城鎮經營")+"・主城稅收 "+稅收表[主城等級()-1]+"/分"+
     "・資金上限 "+資金上限()+"・科技 攻"+S.tech.atk+" 防"+S.tech.def+" 血"+S.tech.hp+
@@ -4903,7 +5012,7 @@ function 存檔簽章(d){
       b.type==="drill"?正規化校場駐軍(b.garrison,b.lv):null,
       b.buildEndAt||0,b.buildTargetLv||0,b.isNewBuild?1:0];}),
     t:d.troops,k:d.tech,h:d.heroes,f:Math.floor((Number(d.funds)||0)/100),
-    w:d.builders,hg:d.hourglasses,lord:d.lordHero||null});}catch(e){return String(Math.random());}}
+    w:d.builders,ing:d.ingots||0,hg:d.hourglasses,lord:d.lordHero||null});}catch(e){return String(Math.random());}}
 function 合併存檔(cloud,cloudUpdatedAt){
   轉換舊城門(cloud&&cloud.buildings); /* 比對簽章前先轉換，避免舊類型造成假差異 */
   cloudUpdatedAt=cloudUpdatedAt||NET.cloudUpdatedAt||0;
