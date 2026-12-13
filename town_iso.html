@@ -70,21 +70,33 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .subStats .res .ic{width:18px;height:18px;font-size:11px;border-radius:5px}
 .subStats .res b{font-size:13.5px}
 .subStats .res .sub{font-size:10.5px}
-#buildQueueBar{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;
-  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#buildQueueBar::-webkit-scrollbar{display:none}
-.bqEmpty{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;min-height:28px;border-radius:11px;
-  background:rgba(22,15,10,.72);border:1px solid rgba(212,167,82,.28);color:var(--mut);font-size:12px;
-  white-space:nowrap;flex:0 0 auto}
-.bqItem{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px 9px;min-height:30px;min-width:118px;
-  border-radius:11px;background:rgba(36,24,13,.88);border:1px solid rgba(235,186,88,.55);
-  color:#f7ead0;font-size:11.5px;text-align:left;white-space:nowrap;flex:0 0 auto;
-  box-shadow:0 4px 12px rgba(0,0,0,.35)}
-.bqTop{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
-.bqName{font-weight:700;color:#ffe4a3;overflow:hidden;text-overflow:ellipsis;max-width:96px}
-.bqTime{font-variant-numeric:tabular-nums;color:#fff;font-weight:700;font-size:11.5px}
+#bqToggle{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;min-height:28px;border-radius:11px;
+  background:rgba(22,15,10,.82);border:1px solid rgba(212,167,82,.42);color:#f7ead0;font-size:12px;font-weight:700;
+  white-space:nowrap;flex:0 0 auto;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#bqToggle.has-active{background:rgba(38,25,13,.9);border-color:rgba(242,199,98,.78);color:#ffe4a3}
+#bqToggle .bqTimeBadge{font-variant-numeric:tabular-nums;color:#fff;font-weight:700;font-size:11.5px}
+#bqToggle .bqArrow{display:inline-block;font-size:10px;opacity:.8;transition:transform .16s ease}
+#bqToggle.open .bqArrow{transform:rotate(180deg)}
+#bqDropdown{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:25;display:none;
+  padding:8px;border-radius:13px;background:rgba(22,15,10,.94);border:1px solid rgba(235,186,88,.55);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,.55);
+  grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:6px;max-height:42dvh;overflow-y:auto}
+#bqDropdown.open{display:grid}
+.bqEmptyRow{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:4px 6px;color:var(--mut);font-size:12px}
+.bqEmptyRow button{flex:0 0 auto;padding:4px 10px;min-height:26px;font-size:12px;border-radius:8px;
+  background:rgba(138,83,20,.65);border:1px solid rgba(242,199,98,.55);color:#fff4c8;font-weight:700}
+.bqItem{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 8px;min-height:36px;min-width:0;width:100%;
+  border-radius:10px;background:rgba(42,28,15,.92);border:1px solid rgba(235,186,88,.52);
+  color:#f7ead0;font-size:11.5px;text-align:left;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.bqTop{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0}
+.bqName{font-weight:700;color:#ffe4a3;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+.bqTime{font-variant-numeric:tabular-nums;color:#fff;font-weight:700;font-size:11.5px;flex:0 0 auto}
 .bqProg{display:block;width:100%;height:3px;border-radius:2px;background:rgba(0,0,0,.55);overflow:hidden}
 .bqProg i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#e0a332,#ffe28a);border-radius:2px}
+@media (max-width:420px){
+  #bqDropdown{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media (max-width:420px){
   #shopBtn{padding:4px 9px;font-size:12.5px}
   .topActs button{font-size:12.5px;padding:5px 6px}
@@ -410,7 +422,7 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
         <span id="fundsBar"><i id="fundsFill"></i></span></span>
       </div>
       <div class="res" id="ingotWrap" title="元寶（儲值點數）"><span class="ic icIngot"><svg class="ingotIc" viewBox="0 0 28 20" width="18" height="13" aria-hidden="true"><defs><linearGradient id="ybG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4b8"/><stop offset="45%" stop-color="#f5c242"/><stop offset="100%" stop-color="#b87412"/></linearGradient></defs><ellipse cx="14" cy="7.2" rx="5.4" ry="4.2" fill="#ffe88a" stroke="#9c5e08" stroke-width="1.2"/><path d="M2 8.5 Q5 17.5 14 17.5 Q23 17.5 26 8.5 Q21.5 11.2 14 11.2 Q6.5 11.2 2 8.5 Z" fill="url(#ybG)" stroke="#8f5206" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 13.3 Q14 15.2 21 13.3" fill="none" stroke="#fff4bd" stroke-width="1.1" stroke-linecap="round" opacity=".8"/></svg></span><b id="stIngots">0</b></div>
-      <div class="res" id="builderWrap" title="閒置／總工人數"><span class="ic icBuild">🔨</span><b id="stBuilders">1/1</b></div>
+      <div class="res" id="builderWrap" title="閒置／總工人數"><span class="ic">工</span><b id="stBuilders">1/1</b></div>
       <button id="shopBtn" type="button">商城</button>
     </div>
     <div class="topRow topActs">
@@ -424,7 +436,8 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
       <div class="res"><span class="ic">軍</span><b id="stPop">30</b><span class="sub" id="stPopCap"></span></div>
       <div class="res"><span class="ic">城</span><b id="stMain">Lv1</b></div>
     </div>
-    <div id="buildQueueBar" aria-label="建造佇列"></div>
+    <button id="bqToggle" type="button" aria-expanded="false" aria-controls="bqDropdown"><span id="bqToggleLabel">佇列 0</span><span class="bqTimeBadge" id="bqToggleTime"></span><span class="bqArrow">▾</span></button>
+    <div id="bqDropdown" role="region" aria-label="建造與研發佇列"></div>
   </div>
 
   <div id="setMenu">
@@ -3262,23 +3275,64 @@ function 畫地圖(){
   ctx.setTransform(1,0,0,1,0,0);
 }
 /* ===== 介面刷新（嚴格原則：每秒計時器只呼叫 刷新數值，不重建按鈕 DOM） ===== */
-var _lastBqKey="";
+var _lastBqKey="",_bqOpen=false,_bqWired=false;
+function 切換佇列選單(force){
+  var dd=document.getElementById("bqDropdown"),tg=document.getElementById("bqToggle");
+  if(!dd||!tg)return;
+  _bqOpen=(typeof force==="boolean")?force:!_bqOpen;
+  dd.classList.toggle("open",_bqOpen);
+  tg.classList.toggle("open",_bqOpen);
+  tg.setAttribute("aria-expanded",_bqOpen?"true":"false");
+}
+function 綁定佇列選單(){
+  if(_bqWired)return;
+  _bqWired=true;
+  var tg=document.getElementById("bqToggle");
+  if(tg)tg.addEventListener("click",function(e){
+    e.stopPropagation();
+    if(mode==="battle")return;
+    切換佇列選單();
+  });
+  document.addEventListener("pointerdown",function(e){
+    if(!_bqOpen)return;
+    var dd=document.getElementById("bqDropdown"),t=document.getElementById("bqToggle");
+    if((dd&&dd.contains(e.target))||(t&&t.contains(e.target)))return;
+    切換佇列選單(false);
+  });
+}
 function 更新建造佇列(){
-  var bar=document.getElementById("buildQueueBar");
-  if(!bar)return;
+  綁定佇列選單();
+  var dd=document.getElementById("bqDropdown"),tg=document.getElementById("bqToggle");
+  var lbl=document.getElementById("bqToggleLabel"),tm=document.getElementById("bqToggleTime");
+  if(!dd||!tg)return;
+  if(mode==="battle"&&_bqOpen)切換佇列選單(false);
   var list=S.buildings.filter(施工中).sort(function(a,b){return (a.buildEndAt||0)-(b.buildEndAt||0);});
   正規化工人沙漏(S);
   var research=S.techResearch;
+  var cnt=list.length+(research?1:0);
+  tg.classList.toggle("has-active",cnt>0);
+  if(lbl)lbl.textContent="佇列 "+cnt;
+  if(tm){
+    if(cnt>0){
+      var secs=[];
+      if(research)secs.push(研發剩餘秒(research));
+      list.forEach(function(b){secs.push(施工剩餘秒(b));});
+      var minSec=Math.min.apply(null,secs);
+      tm.textContent="· "+倒數文字(minSec);
+    }else{
+      tm.textContent="";
+    }
+  }
   var key=(list.length?list.map(function(b){return b.id+":"+b.buildTargetLv+":"+(b.isNewBuild?1:0);}).join("|"):"idle:"+閒置工人()+"/"+S.builders)
     +(research?"|tech:"+research.key+":"+research.targetLv:"");
   if(key!==_lastBqKey){
     _lastBqKey=key;
     if(!list.length&&!research){
-      bar.innerHTML="<button type='button' class='bqEmpty' id='bqIdleBtn'>🔨 建造佇列：空閒（"+閒置工人()+"/"+S.builders+" 待命）</button>";
+      dd.innerHTML="<div class='bqEmptyRow'><span>目前無建造或研發佇列（閒置工人 "+閒置工人()+"/"+S.builders+"）</span><button type='button' id='bqIdleBtn'>商城</button></div>";
       var idleBtn=document.getElementById("bqIdleBtn");
-      if(idleBtn)idleBtn.onclick=function(){if(mode==="battle")return;開商店();};
+      if(idleBtn)idleBtn.onclick=function(){if(mode==="battle")return;切換佇列選單(false);開商店();};
     }else{
-      bar.innerHTML=(research?
+      dd.innerHTML=(research?
         "<button type='button' class='bqItem' id='bqTech' title='點擊開啟校場加速研發'>"+
         "<span class='bqTop'><span class='bqName'>📖 "+科技[research.key].名+" Lv"+research.targetLv+"</span>"+
         "<span class='bqTime' data-rt='1'>"+倒數文字(研發剩餘秒(research))+"</span></span>"+
@@ -3294,15 +3348,17 @@ function 更新建造佇列(){
       var techBtn=document.getElementById("bqTech");
       if(techBtn)techBtn.onclick=function(){
         if(mode==="battle")return;
+        切換佇列選單(false);
         var drill=S.buildings.filter(function(x){return x.type==="drill"&&!新建施工中(x);})[0]
           ||S.buildings.filter(function(x){return x.type==="drill";})[0];
         if(!drill){toast("校場已被拆除，研發仍會自動完成；重建校場後可加速");return;}
         selId=drill.id;placing=null;movingId=null;ghost=null;
         開抽屜("building");刷新();
       };
-      bar.querySelectorAll(".bqItem[data-bid]").forEach(function(el){
+      dd.querySelectorAll(".bqItem[data-bid]").forEach(function(el){
         el.onclick=function(){
           if(mode==="battle")return;
+          切換佇列選單(false);
           var bid=el.getAttribute("data-bid"),tb=找建築(bid);
           if(!tb)return;
           selId=tb.id;placing=null;movingId=null;ghost=null;
@@ -3314,15 +3370,15 @@ function 更新建造佇列(){
   }
   /* 佇列名單未變：只就地刷新倒數文字與進度條，不重建 DOM */
   if(research){
-    var rte=bar.querySelector("[data-rt='1']");
+    var rte=dd.querySelector("[data-rt='1']");
     if(rte)rte.textContent=倒數文字(研發剩餘秒(research));
-    var rpe=bar.querySelector("[data-rp='1']");
+    var rpe=dd.querySelector("[data-rp='1']");
     if(rpe)rpe.style.width=Math.round(研發進度(research)*100)+"%";
   }
   list.forEach(function(b){
-    var te=bar.querySelector("[data-bt='"+b.id+"']");
+    var te=dd.querySelector("[data-bt='"+b.id+"']");
     if(te)te.textContent=倒數文字(施工剩餘秒(b));
-    var pe=bar.querySelector("[data-bp='"+b.id+"']");
+    var pe=dd.querySelector("[data-bp='"+b.id+"']");
     if(pe)pe.style.width=Math.round(施工進度(b)*100)+"%";
   });
 }
