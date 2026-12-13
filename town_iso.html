@@ -3725,7 +3725,6 @@ function 畫建築抽屜(){
     if(b.dir==="ne"||b.dir==="nw")html+="<button id='pAutoDir'>恢復自動相連</button>";
   }
   if(b.type==="house")html+="<button id='pCollect'>收取 "+Math.floor(b.stored||0)+" 資金</button>";
-  if(b.type!=="main"&&!building)html+="<button id='pDemo'>拆除（退 "+(b.type==="wall"?5:Math.floor(投入資金(b)*.5))+"）</button>";
   html+="</div>";
   if(b.type==="main"&&b.lv<5&&!building){var cond=主城升級條件(b.lv+1);
     html+="<p>升 Lv"+(b.lv+1)+" 條件："+cond.map(function(x){return (x[1]?"✓ ":"✗ ")+x[0];}).join("、")+
@@ -3797,6 +3796,8 @@ function 畫建築抽屜(){
       }
       html+="<div class='qitem'><span style='flex:1'>"+t.名+" Lv"+lv+"：目前 +"+t.加成[lv]+"%"+(lv<5?" → Lv"+(lv+1)+" +"+t.加成[lv+1]+"%":"（滿級）")+"</span>"+btn+"</div>";});
   }
+  /* 拆除很少用，移到視窗最下方，避免連續使用沙漏完工後失手點到 */
+  if(b.type!=="main"&&!building)html+="<div class='row' style='margin-top:18px'><button id='pDemo'>拆除（退 "+(b.type==="wall"?5:Math.floor(投入資金(b)*.5))+"）</button></div>";
   c.innerHTML=html;
   c.scrollTop=sheetScrollReset?0:prevScroll;sheetScrollReset=false;
   function on(id,fn){var e=document.getElementById(id);if(e)e.onclick=fn;}
