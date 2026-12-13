@@ -53,9 +53,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
 #builderBtn{flex:0 0 auto;min-height:36px;padding:6px 9px;font-size:13.5px;border-radius:10px;font-weight:700;color:var(--gold2)}
 #builderBtn .lbl{font-size:12px}
 @media (max-width:480px){#builderBtn{padding:6px 7px;font-size:12.5px}#builderBtn .lbl{display:none}#pvpBtn .lbl{display:none}.netHudBtn{padding:6px 7px;font-size:12.5px}}
-.shopRow{display:flex;align-items:center;gap:8px;margin:10px 0;text-align:left}
-.shopRow .grow{flex:1;min-width:0}
-.shopRow button{width:auto;margin-top:0;flex:0 0 auto;font-size:14.5px;padding:9px 12px}
+.shopRow{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:10px 0;padding:10px 12px;border:1px solid rgba(212,167,84,.28);border-radius:10px;background:rgba(0,0,0,.2);text-align:left}
+.shopRow .grow{flex:none;min-width:0;line-height:1.45}
+.shopRow button{width:100%;margin-top:0;flex:none;font-size:15px;padding:10px 12px;white-space:normal}
 .modal .box{max-height:88vh;overflow-y:auto}
 body.battle #topbar{display:none}
 /* ===== 設定／工具選單 ===== */
