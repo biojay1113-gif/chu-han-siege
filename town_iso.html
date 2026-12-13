@@ -489,9 +489,18 @@ body.battle .toast{bottom:calc(var(--battle-dock-h) + 12px + var(--safe-b));max-
 /* ===== 伺服器設定：把下面兩串換成 Supabase 專案的 Project URL 與 anon public key 就會連線 ===== */
 const SUPABASE_CONFIG = { url: 'https://dtigduyddeorvzydljan.supabase.co', anonKey: 'sb_publishable_cvRgLVXgPVydmgyEjg3sZw_555lCBzR' };
 /* ===== 繁體中文常數表（照定案規格，三級為攻城標準局） ===== */
-var 城鎮格數=20, 戰場格數=36, 偏移=8, 攻城限時=180, 出兵點數上限=120;
+/* 城鎮土地隨主城等級擴大：Lv1 20×20、Lv2 22×22、Lv3 24×24、Lv4 26×26、Lv5 28×28。
+   擴大一律以地圖中心為基準向外擴：每升一級，土地四邊各多 1 格，
+   既有建築整體位移 (+1,+1) 保持相對位置不變（見正規化土地）。
+   戰場固定 36×36 不變；防守方土地置於戰場正中央，偏移=(36-土地格數)/2，
+   所以土地每擴大一級偏移就少 1，建築在戰場上的絕對座標完全不變，
+   新土地只是往外吃掉原本 1 格寬的出兵外圍。 */
+var 土地格數表=[20,22,24,26,28], 戰場格數=36, 攻城限時=180, 出兵點數上限=120;
+function 土地格數(lv){return 土地格數表[Math.max(1,Math.min(5,lv|0||1))-1];}
+function 正規土地格數(v){v=v|0;return 土地格數表.indexOf(v)>=0?v:0;}
+function 戰場偏移(land){return (戰場格數-land)/2;}
 var 建築={
- main:{名:"主城",字:"城",寬:4,高:4,色:"#8c2f22",頂:"#5d1d14",費用:[0,600,1500,3200,6500],生命:[6000,9000,12000,16000,21000],攻擊:[40,55,70,85,105],間隔:1,射程:6,紅區:3,上限:[1,1,1,1,1],述:"城鎮核心，被摧毀即防守失敗。升級解鎖更多建築與等級上限，並收稅。主堡 Lv3 解鎖第 2 位武將、Lv5 解鎖第 3 位武將（最多 3 位出戰）。"},
+ main:{名:"主城",字:"城",寬:4,高:4,色:"#8c2f22",頂:"#5d1d14",費用:[0,600,1500,3200,6500],生命:[6000,9000,12000,16000,21000],攻擊:[40,55,70,85,105],間隔:1,射程:6,紅區:3,上限:[1,1,1,1,1],述:"城鎮核心，被摧毀即防守失敗。升級解鎖更多建築與等級上限，並收稅。主堡 Lv3 解鎖第 2 位武將、Lv5 解鎖第 3 位武將（最多 3 位出戰）。城鎮土地隨主城等級以地圖中心向外擴大：Lv1 20×20、Lv2 22×22、Lv3 24×24、Lv4 26×26、Lv5 28×28 格。"},
  house:{名:"民居",字:"居",寬:2,高:2,色:"#b07a3f",頂:"#7c5226",費用:[150,250,450,800,1400],生命:[400,550,750,1000,1350],產量:[30,45,65,90,120],儲存:[300,500,800,1200,1800],紅區:2,上限:[2,3,4,5,6],述:"定時產出資金，頭頂氣泡點一下收取。離線也會累積（最多 8 小時）。"},
  barracks:{名:"兵營",字:"營",寬:3,高:3,色:"#5b6e46",頂:"#3d4c2e",費用:[300,500,900,1600,2800],生命:[800,1100,1500,2000,2700],駐軍:[30,45,60,80,100],紅區:2,上限:[1,1,2,2,3],述:"排隊訓練部隊，決定出征部隊的人口上限。2 級解鎖破牆工兵、3 級西楚重騎、4 級攻城車。守城駐軍請到校場手動指派。"},
  drill:{名:"校場",字:"校",寬:3,高:3,色:"#6a5a8c",頂:"#463a63",費用:[400,700,1200,2100,3600],生命:[700,950,1300,1750,2300],駐防人口:[5,10,15,20,25],紅區:2,上限:[1,1,2,2,3],述:"主城 1 級即可建造。可升級攻擊／防禦／血量三條科技（全城共享，多座校場不重複計算），並可從兵營指派駐軍守城：點校場把步卒／弓弩手／西楚重騎派駐進來，敵軍來犯時校場會出兵抵抗。"},
@@ -573,10 +582,56 @@ function 預設城鎮(){
   add("barracks",8,13); add("arrow",5,5); add("arrow",13,5); add("cannon",12,11);
   var wallPos=[[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[4,7],[4,8],[4,9],[15,7],[15,8],[15,9],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12]];
   wallPos.forEach(function(p){add("wall",p[0],p[1]);});
-  return {funds:800,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},heroes:[],lordHero:null,ingots:0,builders:1,hourglasses:{m5:0,m15:0,h1:0},dummies:{m1:0,m5:0,m15:0},books:{m5:0,m15:0,h1:0},techResearch:null,savedAt:Date.now()};
+  return {funds:800,landSize:20,buildings:bs,troops:{inf:20,arch:10,sap:0,cav:0,car:0},tech:{atk:0,def:0,hp:0},heroes:[],lordHero:null,ingots:0,builders:1,hourglasses:{m5:0,m15:0,h1:0},dummies:{m1:0,m5:0,m15:0},books:{m5:0,m15:0,h1:0},techResearch:null,savedAt:Date.now()};
 }
 function 主城(){return S.buildings.filter(function(b){return b.type==="main"})[0];}
 function 主城等級(){var m=主城();return m?m.lv:1;}
+/* 目前自己城鎮的土地格數：由主城等級決定；存檔 landSize 若比主城等級對應值大
+   （例如復原快照等異常狀態）一律不縮小土地，避免建築被擠出土地外。 */
+function 目前土地格數(){
+  if(!S||!Array.isArray(S.buildings))return 20;
+  var target=土地格數(主城等級()),saved=正規土地格數(S.landSize);
+  return saved?Math.max(target,saved):target;
+}
+/* 戰鬥中防守方（自己演練／對手／模擬城）的土地格數，開戰時記在 B.landSize；
+   非戰鬥時就是自己城鎮的土地。地形與城鎮邊界框都依這個值畫。 */
+function 防守土地格數(){
+  return (mode==="battle"&&typeof B!=="undefined"&&B&&B.landSize)?B.landSize:目前土地格數();
+}
+function 自己偏移(){return 戰場偏移(目前土地格數());}
+/* 土地正規化／舊存檔遷移：依建築清單裡的主城等級算出應有土地格數，
+   與存檔記錄的 landSize 比較。舊存檔沒有 landSize 欄位，一律視為舊制 20×20，
+   因此舊存檔主城 Lv2～Lv5 載入時會一次位移 (目標-20)/2 格到新土地正中央，
+   建築相對位置不變、不重疊、不超出新土地；之後 landSize 寫回存檔，
+   再次載入不會重複位移。landSize 已是目標值時完全不動任何座標。
+   土地只擴大不縮小：landSize 比目標大時保留較大值、不位移。 */
+function 正規化土地(d){
+  if(!d||!Array.isArray(d.buildings))return 0;
+  var lv=1;
+  d.buildings.forEach(function(b){
+    if(b&&b.type==="main")lv=Math.max(lv,Math.max(1,Math.min(5,b.lv|0||1)));});
+  var target=土地格數(lv),saved=正規土地格數(d.landSize)||20;
+  if(target>saved){
+    var shift=(target-saved)/2;
+    d.buildings.forEach(function(b){
+      if(b){b.x=(b.x|0)+shift;b.y=(b.y|0)+shift;}});
+  }
+  d.landSize=Math.max(target,saved);
+  return d.landSize;
+}
+/* 自己城鎮擴大土地（主城升級完工／存檔安全網共用）：位移建築後把鏡頭
+   往回補 shift/2 格寬，讓既有建築在螢幕上的位置不跳動，新土地自然往外長。
+   回傳擴大後的土地格數；沒有擴大時不動鏡頭。 */
+function 擴大自己土地(){
+  if(!S||!Array.isArray(S.buildings))return 20;
+  var saved=正規土地格數(S.landSize)||20,after=正規化土地(S);
+  if(after>saved){
+    if(typeof terrainMode!=="undefined")terrainMode=""; /* 地形快取下幀重建 */
+    if(mode!=="battle"&&typeof cam!=="undefined"&&typeof view!=="undefined"&&view.w)
+      cam.y-=格寬()*((after-saved)/2)/2;
+  }
+  return after;
+}
 function 數量(t){return S.buildings.filter(function(b){return b.type===t}).length;}
 /* 舊版相容：已移除的舊建築類型載入時自動轉為城牆，保留 x、y、lv 與原 dir
    （手動 ne／nw 保留，其餘一律補 "auto"），不報錯、不在牆線上留下缺口。
@@ -901,13 +956,18 @@ function 清除施工(b){
 }
 function 完成施工(b,quiet){
   var target=b.buildTargetLv||b.lv,isNew=!!b.isNewBuild,d=建築[b.type];
+  var landBefore=正規土地格數(S&&S.landSize)||20;
   b.lv=Math.max(1,Math.min(5,target));清除施工(b);
+  /* 主城升級完工的這一刻才擴大土地（施工期間維持舊土地）：
+     建築整體位移 (+1,+1) 保持相對位置，新土地四邊各多 1 格。 */
+  var landAfter=b.type==="main"?擴大自己土地():landBefore;
+  var landNote=landAfter>landBefore?"・土地擴大至 "+landAfter+"×"+landAfter+" 格":"";
   if(b.type==="drill")確保校場駐軍(b);
   if(!quiet){
     慶祝(b.x+d.寬/2,b.y+d.高/2,d.名+" Lv"+b.lv+(isNew?" 建成！":" 升級完成！"));
-    toast("🔨 施工完成："+d.名+(isNew?"已建成":"已升至 Lv"+b.lv));
+    toast("🔨 施工完成："+d.名+(isNew?"已建成":"已升至 Lv"+b.lv)+landNote);
   }
-  return d.名+(isNew?" 建成":" 升至 Lv"+b.lv);
+  return d.名+(isNew?" 建成":" 升至 Lv"+b.lv)+landNote;
 }
 function 檢查施工完成(摘要){
   if(!S||!Array.isArray(S.buildings))return [];
@@ -1098,6 +1158,7 @@ function 確認選將(){
 }
 function 存檔(){
   轉換舊城門(S.buildings); /* 確保本機／雲端存檔永遠只寫入城牆 */
+  擴大自己土地(); /* 安全網：landSize 與主城等級不一致時在此補擴大並寫回存檔（已一致時不動座標） */
   正規化全部校場駐軍(S.buildings); /* 每座校場 garrison 正規化後才寫入存檔 */
   正規化工人沙漏(S);正規化施工欄位(S.buildings);正規化城主(S); /* 工人／沙漏／施工／城主一併寫入本機與雲端 */
   S.savedAt=Date.now();
@@ -1114,6 +1175,7 @@ function 讀檔(){
        不動既有建築、城牆轉向 dir 與資源。 */
     S.heroes=正規化武將(S.heroes);
     正規化工人沙漏(S);正規化施工欄位(S.buildings);正規化城主(S); /* 舊存檔補工人 1 位、沙漏 0、城主 null */
+    正規化土地(S); /* 舊存檔無 landSize＝舊制 20×20：主城 Lv2～Lv5 一次位移到新土地正中央，之後存檔帶 landSize 不再重複位移 */
     本機載入存檔時間=S.savedAt||0;
     var hrs=Math.min(8,Math.max(0,(Date.now()-(S.savedAt||Date.now()))/3600000));
     if(hrs>0.01){var gain=0;S.buildings.forEach(function(b){if(b.type==="house"&&!新建施工中(b)){var add=建築.house.產量[b.lv-1]*60*hrs;var before=b.stored||0;b.stored=Math.min(建築.house.儲存[b.lv-1],before+add);gain+=b.stored-before;}});
@@ -1126,12 +1188,13 @@ function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.c
 var lastHint="";
 function hint(msg){if(msg===lastHint)return;lastHint=msg;document.getElementById("hint").textContent=msg;}
 function 震動(){try{if(navigator.vibrate)navigator.vibrate(12);}catch(e){}}
-function 推復原(){undoStack.push(JSON.stringify({funds:S.funds,buildings:S.buildings,troops:S.troops}));if(undoStack.length>20)undoStack.shift();}
-function 復原(){if(!undoStack.length){toast("沒有可復原的步驟");return;}var d=JSON.parse(undoStack.pop());S.funds=d.funds;S.buildings=正規化全部校場駐軍(轉換舊城門(d.buildings));if(d.troops)S.troops=d.troops; /* 連兵營兵力一起復原，校場駐軍不會複製 */selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;關抽屜();存檔();刷新();toast("已復原上一步");延遲檢查選將();}
+function 推復原(){undoStack.push(JSON.stringify({funds:S.funds,landSize:S.landSize,buildings:S.buildings,troops:S.troops}));if(undoStack.length>20)undoStack.shift();}
+function 復原(){if(!undoStack.length){toast("沒有可復原的步驟");return;}var d=JSON.parse(undoStack.pop());S.funds=d.funds;S.buildings=正規化全部校場駐軍(轉換舊城門(d.buildings));if(d.landSize)S.landSize=d.landSize;正規化土地(S);if(d.troops)S.troops=d.troops; /* 連兵營兵力一起復原，校場駐軍不會複製 */selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;關抽屜();存檔();刷新();toast("已復原上一步");延遲檢查選將();}
 /* ===== 擺放檢查 ===== */
 function 檢查擺放(type,x,y,ignoreId){
   var d=建築[type];
-  if(x<0||y<0||x+d.寬>城鎮格數||y+d.高>城鎮格數)return{ok:false,msg:"超出城鎮範圍，換個位置"};
+  var land=目前土地格數();
+  if(x<0||y<0||x+d.寬>land||y+d.高>land)return{ok:false,msg:"超出城鎮範圍（目前土地 "+land+"×"+land+" 格），換個位置"};
   if(type!=="main"&&數量(type)>=上限(type)&&!ignoreId)return{ok:false,msg:d.名+"數量已達上限（"+上限(type)+"），先升級主城"};
   for(var i=0;i<S.buildings.length;i++){var b=S.buildings[i];if(b.id===ignoreId)continue;var bd=建築[b.type];
     if(x<b.x+bd.寬&&x+d.寬>b.x&&y<b.y+bd.高&&y+d.高>b.y)return{ok:false,msg:"這裡已經有"+bd.名+"，不能重疊擺放"};}
@@ -1161,12 +1224,15 @@ var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 var view={w:0,h:0,dpr:1};
 var cam={x:0,y:0,zoom:1,vx:0,vy:0};
 var camAnim=null, townCam=null;
-function 地圖格數(){return mode==="battle"?戰場格數:城鎮格數;}
+function 地圖格數(){return mode==="battle"?戰場格數:目前土地格數();}
 /* ===== 45 度等角菱形投影（2:1） =====
    邏輯座標 (gx,gy) 完全不變；格寬() = 菱形格寬（px），菱形格高 = 格寬()/2。
    cam.x/cam.y = 邏輯原點 (0,0)（菱形地圖最上方頂角）的螢幕座標。
    地圖菱形外框寬 = n*格寬()、高 = n*格寬()/2。 */
-function 基礎格寬(){return Math.min(view.w,view.h)/地圖格數()*1.25;}
+/* 城鎮格寬以舊制 20 格為基準不隨土地擴大縮小：主城升級後建築大小不變、
+   土地往外長，拖曳平移看新土地，縮到 0.55x 仍可看全 28×28 菱形（寬約螢幕短邊 96%）。
+   戰場維持 36 格基準，攻城畫面與舊版完全相同。 */
+function 基礎格寬(){return Math.min(view.w,view.h)/(mode==="battle"?戰場格數:20)*1.25;}
 function 格寬(){return 基礎格寬()*cam.zoom;}
 function gridToScreen(gx,gy){
   var tw=格寬();
@@ -1919,7 +1985,7 @@ function 畫投射物(p){
 }
 
 /* ===== 靜態地形離屏快取 ===== */
-var terrainCanvas=null,terrainMode="",redCanvas=null;
+var terrainCanvas=null,terrainMode="",terrainLand=0,redCanvas=null;
 var ISO_CELL=64; /* 離屏快取的菱形格寬（px），格高 32，貼上時依鏡頭縮放 */
 function 亂數種子(n){var s=n*2654435761%4294967296;return function(){s=(s*1664525+1013904223)%4294967296;return s/4294967296;};}
 function isoCachePoint(gx,gy,n){ /* 快取畫布座標：原點在畫布上方中央 */
@@ -1927,14 +1993,16 @@ function isoCachePoint(gx,gy,n){ /* 快取畫布座標：原點在畫布上方�
 function 菱形路徑2D(g,cx,cy,hw,hh){
   g.beginPath();g.moveTo(cx,cy-hh);g.lineTo(cx+hw,cy);g.lineTo(cx,cy+hh);g.lineTo(cx-hw,cy);g.closePath();}
 function 建地形快取(){
-  var n=地圖格數();
+  var n=地圖格數(),land=防守土地格數(),off=mode==="battle"?戰場偏移(land):0;
   terrainCanvas=document.createElement("canvas");
   terrainCanvas.width=n*ISO_CELL;terrainCanvas.height=n*ISO_CELL/2;
   var g=terrainCanvas.getContext("2d"),rnd=亂數種子(mode==="battle"?7:3);
   for(var y=0;y<n;y++)for(var x=0;x<n;x++){
-    var lx=mode==="battle"?x-偏移:x,ly=mode==="battle"?y-偏移:y;
-    var inTown=lx>=0&&ly>=0&&lx<城鎮格數&&ly<城鎮格數;
-    var isRoad=inTown&&(((lx===9||lx===10)&&ly>=13)||(ly===17&&lx>=4&&lx<=15));
+    var lx=mode==="battle"?x-off:x,ly=mode==="battle"?y-off:y;
+    var inTown=lx>=0&&ly>=0&&lx<land&&ly<land;
+    /* 石板道路跟著土地中心走（舊制 20 格時即原本的 9/10 列、17 行、4～15 段） */
+    var isRoad=inTown&&(((lx===land/2-1||lx===land/2)&&ly>=land-7)||
+      (ly===land-3&&lx>=land/2-6&&lx<=land/2+5));
     var c=isoCachePoint(x+.5,y+.5,n);
     if(isRoad)g.fillStyle=(x+y)%2?"#8d8271":"#847862";                 /* 城外石板道路 */
     else if(inTown)g.fillStyle=(x+y)%2?"#5d6b62":"#54635a";            /* 青石城地 */
@@ -1964,10 +2032,10 @@ function 建地形快取(){
     g.beginPath();g.moveTo(a2.x,a2.y);g.lineTo(b2.x,b2.y);g.stroke();
   }
   /* 城鎮邊界菱形金框（雙線＋四角金釘） */
-  var bx=mode==="battle"?偏移:0,by=bx;
+  var bx=off,by=bx;
   function 邊界框(inset,color,lw){
-    var pts=[isoCachePoint(bx+inset,by+inset,n),isoCachePoint(bx+城鎮格數-inset,by+inset,n),
-             isoCachePoint(bx+城鎮格數-inset,by+城鎮格數-inset,n),isoCachePoint(bx+inset,by+城鎮格數-inset,n)];
+    var pts=[isoCachePoint(bx+inset,by+inset,n),isoCachePoint(bx+land-inset,by+inset,n),
+             isoCachePoint(bx+land-inset,by+land-inset,n),isoCachePoint(bx+inset,by+land-inset,n)];
     g.strokeStyle=color;g.lineWidth=lw;g.beginPath();
     pts.forEach(function(pt,i){if(i===0)g.moveTo(pt.x,pt.y);else g.lineTo(pt.x,pt.y);});
     g.closePath();g.stroke();return pts;
@@ -1976,10 +2044,10 @@ function 建地形快取(){
   邊界框(.22,"rgba(120,40,26,.75)",2);
   corners.forEach(function(pt){g.fillStyle="#e8b64c";g.beginPath();g.arc(pt.x,pt.y,5,0,7);g.fill();
     g.strokeStyle="#7c5226";g.lineWidth=2;g.stroke();});
-  terrainMode=mode;
+  terrainMode=mode;terrainLand=land;
 }
 function 建紅區快取(red){
-  /* 紅區快取與目前地圖同尺寸同投影：城鎮預覽時把 36×36 紅區裁出城鎮 20×20 對應格 */
+  /* 紅區快取與目前地圖同尺寸同投影：城鎮預覽時把 36×36 紅區裁出目前土地對應格 */
   var n=地圖格數();
   if(!redCanvas||redCanvas.width!==n*ISO_CELL){
     redCanvas=document.createElement("canvas");
@@ -1987,7 +2055,7 @@ function 建紅區快取(red){
   }
   var g=redCanvas.getContext("2d");g.clearRect(0,0,redCanvas.width,redCanvas.height);
   for(var y=0;y<n;y++)for(var x=0;x<n;x++){
-    var rx=mode==="battle"?x:x+偏移,ry=mode==="battle"?y:y+偏移;
+    var rx=mode==="battle"?x:x+自己偏移(),ry=mode==="battle"?y:y+自己偏移();
     if(!red[ry]||!red[ry][rx])continue;
     var c=isoCachePoint(x+.5,y+.5,n);
     菱形路徑2D(g,c.x,c.y,ISO_CELL/2,ISO_CELL/4);
@@ -1997,7 +2065,7 @@ function 建紅區快取(red){
 }
 function 刷新紅區快取(){
   if(mode==="battle"&&B)建紅區快取(B.red);
-  else if(showRed)建紅區快取(計算紅區(S.buildings.map(function(b){return{type:b.type,x:b.x+偏移,y:b.y+偏移};})));
+  else if(showRed)建紅區快取(計算紅區(S.buildings.map(function(b){return{type:b.type,x:b.x+自己偏移(),y:b.y+自己偏移()};})));
 }
 /* ===== 繪圖（等角投影螢幕座標；邏輯座標一律經 gridToScreen 轉換） ===== */
    /* 去背貼圖介面：路徑指定給 buildingSprites[type][lv]（type 為建築代號、lv 為 1～5）
@@ -3149,7 +3217,7 @@ function 畫陣亡殘留(){
 }
 function 畫地圖(){
   var n=地圖格數(),tw=格寬(),mapW=n*tw,mapH=n*tw/2;
-  if(!terrainCanvas||terrainMode!==mode)建地形快取();
+  if(!terrainCanvas||terrainMode!==mode||terrainLand!==防守土地格數())建地形快取(); /* 土地擴大／換防守方時重建地形 */
   var shakeX=0,shakeY=0;
   if(B&&B.shake>0){shakeX=(Math.random()-.5)*B.shake;shakeY=(Math.random()-.5)*B.shake;}
   ctx.setTransform(view.dpr,0,0,view.dpr,view.dpr*shakeX,view.dpr*shakeY);
@@ -3576,7 +3644,7 @@ function 綁定抽屜把手(){
 }
 function 建築功能文字(b){
   var d=建築[b.type],s="生命 "+d.生命[b.lv-1];
-  if(b.type==="main")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 6・資金上限 "+資金上限表[b.lv-1]+"・稅收 "+稅收表[b.lv-1]+"/分"+
+  if(b.type==="main")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 6・資金上限 "+資金上限表[b.lv-1]+"・稅收 "+稅收表[b.lv-1]+"/分・土地 "+目前土地格數()+"×"+目前土地格數()+" 格"+
     "・出戰武將 "+武將名單文字(已選武將())+"（"+已選武將().length+"/"+武將槽位()+"，Lv3 第 2 位、Lv5 第 3 位）";
   if(b.type==="house")s+="・產量 "+d.產量[b.lv-1]+"/分・儲存上限 "+d.儲存[b.lv-1]+"・已存 <span id='pStored'>"+Math.floor(b.stored||0)+"</span>";
   if(b.type==="barracks")s+="・每座駐軍上限 "+d.駐軍[b.lv-1]+"・全城上限 "+駐軍上限();
@@ -3625,7 +3693,7 @@ function 畫建造抽屜(){
     hint(k==="wall"?"按住地圖拖曳連續鋪城牆，每段 10 資金；城牆會自動依相鄰牆段轉向相連，轉角／T 字／十字處自動升起角墩銜接，也可按下方「轉向」手動切換 ↗／↘。":"拖曳影子找位置，綠色菱形底格合法、紅色非法，按「確認建造」。");
     刷新();};});
 }
-function 夾格(v,size){return Math.max(0,Math.min(城鎮格數-size,v));}
+function 夾格(v,size){return Math.max(0,Math.min(目前土地格數()-size,v));}
 function 畫建築抽屜(){
   var b=找建築(selId);if(!b)return;
   var d=建築[b.type],c=document.getElementById("sheetContent"),prevScroll=c.scrollTop;
@@ -3660,7 +3728,8 @@ function 畫建築抽屜(){
   if(b.type!=="main"&&!building)html+="<button id='pDemo'>拆除（退 "+(b.type==="wall"?5:Math.floor(投入資金(b)*.5))+"）</button>";
   html+="</div>";
   if(b.type==="main"&&b.lv<5&&!building){var cond=主城升級條件(b.lv+1);
-    html+="<p>升 Lv"+(b.lv+1)+" 條件："+cond.map(function(x){return (x[1]?"✓ ":"✗ ")+x[0];}).join("、")+"</p>";}
+    html+="<p>升 Lv"+(b.lv+1)+" 條件："+cond.map(function(x){return (x[1]?"✓ ":"✗ ")+x[0];}).join("、")+
+      "・完工後土地擴大至 "+土地格數(b.lv+1)+"×"+土地格數(b.lv+1)+" 格（以地圖中心向外擴，建築相對位置不變）</p>";}
   if(b.type==="main"){
     正規化城主(S);
     html+="<p style='margin-top:10px'><b style='color:var(--gold2)'>👑 任命城主</b>"+
@@ -3795,9 +3864,12 @@ function 畫建築抽屜(){
       toast("🔨 "+d.名+"開始升級 Lv"+b.buildTargetLv+"，需 "+時間文字(sec)+"（施工中維持 Lv"+b.lv+" 功能）");
       return;
     }
+    var landBefore2=正規土地格數(S.landSize)||20;
     b.lv++;
+    var landAfter2=b.type==="main"?擴大自己土地():landBefore2; /* 秒升路徑同樣擴大土地 */
     慶祝(b.x+d.寬/2,b.y+d.高/2,"Lv"+b.lv+" 升級！");
-    存檔();刷新();toast(d.名+"已升到 Lv"+b.lv);
+    存檔();刷新();toast(d.名+"已升到 Lv"+b.lv+
+      (landAfter2>landBefore2?"，土地擴大至 "+landAfter2+"×"+landAfter2+" 格":""));
     if(b.type==="main"&&(b.lv===3||b.lv===5))延遲檢查選將();});
   c.querySelectorAll("[data-train]").forEach(function(btn){btn.onclick=function(){
     var k=btn.getAttribute("data-train"),u=兵種[k];
@@ -4287,7 +4359,10 @@ cv.addEventListener("pointercancel",function(e){指標放開(e,true);});
 var B=null;
 function 敵城配置(){
   var lv=主城等級(),bs=[],id=1;
-  function add(t,x,y,l){var o={id:id++,type:t,x:x+偏移,y:y+偏移,lv:l||Math.min(lv,3)};
+  /* 模擬城佈局以舊制 20×20 座標設計：先位移 (土地-20)/2 到新土地正中央，
+     再加戰場偏移 (36-土地)/2，兩者合計恆為 8，戰場絕對座標與舊版相同。 */
+  var land=土地格數(lv),off=戰場偏移(land),shift=(land-20)/2;
+  function add(t,x,y,l){var o={id:id++,type:t,x:x+shift+off,y:y+shift+off,lv:l||Math.min(lv,3)};
     if(t==="wall")o.dir="auto";
     if(t==="drill")o.garrison=模擬駐軍(o.lv); /* 練兵場校場自動配給模擬守軍 */
     bs.push(o);}
@@ -4316,11 +4391,19 @@ function 開始戰鬥(kind,opts){
      npc 模擬城池＝敵城配置裡同主堡等級校場的模擬守軍。
      兵營不再駐守或出兵；沒駐兵的校場就不出兵。 */
   正規化全部校場駐軍(S.buildings);
+  /* 防守方土地格數：演練＝自己土地；對手＝整理對手正規化後的 landSize
+     （舊存檔對手已在整理時位移到新土地中央）；模擬城＝依自己主城等級。
+     戰場偏移=(36-土地)/2，土地越大偏移越小，建築戰場絕對座標不變。 */
+  var landSize=kind==="drill"?目前土地格數():
+    (opts.layout?(正規土地格數(opts.landSize)||
+      土地格數(((opts.layout.filter(function(b){return b.type==="main";})[0]||{}).lv)||opts.enemyLv||1))
+    :土地格數(主城等級()));
+  var landOffset=戰場偏移(landSize);
   var src=kind==="drill"
-    ?S.buildings.map(function(b){return{id:b.id,type:b.type,x:b.x+偏移,y:b.y+偏移,lv:b.lv,dir:b.dir,
+    ?S.buildings.map(function(b){return{id:b.id,type:b.type,x:b.x+landOffset,y:b.y+landOffset,lv:b.lv,dir:b.dir,
         constructingNew:新建施工中(b),
         garrison:b.type==="drill"&&!新建施工中(b)?正規化校場駐軍(b.garrison,b.lv):undefined};})
-    :(opts.layout?opts.layout.map(function(b){return{id:b.id,type:b.type,x:b.x+偏移,y:b.y+偏移,lv:b.lv,dir:b.dir,
+    :(opts.layout?opts.layout.map(function(b){return{id:b.id,type:b.type,x:b.x+landOffset,y:b.y+landOffset,lv:b.lv,dir:b.dir,
         constructingNew:!!b.constructingNew,
         garrison:b.type==="drill"&&!b.constructingNew?正規化校場駐軍(b.garrison,b.lv):undefined};}):敵城配置());
   src=src.filter(function(b){return b&&建築[b.type];});
@@ -4349,7 +4432,7 @@ function 開始戰鬥(kind,opts){
     (opts.lordHero!==undefined?驗證城主id(opts.lordHero):
      (kind==="expedition"&&!opts.layout?模擬城主(主城等級()):null));
   var mainB=buildings.filter(function(b){return b.type==="main";})[0]||null;
-  B={kind:kind,buildings:buildings,units:[],corpses:[],projectiles:[],effects:[],reserve:reserve,
+  B={kind:kind,landSize:landSize,landOffset:landOffset,buildings:buildings,units:[],corpses:[],projectiles:[],effects:[],reserve:reserve,
      lordHeroId:lordHeroId,lordSpawned:false,lordUnit:null,mainDamaged:false,
      mainBuilding:mainB,mainCenter:mainB?建築中心(mainB):{x:0,y:0},
      heroIds:S.heroes.slice(0,3),selUnit:"inf",selHeroId:null,heroUsed:{},heroUnits:{},shake:0,
@@ -5158,6 +5241,7 @@ function 套用雲端校場駐軍(cloud){
      （本機未改動時走整份雲端存檔套用）。防守陣亡只扣校場駐軍、不扣
      兵營 troops，所以這裡絕不動 S.troops。 */
   if(!cloud||!Array.isArray(cloud.buildings))return false;
+  正規化土地(cloud); /* 雲端舊存檔座標先位移到新土地中央，座標配對才對得上本機已遷移的校場 */
   var cloudDrills=cloud.buildings.filter(function(b){return b&&b.type==="drill";})
     .map(function(b){return{id:b.id,x:b.x|0,y:b.y|0,
       garrison:正規化校場駐軍(b.garrison,b.lv)};});
@@ -5267,9 +5351,11 @@ function 存檔簽章(d){
       b.type==="drill"?正規化校場駐軍(b.garrison,b.lv):null,
       b.buildEndAt||0,b.buildTargetLv||0,b.isNewBuild?1:0];}),
     t:d.troops,k:d.tech,h:d.heroes,f:Math.floor((Number(d.funds)||0)/100),
-    w:d.builders,ing:d.ingots||0,hg:d.hourglasses,dm:d.dummies,bk:d.books,tr:d.techResearch,lord:d.lordHero||null});}catch(e){return String(Math.random());}}
+    w:d.builders,ing:d.ingots||0,hg:d.hourglasses,dm:d.dummies,bk:d.books,tr:d.techResearch,lord:d.lordHero||null,
+    land:正規土地格數(d.landSize)||20});}catch(e){return String(Math.random());}}
 function 合併存檔(cloud,cloudUpdatedAt){
   轉換舊城門(cloud&&cloud.buildings); /* 比對簽章前先轉換，避免舊類型造成假差異 */
+  正規化土地(cloud); /* 雲端舊存檔先遷移土地座標，與本機已遷移存檔比對才不會誤判為不同進度 */
   cloudUpdatedAt=cloudUpdatedAt||NET.cloudUpdatedAt||0;
   return new Promise(function(resolve){
     if(存檔簽章(cloud)===存檔簽章(S)){
@@ -5343,6 +5429,7 @@ function 套用存檔資料(d){
   var tr={};Object.keys(兵種).forEach(function(k){tr[k]=Math.max(0,(c.troops&&c.troops[k])|0);});c.troops=tr;
   c.tech=c.tech||{atk:0,def:0,hp:0};c.heroes=正規化武將(c.heroes);c.funds=Math.max(0,Number(c.funds)||0);
   正規化工人沙漏(c);正規化施工欄位(c.buildings);正規化城主(c); /* 雲端舊存檔補工人／沙漏／城主預設值 */
+  正規化土地(c); /* 雲端舊存檔無 landSize：依主城等級位移到新土地正中央 */
   S=c;uid=1+S.buildings.reduce(function(m,b){return Math.max(m,b.id)},0);
   undoStack=[];selId=null;placing=null;movingId=null;ghost=null;placingDir="auto";ghostDir=null;
   if(mode==="edit")mode="town";
@@ -5559,9 +5646,13 @@ function 整理對手(row,type){
   if(!row)return null;
   var sj=row.save_json||{},bs=Array.isArray(sj.buildings)?sj.buildings:[],layout=[];
   轉換舊城門(bs); /* 對手城池舊類型轉城牆，牆線不留缺口 */
+  /* 對手土地：依對手主城等級正規化。舊存檔對手無 landSize＝舊制 20×20，
+     先整體位移到新土地正中央（相對位置不變）；新存檔已帶 landSize 不再位移。
+     之後以對手土地格數為界檢查建築，28×28 邊緣的建築不會被誤刪。 */
+  var landSize=正規化土地(sj)||土地格數(row.keep_level|0||1);
   bs.forEach(function(b,i){
     if(!b||!建築[b.type])return;var d=建築[b.type],x=b.x|0,y=b.y|0;
-    if(x<0||y<0||x+d.寬>城鎮格數||y+d.高>城鎮格數)return;
+    if(x<0||y<0||x+d.寬>landSize||y+d.高>landSize)return;
     var lv=Math.max(1,Math.min(5,b.lv|0||1));
     layout.push({id:i+1,type:b.type,x:x,y:y,lv:lv,
       dir:(b.dir==="ne"||b.dir==="nw")?b.dir:(b.type==="wall"?"auto":undefined),
@@ -5573,12 +5664,12 @@ function 整理對手(row,type){
   return{type:type,id:row.defender_id,nickname:row.nickname||"無名領主",code:row.friend_code||"",trophies:row.trophies|0,
     lordHero:驗證城主id(sj.lordHero), /* 對手任命的守城城主（沒任命就不出） */
     defenderTroops:全城校場駐軍(layout),
-    keep:Math.max(1,Math.min(5,row.keep_level|0||1)),layout:layout,
+    keep:Math.max(1,Math.min(5,row.keep_level|0||1)),landSize:landSize,layout:layout,
     count:layout.filter(function(b){return b.type!=="wall";}).length,
     lootable:type==="friendly"?0:Math.floor(Math.min(50000,funds*0.3))};
 }
 function 模擬對手(){var lv=主城等級();
-  return{type:"npc",id:null,nickname:"模擬城池・練兵場",code:"",trophies:null,keep:lv,layout:null,
+  return{type:"npc",id:null,nickname:"模擬城池・練兵場",code:"",trophies:null,keep:lv,landSize:土地格數(lv),layout:null,
     lordHero:模擬城主(lv), /* Lv2 以上模擬城主輪替駐守，Lv1 不配 */
     defenderTroops:模擬駐軍(lv),
     count:敵城配置().filter(function(b){return b.type!=="wall";}).length,lootable:600+lv*200+400};}
@@ -5586,7 +5677,8 @@ function 對手卡(o,btns){
   var garTroops=全城校場駐軍(o.layout||敵城配置());
   var garTotal=駐防兵力總數(garTroops);
   return "<div class='netCard oppCard'><b>"+(o.type==="npc"?"🏯 ":"⚔️ ")+esc(o.nickname)+"</b>"+
-    "<span>主堡 Lv"+o.keep+"・🏆 "+(o.trophies==null?"—":o.trophies)+"・建築 "+o.count+" 座</span>"+
+    "<span>主堡 Lv"+o.keep+"・土地 "+(o.landSize||土地格數(o.keep))+"×"+(o.landSize||土地格數(o.keep))+
+    "・🏆 "+(o.trophies==null?"—":o.trophies)+"・建築 "+o.count+" 座</span>"+
     "<span>校場駐軍："+(garTotal>0?駐防兵力文字(garTroops)+"（共 "+garTotal+" 隻，靠近校場會出兵抵抗）":"無駐軍（校場未派駐）")+"</span>"+
     "<span>👑 城主："+(o.lordHero&&武將[o.lordHero]?武將[o.lordHero].名+"（駐守主城，進逼時出擊放招）":"未任命")+"</span>"+
     "<span>"+(o.type==="friendly"?"好友切磋：雙方不增減資源與獎盃":o.type==="npc"?"預估獎勵：最多約 "+o.lootable+" 資金":"預估可掠奪：最多約 "+o.lootable+" 資金")+"</span>"+
@@ -5715,7 +5807,7 @@ function 開始玩家攻城(o){
   var pvp={type:o.type,id:o.id,nickname:o.nickname,keep:o.keep,lootable:o.lootable,revenge:!!o.revenge,
     defenderTroops:正規化駐防兵力(o.defenderTroops)};
   開始戰鬥(o.type==="friendly"?"friendly":"expedition",
-    {layout:o.layout,pvp:pvp,enemyLv:o.keep,lordHero:o.lordHero||null}); /* 駐軍在 layout 校場 garrison，城主讀對手 lordHero */
+    {layout:o.layout,landSize:o.landSize||土地格數(o.keep),pvp:pvp,enemyLv:o.keep,lordHero:o.lordHero||null}); /* 駐軍在 layout 校場 garrison，城主讀對手 lordHero；landSize 決定戰場偏移 */
   if(o.type!=="npc"){NET.opp=null;NET.friendOpp=null;}
 }
 function 星星字(n){return "★".repeat(n)+"☆".repeat(3-n);}
