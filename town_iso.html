@@ -4888,6 +4888,7 @@ function 移動(u,tx,ty,dt){
   設定朝向(u,dx,dy); /* 武將與小兵都依移動方向切換 2.5D 正／背面與水平鏡像 */
   var step=Math.min(len,單位速度(u)*dt);
   var nx=u.x+dx/len*step,ny=u.y+dy/len*step;
+  if(u.isLord){u.x=nx;u.y=ny;return;} /* 主城駐守城主可穿牆與穿過建築，不被建築物阻擋 */
   var blocked=B.buildings.some(function(b){if(b.hp<=0||b.type==="wall")return false;var d=建築[b.type];
     return nx>b.x-.2&&nx<b.x+d.寬+.2&&ny>b.y-.2&&ny<b.y+d.高+.2;});
   if(!blocked){u.x=nx;u.y=ny;}
