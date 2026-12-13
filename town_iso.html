@@ -2170,6 +2170,157 @@ function 畫單位(u){
       ctx.strokeRect(barX-bw2/2,sBarY,bw2,bh2);}
   }
 }
+/* ===== 陣亡殘留（倒在血泊中，直到戰鬥結束） =====
+   純視覺層：不參與索敵、攻擊、碰撞，不影響摧毀率、陣亡統計與勝負判定。
+   每個單位只記錄一次（u._corpseRecorded 防重複）；上限 260 具，
+   超過時移除最早倒下的，保護 iPhone 幀率。撤退回城鎮 B=null 自然清空，
+   開新戰鬥 B.corpses 重新初始化為空陣列。 */
+var 陣亡殘留上限=260;
+function 記錄陣亡殘留(u,cause){
+  if(!B||!u||u._corpseRecorded)return null;
+  u._corpseRecorded=true;
+  if(!Array.isArray(B.corpses))B.corpses=[];
+  var corpse={
+    x:u.x,y:u.y,
+    kind:u.hero?"hero":u.type,
+    type:u.type||null,
+    heroId:u.hero?(u.heroId||null):null,
+    team:(u.enemy||u.team==="def")?"def":"atk",
+    visualLv:u.hero?null:(u.visualLv||getTroopVisualLv(!!u.enemy)),
+    facing:u.faceBack?"back":"front",
+    faceBack:!!u.faceBack,
+    flip:!!u.faceFlip,
+    dir:u.faceFlip?-1:1, /* 傾倒方向依原本朝向 */
+    bornAt:performance.now(),
+    seed:(Math.random()*1000000000)|0,
+    cause:cause||(u.type==="car"?"destroyed":"killed")
+  };
+  B.corpses.push(corpse);
+  if(B.corpses.length>陣亡殘留上限)
+    B.corpses.splice(0,B.corpses.length-陣亡殘留上限);
+  return corpse;
+}
+function 殘留種子亂數(seed,n){
+  /* 固定種子偽亂數：血泊形狀每隻略有變化，但每幀重畫完全一致、不閃爍 */
+  var x=Math.sin((seed||1)*127.1+(n||0)*311.7)*43758.5453;
+  return x-Math.floor(x);
+}
+function 畫陣亡殘留(){
+  /* 圖層：地形／紅區之上，建築與存活單位／血條／技能特效之下（見 畫地圖）。
+     血泊 0～0.35 秒擴散定型、身影 0～0.28 秒側身傾倒，之後靜止不淡出，
+     一直留在戰場地面直到戰鬥結束。畫面外直接略過，純 Canvas 輕量繪製。 */
+  if(mode!=="battle"||!B||!B.corpses||!B.corpses.length)return;
+  var tw=格寬(),now=performance.now();
+  var list=B.corpses.slice().sort(function(a,b){return (a.x+a.y)-(b.x+b.y);});
+  list.forEach(function(c){
+    var pos=gridToScreen(c.x,c.y);
+    if(pos.x<-tw*2.4||pos.x>view.w+tw*2.4||pos.y<-tw*2.4||pos.y>view.h+tw*2.4)return;
+    var age=Math.max(0,(now-c.bornAt)/1000);
+    var bloodRaw=Math.min(1,age/.35);
+    var bloodP=1-Math.pow(1-bloodRaw,3); /* easeOut 擴散 */
+    var fallRaw=Math.min(1,age/.28);
+    var fallP=fallRaw*fallRaw*(3-2*fallRaw); /* smoothstep 傾倒 */
+    var isHero=c.kind==="hero",isCar=c.kind==="car",isSap=c.kind==="sap";
+    var spriteH=tw*(isHero?1.45:isCar?1.32:c.kind==="cav"?1.20:0.95);
+    var vary=.9+殘留種子亂數(c.seed,1)*.22;
+    var poolRx=tw*(isHero?.98:isCar?.88:c.kind==="cav"?.74:isSap?.56:.64)*vary;
+    /* 血泊中心跟著倒下的身體偏移（腳在陣亡點、身體往 dir 側躺平） */
+    var cx=pos.x+c.dir*spriteH*.34*fallP,cy=pos.y+tw*.10;
+    var rx=Math.max(1,poolRx*(.18+.82*bloodP)),ry=rx*.5; /* 2:1 等角壓扁 */
+    ctx.save();
+    if(isCar||c.cause==="sapExplosion"){
+      /* 攻城車碎木焦痕／破牆工兵自爆焦黑爆痕（底層） */
+      ctx.fillStyle=isCar?"rgba(35,28,22,.66)":"rgba(24,18,14,.72)";
+      ctx.beginPath();ctx.ellipse(cx,cy,rx*1.08,ry*1.08,0,0,7);ctx.fill();
+      ctx.fillStyle="rgba(16,12,9,.68)";
+      ctx.beginPath();ctx.ellipse(cx,cy,rx*.66,ry*.66,0,0,7);ctx.fill();
+      if(isCar){ /* 碎木殘骸 */
+        ctx.strokeStyle="rgba(96,64,36,.85)";ctx.lineWidth=Math.max(1.6,tw*.045);
+        for(var wi=0;wi<4;wi++){
+          var wa=殘留種子亂數(c.seed,20+wi)*Math.PI*2,
+              wl=rx*(.45+殘留種子亂數(c.seed,30+wi)*.5);
+          ctx.beginPath();
+          ctx.moveTo(cx-Math.cos(wa)*wl,cy-Math.sin(wa)*wl*.5);
+          ctx.lineTo(cx+Math.cos(wa)*wl,cy+Math.sin(wa)*wl*.5);
+          ctx.stroke();
+        }
+      }
+    }
+    if(isHero){ /* 武將微弱金色殘光 */
+      ctx.strokeStyle="rgba(232,182,76,.38)";
+      ctx.lineWidth=Math.max(1.4,tw*.04);
+      ctx.beginPath();ctx.ellipse(cx,cy,rx*1.14,ry*1.14,0,0,7);ctx.stroke();
+    }
+    /* 血泊三層深暗紅＋不規則偏移（攻城車只留少量血跡） */
+    var bloodScale=isCar?.42:1;
+    var layers=[
+      ["rgba(74,8,8,.55)",1,0,0],
+      ["rgba(122,16,16,.62)",.74,.16,-.10],
+      ["rgba(158,24,24,.55)",.46,-.12,.14]
+    ];
+    layers.forEach(function(L,i){
+      var ox=(殘留種子亂數(c.seed,40+i)-.5)*rx*.36+L[2]*rx*.4,
+          oy=(殘留種子亂數(c.seed,50+i)-.5)*ry*.36+L[3]*ry*.4;
+      ctx.fillStyle=L[0];
+      ctx.beginPath();
+      ctx.ellipse(cx+ox,cy+oy,Math.max(1,rx*L[1]*bloodScale),
+        Math.max(.6,ry*L[1]*bloodScale),0,0,7);
+      ctx.fill();
+    });
+    /* 飛濺小血點（固定種子位置，擴散完成後靜止） */
+    ctx.fillStyle="rgba(122,16,16,.6)";
+    for(var si=0;si<5;si++){
+      var sa=殘留種子亂數(c.seed,60+si)*Math.PI*2,
+          sd=rx*(.85+殘留種子亂數(c.seed,70+si)*.55)*bloodP,
+          sr=Math.max(.8,tw*(.025+殘留種子亂數(c.seed,80+si)*.035));
+      ctx.beginPath();
+      ctx.ellipse(cx+Math.cos(sa)*sd,cy+Math.sin(sa)*sd*.5,sr,sr*.55,0,0,7);
+      ctx.fill();
+    }
+    /* 倒地身影：複用現有 2.5D 貼圖，繞腳底旋轉 ±86° 躺平＋等角壓扁，
+       調暗、微偏冷灰紅、不透明度 .85，與活著站立的單位清楚區分。
+       不畫血條、不畫守軍紅圈。 */
+    var img=null;
+    if(isHero){
+      var h=武將[c.heroId]||武將.dawei;
+      img=載入貼圖(c.faceBack?h.back:h.front);
+    }else{
+      img=載入貼圖(unitSpritePath(c.kind,c.visualLv||1,c.faceBack));
+    }
+    ctx.translate(pos.x,pos.y+tw*.08);
+    ctx.scale(1,.82); /* 貼合等角地面透視的高度壓扁 */
+    ctx.rotate(c.dir*fallP*86*Math.PI/180);
+    ctx.scale(c.flip?-1:1,1);
+    ctx.globalAlpha=.85;
+    if(img&&img.complete&&img.naturalWidth>0&&img.naturalHeight>0){
+      var spriteW=spriteH*img.naturalWidth/img.naturalHeight;
+      try{ctx.filter="brightness(.72) saturate(.72) sepia(.18)";}catch(e){}
+      ctx.drawImage(img,-spriteW/2,-spriteH,spriteW,spriteH);
+      try{ctx.filter="none";}catch(e){}
+    }else{
+      /* 無圖 fallback：倒地小人／殘骸輪廓＋徽章字 */
+      var r=Math.max(7,tw*(isHero?.46:.31));
+      if(isCar){
+        ctx.fillStyle="#4a3826";
+        ctx.beginPath();ctx.ellipse(0,-spriteH*.34,spriteH*.34,spriteH*.30,0,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(30,20,12,.9)";ctx.lineWidth=Math.max(1.6,tw*.05);
+        ctx.beginPath();ctx.arc(-spriteH*.22,-spriteH*.10,r*.42,0,7);ctx.stroke();
+        ctx.beginPath();ctx.arc(spriteH*.22,-spriteH*.10,r*.42,0,7);ctx.stroke();
+      }else{
+        ctx.fillStyle=isHero?"#8c2f22":(c.team==="def"?"#5e241b":"#22384f");
+        ctx.beginPath();ctx.ellipse(0,-spriteH*.42,r*.92,spriteH*.44,0,0,7);ctx.fill();
+        ctx.fillStyle="#c9a184";
+        ctx.beginPath();ctx.arc(0,-spriteH*.90,r*.48,0,7);ctx.fill();
+        ctx.fillStyle="rgba(255,255,255,.88)";
+        ctx.font="bold "+Math.round(r*.95)+"px 'Noto Serif TC',serif";
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        ctx.fillText(isHero?(武將[c.heroId]||武將.dawei).字:
+          (兵種[c.kind]?兵種[c.kind].字:"兵"),0,-spriteH*.42);
+      }
+    }
+    ctx.restore();
+  });
+}
 function 畫地圖(){
   var n=地圖格數(),tw=格寬(),mapW=n*tw,mapH=n*tw/2;
   if(!terrainCanvas||terrainMode!==mode)建地形快取();
@@ -2211,6 +2362,7 @@ function 畫地圖(){
       畫菱形格(dm.x,dm.y,1,1,"rgba(140,200,255,"+(.4*da)+")",
         "rgba(200,230,255,"+(.95*da)+")",2.4);
     }
+    畫陣亡殘留(); /* 血泊與倒地身影在地形／紅區之上、建築與存活單位之下 */
     /* 畫家深度排序：建築底角與單位位置合併由遠到近，前方自然遮擋後方 */
     var renderList=[];
     B.buildings.forEach(function(b){renderList.push({key:深度鍵建築(b),b:b});});
@@ -3092,7 +3244,7 @@ function 開始戰鬥(kind,opts){
       載入貼圖(unitSpritePath(k,b.lv,false));
       載入貼圖(unitSpritePath(k,b.lv,true));});
   });
-  B={kind:kind,buildings:buildings,units:[],projectiles:[],effects:[],reserve:reserve,
+  B={kind:kind,buildings:buildings,units:[],corpses:[],projectiles:[],effects:[],reserve:reserve,
      heroIds:S.heroes.slice(0,3),selUnit:"inf",selHeroId:null,heroUsed:{},heroUnits:{},shake:0,
      time:攻城限時,started:false,elapsed:0,over:false,deployed:{inf:0,arch:0,sap:0,cav:0,car:0},
      deaths:{inf:0,arch:0,sap:0,cav:0,car:0},points:0,tech:techSnap,totalCount:totalCount,destroyed:0,
@@ -3420,7 +3572,8 @@ function 戰鬥更新(dt){
         B.effects.push({x:u.x,y:u.y,r:.5,t:.6});粒子(u.x,u.y,"#ffb199",16);
         B.units.slice().forEach(function(o){
           if(o.enemy&&o.hp>0&&距離(u,o.x,o.y)<=1.4)打單位(o,80,"sap",u);});
-        u.hp=0;if(B.kind==="expedition")B.deaths.sap++;
+        u.hp=0;記錄陣亡殘留(u,"sapExplosion");
+        if(B.kind==="expedition")B.deaths.sap++;
         return;
       }
       if(gd<=u.射程+.35){if(u.cd<=0){u.cd=單位間隔(u);
@@ -3435,7 +3588,8 @@ function 戰鬥更新(dt){
       B.effects.push({x:u.x,y:u.y,r:.5,t:.6});粒子(u.x,u.y,"#ffb199",16);
       傷害建築(tgt,tgt.type==="wall"?400:80);
       B.units.forEach(function(o){if(o.enemy&&o.hp>0&&距離(u,o.x,o.y)<=1.4)打單位(o,40,"sap");});
-      u.hp=0;if(B.kind==="expedition")B.deaths.sap++;
+      u.hp=0;記錄陣亡殘留(u,"sapExplosion");
+      if(B.kind==="expedition")B.deaths.sap++;
       return;
     }
     if(dist<=u.射程+.25){
@@ -3495,6 +3649,7 @@ function 打單位(u,dmg,from,source){
     粒子(u.x,u.y,u.enemy?"#e0573f":"#9db8d9",8);
     if(!u.enemy&&!u.hero&&B.kind==="expedition")B.deaths[u.type]++;
     if(u.enemy&&B.defDeaths&&駐防兵種.indexOf(u.type)>=0)B.defDeaths[u.type]++; /* 防守駐軍陣亡記錄 */
+    記錄陣亡殘留(u); /* 倒在血泊中留在戰場（純視覺，不影響統計） */
     if(u.hero){toast((武將[u.heroId]?武將[u.heroId].名:"武將")+"被擊倒，本場無法再下場");更新技能鈕();}}
 }
 function 建技能列(){
