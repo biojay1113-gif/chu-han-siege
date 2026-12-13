@@ -407,7 +407,7 @@ var 城鎮格數=20, 戰場格數=36, 偏移=8, 攻城限時=180, 出兵點數�
 var 建築={
  main:{名:"主城",字:"城",寬:4,高:4,色:"#8c2f22",頂:"#5d1d14",費用:[0,600,1500,3200,6500],生命:[6000,9000,12000,16000,21000],攻擊:[40,55,70,85,105],間隔:1,射程:6,紅區:3,上限:[1,1,1,1,1],述:"城鎮核心，被摧毀即防守失敗。升級解鎖更多建築與等級上限，並收稅。主堡 Lv3 解鎖第 2 位武將、Lv5 解鎖第 3 位武將（最多 3 位出戰）。"},
  house:{名:"民居",字:"居",寬:2,高:2,色:"#b07a3f",頂:"#7c5226",費用:[150,250,450,800,1400],生命:[400,550,750,1000,1350],產量:[30,45,65,90,120],儲存:[300,500,800,1200,1800],紅區:2,上限:[2,3,4,5,6],述:"定時產出資金，頭頂氣泡點一下收取。離線也會累積（最多 8 小時）。"},
- barracks:{名:"兵營",字:"營",寬:3,高:3,色:"#5b6e46",頂:"#3d4c2e",費用:[300,500,900,1600,2800],生命:[800,1100,1500,2000,2700],駐軍:[30,45,60,80,100],紅區:2,上限:[1,1,2,2,3],述:"排隊訓練部隊。2 級解鎖破牆工兵、3 級西楚重騎、4 級攻城車。"},
+ barracks:{名:"兵營",字:"營",寬:3,高:3,色:"#5b6e46",頂:"#3d4c2e",費用:[300,500,900,1600,2800],生命:[800,1100,1500,2000,2700],駐軍:[30,45,60,80,100],紅區:2,上限:[1,1,2,2,3],述:"排隊訓練部隊。2 級解鎖破牆工兵、3 級西楚重騎、4 級攻城車。已訓練的步卒、弓弩手、西楚重騎會自動駐守兵營，敵軍來犯時出兵抵抗（破牆工兵與攻城車為拆城專用，不出防）。"},
  drill:{名:"校場",字:"校",寬:3,高:3,色:"#6a5a8c",頂:"#463a63",費用:[400,700,1200,2100,3600],生命:[700,950,1300,1750,2300],紅區:2,上限:[0,1,1,1,1],述:"主城 2 級解鎖。獨立升級攻擊／防禦／血量三條科技，開戰時鎖定套用。"},
  cannon:{名:"砲塔",字:"砲",寬:2,高:2,色:"#7a4a56",頂:"#4e2c36",費用:[350,600,1000,1750,3000],生命:[1200,1600,2000,2500,3200],攻擊:[130,175,220,275,340],射程:[7,7.5,8,8.5,9],間隔:[3,2.9,2.8,2.7,2.6],濺射:[1.6,1.7,1.8,1.9,2],盲區:3,紅區:3,上限:[1,1,2,3,4],述:"範圍濺射、專打密集部隊，但有 3 格最小盲區，貼身打不到。"},
  arrow:{名:"箭塔",字:"箭",寬:2,高:2,色:"#4a6b7a",頂:"#2e4652",費用:[200,350,600,1050,1800],生命:[900,1250,1600,2050,2600],攻擊:[55,72,90,112,140],射程:[6,6.5,7,7.5,8],間隔:[.8,.75,.7,.65,.6],紅區:3,上限:[2,3,4,5,6],述:"單體高攻速遠程，優先打攻城車與破牆工兵。步卒受其傷害降低 20%。"},
@@ -464,6 +464,7 @@ var S=null, mode="town", selId=null, placing=null, movingId=null, ghost=null, sh
    placingDir = 預覽建造時的轉向選擇；ghostDir = 移動預覽時的轉向選擇（確認移動才寫回建築，取消不生效） */
 var placingDir="auto", ghostDir=null;
 var undoStack=[], uid=1, taxAcc=0, lastSaveText="尚未存檔";
+var 本機載入存檔時間=0; /* 開機讀檔當下的本機 savedAt，供雲端存檔新舊判斷（之後自動存檔會一直更新 savedAt） */
 var sheetType=null; /* null | "building" | "build" */
 var heroPick=null, heroPickSel=null; /* 選將流程：{mode:"unlock"|"reselect",temp:[],target:n}；heroPickSel 為目前點選待確認的武將 id */
 var sheetFrac=.36, sheetScrollReset=false; /* 抽屜高度佔螢幕比例，預設 36% 不擋建築 */
@@ -495,6 +496,82 @@ function 資金上限(){return 資金上限表[主城等級()-1];}
 function 駐軍人口(){var n=0;for(var k in S.troops)n+=S.troops[k]*兵種[k].人口;return n;}
 function 排隊人口(){var n=0;S.buildings.forEach(function(b){(b.queue||[]).forEach(function(q){n+=兵種[q.unit].人口;});});return n;}
 function 駐軍上限(){var n=0;S.buildings.forEach(function(b){if(b.type==="barracks")n+=建築.barracks.駐軍[b.lv-1];});return n;}
+/* ===== 兵營駐守（敵軍來犯出兵抵抗） =====
+   出防兵種只有步卒 inf／弓弩手 arch／西楚重騎 cav；破牆工兵 sap 與攻城車 car
+   是拆城專用，永遠不出防。每座兵營出防上限依等級 Lv1=4、Lv2=6、Lv3=8、
+   Lv4=10、Lv5=12；總出防數不超過防守方 troops 庫存，平均分配到各座兵營。
+   分配只計算、不扣庫存：真正陣亡的守軍才在結算時扣兵（見 B.defDeaths）。 */
+var 駐防兵種=["inf","arch","cav"], 駐防上限表=[4,6,8,10,12];
+var 駐軍警戒半徑=7.5, 駐軍出兵間隔=.65;
+function 兵營駐防上限(lv){return 駐防上限表[Math.max(1,Math.min(5,lv|0||1))-1];}
+function 正規化駐防兵力(t){
+  var out={inf:0,arch:0,cav:0};
+  if(t&&typeof t==="object")駐防兵種.forEach(function(k){
+    var n=Math.floor(Number(t[k])||0);out[k]=n>0?n:0;});
+  return out;
+}
+function 駐防兵力總數(t){t=正規化駐防兵力(t);return t.inf+t.arch+t.cav;}
+function 駐防兵力文字(t){
+  t=正規化駐防兵力(t);
+  return "步卒 "+t.inf+"、弓弩手 "+t.arch+"、西楚重騎 "+t.cav;
+}
+function 守軍陣亡文字(losses){
+  /* 只列有陣亡的兵種；全零／空值回傳空字串，呼叫端據此決定是否顯示 */
+  var t=正規化駐防兵力(losses),parts=[];
+  駐防兵種.forEach(function(k){if(t[k]>0)parts.push(兵種[k].名+" "+t[k]);});
+  return parts.join("、");
+}
+function 分配駐軍(buildings,troops){
+  /* 回傳每座兵營的分配 [{building,cap,troops:{inf,arch,cav},queue:[兵種…],total}]。
+     兵種均衡配給（cav→arch→inf 輪流，高階優先拿餘數），逐座輪流做到平均分配；
+     小兵營先滿、高階兵營繼續補，總和永遠不超過庫存與各座上限。 */
+  var pool=正規化駐防兵力(troops);
+  var camps=(buildings||[]).filter(function(b){return b&&b.type==="barracks";})
+    .map(function(b){return{building:b,cap:兵營駐防上限(b.lv),
+      troops:{inf:0,arch:0,cav:0},queue:[],total:0};});
+  /* 均衡配給：兵種依 cav→arch→inf 輪流入列（高階優先拿餘數）；
+     每次配給挑目前人數最少、且該兵種最少的兵營（同分挑上限較大者），
+     做到各座人數平均、每座兵種組成均衡，不會整營同一兵種。 */
+  var guard=0;
+  while(pool.inf+pool.arch+pool.cav>0&&
+        camps.some(function(c){return c.total<c.cap;})&&guard++<10000){
+    var progressed=false;
+    ["cav","arch","inf"].forEach(function(k){
+      if(pool[k]<=0)return;
+      var best=null;
+      camps.forEach(function(c){
+        if(c.total>=c.cap)return;
+        if(!best||c.total<best.total||
+           (c.total===best.total&&c.troops[k]<best.troops[k])||
+           (c.total===best.total&&c.troops[k]===best.troops[k]&&c.cap>best.cap))
+          best=c;
+      });
+      if(best){best.troops[k]++;best.total++;pool[k]--;progressed=true;}
+    });
+    if(!progressed)break;
+  }
+  camps.forEach(function(c){
+    /* 出兵順序均衡交錯（騎→弩→步輪流），不會整排先出同一兵種 */
+    var left={inf:c.troops.inf,arch:c.troops.arch,cav:c.troops.cav};
+    while(left.inf+left.arch+left.cav>0)
+      ["cav","arch","inf"].forEach(function(k){
+        if(left[k]>0){c.queue.push(k);left[k]--;}});
+  });
+  return camps;
+}
+function 城鎮駐軍分配(){return 分配駐軍(S?S.buildings:[],S?S.troops:null);}
+function 某兵營駐防(b){
+  var found=null;
+  城鎮駐軍分配().forEach(function(c){if(c.building===b)found=c;});
+  return found||{building:b,cap:兵營駐防上限(b?b.lv:1),
+    troops:{inf:0,arch:0,cav:0},queue:[],total:0};
+}
+function 模擬駐軍(keepLv){
+  /* 模擬城池練兵場守軍：主堡 Lv1 配 3 步卒 2 弓弩手，隨等級略增；
+     實際出防仍受兵營駐防上限約束（分配駐軍統一處理）。 */
+  var lv=Math.max(1,Math.min(5,keepLv|0||1));
+  return{inf:3+(lv-1)*2,arch:2+(lv-1),cav:lv>=3?lv-2:0};
+}
 function 每分鐘產量(){var n=稅收表[主城等級()-1];S.buildings.forEach(function(b){if(b.type==="house")n+=建築.house.產量[b.lv-1];});return n;}
 function 最高兵營(){var n=0;S.buildings.forEach(function(b){if(b.type==="barracks")n=Math.max(n,b.lv);});return n;}
 function 找建築(id){return S.buildings.filter(function(b){return b.id===id})[0]||null;}
@@ -614,6 +691,7 @@ function 讀檔(){
     /* 舊存檔沒有 heroes 欄位：正規化為空陣列，載入後依目前主堡等級自動補觸發選將，
        不動既有建築、城牆轉向 dir 與資源。 */
     S.heroes=正規化武將(S.heroes);
+    本機載入存檔時間=S.savedAt||0;
     var hrs=Math.min(8,Math.max(0,(Date.now()-(S.savedAt||Date.now()))/3600000));
     if(hrs>0.01){var gain=0;S.buildings.forEach(function(b){if(b.type==="house"){var add=建築.house.產量[b.lv-1]*60*hrs;var before=b.stored||0;b.stored=Math.min(建築.house.儲存[b.lv-1],before+add);gain+=b.stored-before;}});
       if(gain>=1)setTimeout(function(){toast("離線補算：民居累積了 "+Math.floor(gain)+" 資金，點氣泡收取");},600);}
@@ -817,7 +895,8 @@ function 初始化單位動畫(u){
 }
 function 單位動畫設定(u){
   if(u.hero)return 武將動畫[u.heroId]||武將動畫.dawei;
-  if(u.type==="arch")return{ranged:true,kind:"arrow",color:"#ffd166",color2:"#fff3c4"};
+  if(u.type==="arch")return{ranged:true,kind:"arrow",
+    color:u.enemy?"#ff8a70":"#ffd166",color2:u.enemy?"#ffd166":"#fff3c4"};
   if(u.type==="car")return{ranged:true,kind:"cannon",color:"#ffb199",color2:"#ffd166"};
   if(u.type==="sap")return{ranged:false,kind:"heavy",color:"#ffb199",color2:"#ffd166"};
   return{ranged:false,kind:"slash",color:u.enemy?"#ff8a70":"#cfe8ff",color2:"#ffd166"};
@@ -1954,7 +2033,16 @@ function 畫單位(u){
   }
   /* 小兵：未來填入 unitSprites 2.5D 透明圖後自動走這條圖檔路徑，
      與武將共用同一套變形矩陣；未填圖退回圓圈徽章，動作完全相同 */
-  var sImg=載入貼圖(unitSpritePath(u.type,getTroopVisualLv(!!u.enemy),!!u.faceBack));
+  /* 守軍貼圖等級跟著所屬兵營 Lv1–5（u.visualLv）；進攻方沿用最高兵營等級 */
+  if(u.enemy||u.team==="def"){ /* 守軍腳下紅／橘紅圓環，一眼分敵我 */
+    ctx.save();
+    ctx.strokeStyle="rgba(255,90,60,.95)";ctx.lineWidth=Math.max(2.2,tw*.075);
+    ctx.beginPath();ctx.ellipse(pos.x,pos.y+tw*.08,tw*.44,tw*.22,0,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(255,170,90,.75)";ctx.lineWidth=Math.max(1.2,tw*.04);
+    ctx.beginPath();ctx.ellipse(pos.x,pos.y+tw*.08,tw*.34,tw*.17,0,0,7);ctx.stroke();
+    ctx.restore();
+  }
+  var sImg=載入貼圖(unitSpritePath(u.type,u.visualLv||getTroopVisualLv(!!u.enemy),!!u.faceBack));
   var sTopY;
   if(sImg&&sImg.complete&&sImg.naturalWidth>0&&sImg.naturalHeight>0){
     var sH=tw*(u.type==="car"?1.32:u.type==="cav"?1.20:0.95);
@@ -1990,12 +2078,14 @@ function 畫單位(u){
     ctx.restore();
     sTopY=cy-r;
   }
-  if(u.hp<u.maxHp){
+  if(u.hp<u.maxHp||u.enemy){ /* 守軍血條常駐顯示且偏紅，進攻方維持綠色 */
     var bw2=r*2,bh2=Math.max(4,tw*.14);
     var sBarY=sTopY+anim.bobY+anim.lungeY-bh2-4;
     ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(barX-bw2/2,sBarY,bw2,bh2);
-    ctx.fillStyle="#7fb069";
-    ctx.fillRect(barX-bw2/2+1,sBarY+1,(bw2-2)*Math.max(0,u.hp/u.maxHp),bh2-2);
+    ctx.fillStyle=u.enemy?"#ff6b4a":"#7fb069";
+    ctx.fillRect(barX-bw2/2+1,sBarY+1,(bw2-2)*Math.max(0,Math.min(1,u.hp/u.maxHp)),bh2-2);
+    if(u.enemy){ctx.strokeStyle="rgba(255,150,110,.9)";ctx.lineWidth=1;
+      ctx.strokeRect(barX-bw2/2,sBarY,bw2,bh2);}
   }
 }
 function 畫地圖(){
@@ -2154,6 +2244,11 @@ function 更新抽屜動態(){
     var btn=document.getElementById("pCollect");
     if(btn){var label="收取 "+stored+" 資金";if(btn.textContent!==label)btn.textContent=label;}
   }
+  if(b.type==="barracks"){
+    var gel=document.getElementById("pGarrison");
+    if(gel){var gnow=某兵營駐防(b),gtxt=駐防兵力文字(gnow.troops)+"，共 "+gnow.total+" 隻";
+      if(gel.textContent!==gtxt)gel.textContent=gtxt;}
+  }
   if(b.type==="barracks"&&b.queue){
     b.queue.forEach(function(q,i){
       var r=document.querySelector("[data-q-remaining='"+i+"']");
@@ -2296,7 +2391,10 @@ function 建築功能文字(b){
   if(b.type==="main")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 6・資金上限 "+資金上限表[b.lv-1]+"・稅收 "+稅收表[b.lv-1]+"/分"+
     "・出戰武將 "+武將名單文字(已選武將())+"（"+已選武將().length+"/"+武將槽位()+"，Lv3 第 2 位、Lv5 第 3 位）";
   if(b.type==="house")s+="・產量 "+d.產量[b.lv-1]+"/分・儲存上限 "+d.儲存[b.lv-1]+"・已存 <span id='pStored'>"+Math.floor(b.stored||0)+"</span>";
-  if(b.type==="barracks")s+="・每座駐軍上限 "+d.駐軍[b.lv-1]+"・全城上限 "+駐軍上限();
+  if(b.type==="barracks"){var gar=某兵營駐防(b);
+    s+="・訓練駐軍上限 "+d.駐軍[b.lv-1]+"・全城上限 "+駐軍上限()+
+      "・<b>駐防上限 "+gar.cap+" 隻</b>・目前可出防駐軍（<span id='pGarrison'>"+駐防兵力文字(gar.troops)+
+      "，共 "+gar.total+" 隻</span>）";}
   if(b.type==="cannon")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 "+d.射程[b.lv-1]+"・間隔 "+d.間隔[b.lv-1]+" 秒・盲區 3";
   if(b.type==="arrow")s+="・攻擊 "+d.攻擊[b.lv-1]+"・射程 "+d.射程[b.lv-1]+"・間隔 "+d.間隔[b.lv-1]+" 秒";
   if(b.type==="drill")s+="・科技 攻 Lv"+S.tech.atk+"／防 Lv"+S.tech.def+"／血 Lv"+S.tech.hp;
@@ -2361,6 +2459,12 @@ function 畫建築抽屜(){
     html+="<p>升 Lv"+(b.lv+1)+" 條件："+cond.map(function(x){return (x[1]?"✓ ":"✗ ")+x[0];}).join("、")+"</p>";}
   html+="<p class='sheetDesc'>"+d.述+"</p>";
   if(b.type==="barracks"){
+    var gar2=某兵營駐防(b);
+    html+="<p style='margin-top:10px'><b style='color:var(--gold2)'>兵營駐守</b>：駐防上限 <b>"+gar2.cap+
+      " 隻</b>（Lv1=4、Lv2=6、Lv3=8、Lv4=10、Lv5=12），目前可出防駐軍：<b>"+駐防兵力文字(gar2.troops)+
+      "，共 "+gar2.total+" 隻</b>。已訓練的步卒／弓弩手／西楚重騎自動平均駐守各座兵營；"+
+      "敵軍進入兵營警戒範圍（半徑 7.5 格）或兵營受擊時，駐軍會逐隻出兵抵抗。"+
+      "破牆工兵與攻城車為拆城專用，不出防。</p>";
     html+="<p style='margin-top:10px'><b style='color:var(--gold2)'>訓練部隊</b>（駐軍 "+駐軍人口()+"/"+駐軍上限()+"，排隊中人口 "+排隊人口()+"）</p><div class='row'>";
     Object.keys(兵種).forEach(function(k){var u=兵種[k],locked=最高兵營()<u.解鎖;
       html+="<button data-train='"+k+"' "+(locked?"disabled":"")+"><img class='trainThumb' src='"+unitSpritePath(k,getTroopVisualLv(false),false)+"' alt='' onerror=\"this.style.display='none'\">"+u.名+"・"+u.造價+" 資金・"+u.秒+" 秒"+(locked?"（兵營 "+u.解鎖+" 級解鎖）":"")+"</button>";});
@@ -2855,10 +2959,31 @@ function 開始戰鬥(kind,opts){
   var buildings=src.map(function(b){var hp=建築[b.type].生命[b.lv-1];
     return{id:b.id,type:b.type,x:b.x,y:b.y,lv:b.lv,dir:b.dir,hp:hp,maxHp:hp,cd:0,total:1,floatAt:0};});
   var totalCount=buildings.filter(function(b){return b.type!=="wall"}).length;
+  /* 防守方駐軍來源：
+     drill 城鎮演練＝玩家自己目前的 S.troops；
+     pvp／復仇／friendly 好友切磋＝對手 defenderTroops（整理對手帶入）；
+     npc 模擬城池與一般出征模擬城＝依主堡等級配給模擬守軍。 */
+  var defenderTroops;
+  if(kind==="drill")defenderTroops=正規化駐防兵力(S.troops);
+  else if(opts.defenderTroops)defenderTroops=正規化駐防兵力(opts.defenderTroops);
+  else if(opts.pvp&&opts.pvp.defenderTroops)defenderTroops=正規化駐防兵力(opts.pvp.defenderTroops);
+  else if(!opts.pvp||opts.pvp.type==="npc")defenderTroops=模擬駐軍(opts.enemyLv||主城等級());
+  else defenderTroops={inf:0,arch:0,cav:0};
+  var garrisonTotal=0;
+  分配駐軍(buildings,defenderTroops).forEach(function(c){
+    c.building.garrison={cap:c.cap,troops:{inf:c.troops.inf,arch:c.troops.arch,cav:c.troops.cav},
+      queue:c.queue.slice(),total:c.total,spawned:0,alerted:false,damaged:false,spawnTimer:0};
+    garrisonTotal+=c.total;
+    /* 守軍貼圖依兵營等級，開戰先預載該等級三種出防兵種正／背面圖 */
+    駐防兵種.forEach(function(k){
+      載入貼圖(unitSpritePath(k,c.building.lv,false));
+      載入貼圖(unitSpritePath(k,c.building.lv,true));});
+  });
   B={kind:kind,buildings:buildings,units:[],projectiles:[],effects:[],reserve:reserve,
      heroIds:S.heroes.slice(0,3),selUnit:"inf",selHeroId:null,heroUsed:{},heroUnits:{},shake:0,
      time:攻城限時,started:false,elapsed:0,over:false,deployed:{inf:0,arch:0,sap:0,cav:0,car:0},
-     deaths:{inf:0,arch:0,sap:0,cav:0,car:0},points:0,tech:techSnap,guardTimer:6,totalCount:totalCount,destroyed:0};
+     deaths:{inf:0,arch:0,sap:0,cav:0,car:0},points:0,tech:techSnap,totalCount:totalCount,destroyed:0,
+     defenderTroops:defenderTroops,defDeaths:{inf:0,arch:0,cav:0},garrisonTotal:garrisonTotal};
   B.pvp=opts.pvp||null;B.enemyLv=opts.enemyLv||null;
   B.red=計算紅區(buildings);建紅區快取(B.red);
   townCam={x:cam.x,y:cam.y,zoom:cam.zoom};
@@ -2867,8 +2992,9 @@ function 開始戰鬥(kind,opts){
   document.body.classList.add("battle");
   document.getElementById("setMenu").classList.remove("open");
   關抽屜();建地形快取();置中(true,false);
-  if(B.pvp&&B.pvp.type!=="npc")hint((kind==="friendly"?"好友切磋：":"玩家對戰：")+"進攻「"+B.pvp.nickname+"」的真實城池！破主城得 1 星、摧毀 50% 再 1 星、全滅 3 星。");
-  else hint(kind==="drill"?"防禦演練：單點派兵精準落在點選菱形格、長按連續派兵，拖曳移動地圖。下方武將卡可讓武將下場。":"出征攻城：破主城即勝！單點派兵精準落在點選菱形格、長按連續派兵。下方武將卡可讓武將下場。");
+  var garHint=B.garrisonTotal>0?"敵方兵營駐守 "+B.garrisonTotal+" 隻守軍，靠近兵營（半徑 7.5 格）或攻擊兵營時會出兵抵抗（紅圈紅血條）。":"";
+  if(B.pvp&&B.pvp.type!=="npc")hint((kind==="friendly"?"好友切磋：":"玩家對戰：")+"進攻「"+B.pvp.nickname+"」的真實城池！破主城得 1 星、摧毀 50% 再 1 星、全滅 3 星。"+garHint);
+  else hint((kind==="drill"?"防禦演練：單點派兵精準落在點選菱形格、長按連續派兵，拖曳移動地圖。下方武將卡可讓武將下場。":"出征攻城：破主城即勝！單點派兵精準落在點選菱形格、長按連續派兵。下方武將卡可讓武將下場。")+garHint);
   建戰鬥兵種列(B.heroIds);建技能列();
   更新戰鬥頂欄();更新技能鈕();刷新();
 }
@@ -2887,7 +3013,7 @@ function 嘗試派兵(gx,gy){
     if(!h||B.heroUsed[heroId])return false;
     B.heroUsed[heroId]=true;B.selHeroId=null;B.started=true;
     B.deployMark={x:cx,y:cy,t:.55}; /* 落點標記：亮起被點選的那一格菱形 */
-    var hero={type:"inf",hero:true,heroId:heroId,enemy:false,x:gx,y:gy,
+    var hero={type:"inf",hero:true,heroId:heroId,enemy:false,team:"atk",x:gx,y:gy,
       hp:h.hp,maxHp:h.hp,atk:h.atk,間隔:h.間隔,射程:h.射程,速度:h.速度,cd:0,firstHit:false,
       defMul:heroId==="shi"?.8:1, /* 小愷常駐減傷 20% */
       skillCd:0,buffAtkT:0,buffAtkMul:1,buffHasteT:0,buffHasteMul:1,
@@ -2905,7 +3031,7 @@ function 嘗試派兵(gx,gy){
   B.deployMark={x:cx,y:cy,t:.55}; /* 落點標記：亮起被點選的那一格菱形 */
   /* 精準落點：士兵就生在手指點選的邏輯座標，不做隨機散佈——
      舊版 ±0.6 格散佈有約三成機率跨出點選的菱形格、甚至落進紅區邊緣。 */
-  B.units.push(初始化單位動畫({type:k,enemy:false,x:gx,y:gy,hp:u.生命*hpMul,maxHp:u.生命*hpMul,
+  B.units.push(初始化單位動畫({type:k,enemy:false,team:"atk",x:gx,y:gy,hp:u.生命*hpMul,maxHp:u.生命*hpMul,
     atk:u.攻擊*atkMul,間隔:u.間隔,射程:u.射程,速度:u.速度,cd:0,firstHit:k==="cav",defMul:defMul,
     faceBack:true,faceFlip:false}));
   波紋(gx,gy,"rgba(160,200,255,");
@@ -2950,6 +3076,20 @@ function 建築距離(u,b){var d=建築[b.type];
 function 選目標(u){
   var alive=B.buildings.filter(function(b){return b.hp>0});
   var guards=B.units.filter(function(x){return x.enemy&&x.hp>0});
+  /* 反擊守軍：被守軍攻擊過（aggro）優先還手；步卒／弓弩手主動迎擊 7 格內守軍；
+     武將、重騎、攻城車等拆塔優先單位在守軍靠近時也會反擊；
+     破牆工兵只在守軍貼身時自爆反擊，平時仍專心拆牆。 */
+  if(guards.length){
+    var nearestGuard=guards.slice().sort(function(a,b){
+      return 距離(u,a.x,a.y)-距離(u,b.x,b.y);})[0];
+    var gd0=距離(u,nearestGuard.x,nearestGuard.y);
+    if(u.aggroGuard&&u.aggroGuard.hp>0&&u.aggroT>0&&
+       距離(u,u.aggroGuard.x,u.aggroGuard.y)<=9)return{guy:u.aggroGuard};
+    if(!u.hero&&(u.type==="inf"||u.type==="arch")&&gd0<=7)return{guy:nearestGuard};
+    var closeRange=u.hero?(u.射程>2?4.5:2.6):
+      u.type==="car"?4.5:u.type==="cav"?2.5:u.type==="sap"?1.2:0;
+    if(closeRange&&gd0<=closeRange)return{guy:nearestGuard};
+  }
   function nearest(list){var best=null,bd=1e9;list.forEach(function(b){var dd=建築距離(u,b);if(dd<bd){bd=dd;best=b;}});return best;}
   if(u.hero){
     var towers=alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"});
@@ -2965,12 +3105,11 @@ function 選目標(u){
   if(u.type==="cav")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="barracks"||b.type==="main"}))||nearest(alive);
   if(u.type==="car")return nearest(alive.filter(function(b){return b.type==="arrow"||b.type==="cannon"}))||nearest(alive.filter(function(b){return b.type==="main"}))||nearest(alive.filter(function(b){return b.type!=="wall"}));
   if(u.type==="arch")return nearest(alive.filter(function(b){return b.type!=="wall"}))||nearest(alive);
-  if(guards.length){var g=guards.sort(function(a,b){return 距離(u,a.x,a.y)-距離(u,b.x,b.y)})[0];
-    if(距離(u,g.x,g.y)<7)return{guy:g};}
   return nearest(alive.filter(function(b){return b.type!=="wall"}))||nearest(alive);
 }
 function 傷害建築(b,dmg){
   if(b.hp<=0)return;b.hp-=dmg;
+  if(b.type==="barracks"&&b.garrison)b.garrison.damaged=true; /* 兵營受擊立即警戒出兵 */
   b.hitShake=.12; /* 受擊微震 2–3px、約 0.12 秒（繪製層處理） */
   var hc=建築中心(b);粒子(hc.x,hc.y,"#ffd9a8",3); /* 命中火花 */
   var now=performance.now();
@@ -3012,6 +3151,61 @@ function 回復單位(u,amt,showText){
   return healed;
 }
 function 友軍清單(){return B.units.filter(function(u){return !u.enemy&&u.hp>0;});}
+function 派駐軍(b){
+  /* 從兵營門口（南側優先，避開其他建築佔地）派出一隻駐軍 */
+  var g=b.garrison;if(!g||!g.queue.length||b.hp<=0)return null;
+  var type=g.queue.shift(),base=兵種[type],d=建築[b.type];
+  var spots=[[b.x+d.寬/2,b.y+d.高+.4],[b.x+.5,b.y+d.高+.4],[b.x+d.寬-.5,b.y+d.高+.4],
+    [b.x+d.寬+.4,b.y+d.高/2],[b.x-.4,b.y+d.高/2],[b.x+d.寬/2,b.y-.4],
+    [b.x+d.寬+.4,b.y+d.高+.4],[b.x-.4,b.y+d.高+.4]];
+  var spot=spots[0];
+  for(var i=0;i<spots.length;i++){
+    var sx=Math.max(.3,Math.min(戰場格數-.3,spots[i][0])),
+        sy=Math.max(.3,Math.min(戰場格數-.3,spots[i][1]));
+    if(!戰場佔用(sx,sy)){spot=[sx,sy];break;}
+    spot=[sx,sy];
+  }
+  var unit=初始化單位動畫({type:type,enemy:true,team:"def",defender:true,garrison:true,
+    homeBarracksId:b.id,visualLv:Math.max(1,Math.min(5,b.lv|0||1)),
+    x:spot[0],y:spot[1],hp:base.生命,maxHp:base.生命,atk:base.攻擊,
+    間隔:base.間隔,射程:base.射程,速度:base.速度,cd:0,firstHit:false,defMul:1,
+    buffAtkT:0,buffAtkMul:1,buffHasteT:0,buffHasteMul:1,buffMoveT:0,buffMoveMul:1,
+    shieldT:0,shieldMul:1,tauntT:0,faceBack:false,faceFlip:false});
+  B.units.push(unit);g.spawned++;
+  波紋(unit.x,unit.y,"rgba(255,110,70,");粒子(unit.x,unit.y,"#ff9a5c",6);
+  return unit;
+}
+function 更新兵營駐軍(dt){
+  /* 觸發：任一進攻單位／武將進入未摧毀兵營警戒半徑 7.5 格，或兵營受到傷害。
+     觸發後每 0.65 秒派出一隻，直到派完或兵營被摧毀（未派出的停止出兵，
+     已派出的繼續作戰）。守軍不計入建築摧毀率（摧毀率只算建築）。 */
+  if(!B||!B.started)return;
+  var attackers=B.units.filter(function(u){return !u.enemy&&u.hp>0;});
+  if(!attackers.length)return;
+  B.buildings.forEach(function(b){
+    if(b.type!=="barracks"||b.hp<=0||!b.garrison)return;
+    var g=b.garrison;
+    if(!g.queue.length)return;
+    if(!g.alerted){
+      var triggered=g.damaged||attackers.some(function(u){
+        return 建築距離(u,b)<=駐軍警戒半徑;});
+      if(!triggered)return;
+      g.alerted=true;g.spawnTimer=0;
+      var c=建築中心(b);
+      飄字(c.x,b.y-.45,"駐軍出擊！","#ff9a5c",.64);
+      波紋(c.x,c.y,"rgba(255,110,70,");粒子(c.x,c.y,"#ff9a5c",14);震動();
+      hint("⚔️ 駐軍出擊！兵營守軍（紅圈紅血條）正逐隻出兵抵抗，步卒／弓弩手會迎擊、武將與拆塔兵種被攻擊或靠近時也會反擊。");
+      toast("⚔️ 駐軍出擊！敵方兵營守軍出兵抵抗");
+    }
+    g.spawnTimer-=dt;
+    var guard=0;
+    while(g.spawnTimer<=0&&g.queue.length&&b.hp>0&&guard++<10){
+      派駐軍(b);
+      g.spawnTimer+=駐軍出兵間隔;
+    }
+    if(g.spawnTimer<0)g.spawnTimer=0;
+  });
+}
 function 戰鬥更新(dt){
   if(!B||B.over)return;
   if(B.deployMark&&B.deployMark.t>0)B.deployMark.t-=dt;
@@ -3029,18 +3223,14 @@ function 戰鬥更新(dt){
   /* 每位武將各自的主動技冷卻＋增益／護盾／嘲諷計時 */
   B.units.forEach(function(u){
     if(u.skillCd>0)u.skillCd=Math.max(0,u.skillCd-dt);
-    ["buffAtkT","buffHasteT","buffMoveT","shieldT","tauntT"].forEach(function(k){
+    ["buffAtkT","buffHasteT","buffMoveT","shieldT","tauntT","aggroT"].forEach(function(k){
       if(u[k]>0)u[k]=Math.max(0,u[k]-dt);
     });
   });
   if(B.shake>0)B.shake=Math.max(0,B.shake-dt*26);
   B.effects=B.effects.filter(function(e){e.t-=dt*1.4;e.r+=dt*7;return e.t>0;});
-  /* 守軍 */
-  B.guardTimer-=dt;
-  var guardAlive=B.units.filter(function(u){return u.enemy&&u.hp>0}).length;
-  var camp=B.buildings.filter(function(b){return b.type==="barracks"&&b.hp>0})[0]||B.buildings.filter(function(b){return b.type==="main"&&b.hp>0})[0];
-  if(B.started&&B.guardTimer<=0&&camp&&guardAlive<8){B.guardTimer=12;var cc=建築中心(camp);
-    for(var i=0;i<2;i++)B.units.push(初始化單位動畫({type:"inf",enemy:true,x:cc.x+(Math.random()-.5)*2,y:cc.y+2,hp:650,maxHp:650,atk:50,間隔:1,射程:.85,速度:1.6,cd:0,defMul:1,faceBack:false,faceFlip:false}));}
+  /* 兵營駐軍：警戒觸發後逐隻出兵（數量受駐防上限與防守方庫存約束，不再無限刷兵） */
+  更新兵營駐軍(dt);
   /* 防禦建築攻擊 */
   B.buildings.forEach(function(b){
     if(b.hp<=0)return;var d=建築[b.type];
@@ -3093,18 +3283,32 @@ function 戰鬥更新(dt){
   B.units.forEach(function(u){
     if(u.hp<=0)return;u.cd-=dt;
     if(u.enemy){
+      /* 守軍（team:"def"）主動追擊最近的進攻士兵或武將；防禦塔不會攻擊守軍 */
       var foes=B.units.filter(function(x){return !x.enemy&&x.hp>0});
       if(!foes.length)return;
-      var f=foes.sort(function(a,c){var pa=(a.type==="car"?0:a.type==="arch"?1:2),pc=(c.type==="car"?0:c.type==="arch"?1:2);
-        return pa!==pc?pa-pc:距離(u,a.x,a.y)-距離(u,c.x,c.y);})[0];
+      var f=foes.slice().sort(function(a,c){
+        return 距離(u,a.x,a.y)-距離(u,c.x,c.y);})[0];
       var fd=距離(u,f.x,f.y);
-      if(fd<=u.射程+.35){if(u.cd<=0){u.cd=u.間隔;觸發攻擊動畫(u,f.x,f.y);打單位(f,u.atk,"guard");}}
+      設定朝向(u,f.x-u.x,f.y-u.y);
+      if(fd<=u.射程+.35){if(u.cd<=0){u.cd=u.間隔;
+        var cfgD=觸發攻擊動畫(u,f.x,f.y);
+        if(cfgD.ranged)發射遠程特效(u,f.x,f.y);
+        打單位(f,u.atk,"guard",u);}}
       else{移動(u,f.x,f.y,dt);}
       return;
     }
     var tgt=選目標(u);if(!tgt)return;
     if(tgt.guy){var gd=距離(u,tgt.guy.x,tgt.guy.y);
       設定朝向(u,tgt.guy.x-u.x,tgt.guy.y-u.y);
+      if(u.type==="sap"&&!u.hero&&gd<=1.05){
+        /* 破牆工兵被守軍貼身：自爆反擊周圍守軍 */
+        觸發攻擊動畫(u,tgt.guy.x,tgt.guy.y);
+        B.effects.push({x:u.x,y:u.y,r:.5,t:.6});粒子(u.x,u.y,"#ffb199",16);
+        B.units.slice().forEach(function(o){
+          if(o.enemy&&o.hp>0&&距離(u,o.x,o.y)<=1.4)打單位(o,80,"sap",u);});
+        u.hp=0;if(B.kind==="expedition")B.deaths.sap++;
+        return;
+      }
       if(gd<=u.射程+.35){if(u.cd<=0){u.cd=單位間隔(u);
         var cfgG=觸發攻擊動畫(u,tgt.guy.x,tgt.guy.y);
         if(cfgG.ranged)發射遠程特效(u,tgt.guy.x,tgt.guy.y);
@@ -3163,8 +3367,9 @@ function 移動(u,tx,ty,dt){
   else{ if(!B.buildings.some(function(b){if(b.hp<=0)return false;var d=建築[b.type];return nx>b.x-.2&&nx<b.x+d.寬+.2&&u.y>b.y-.2&&u.y<b.y+d.高+.2;}))u.x=nx;
     else if(!B.buildings.some(function(b){if(b.hp<=0)return false;var d=建築[b.type];return u.x>b.x-.2&&u.x<b.x+d.寬+.2&&ny>b.y-.2&&ny<b.y+d.高+.2;}))u.y=ny;}
 }
-function 打單位(u,dmg,from){
+function 打單位(u,dmg,from,source){
   if(u.hp<=0)return;
+  if(from==="guard"&&source&&!u.enemy){u.aggroGuard=source;u.aggroT=3;} /* 被守軍攻擊→反擊該守軍 */
   /* 減傷取最強一層：小愷常駐 20%（defMul .8）、甘露護盾 30%（.7）、不動如山 60%（.4） */
   var mul=u.defMul||1;
   if(u.shieldT>0)mul=Math.min(mul,u.shieldMul||1);
@@ -3175,6 +3380,7 @@ function 打單位(u,dmg,from){
   if(u.hp<=0){u.hp=0;
     粒子(u.x,u.y,u.enemy?"#e0573f":"#9db8d9",8);
     if(!u.enemy&&!u.hero&&B.kind==="expedition")B.deaths[u.type]++;
+    if(u.enemy&&B.defDeaths&&駐防兵種.indexOf(u.type)>=0)B.defDeaths[u.type]++; /* 防守駐軍陣亡記錄 */
     if(u.hero){toast((武將[u.heroId]?武將[u.heroId].名:"武將")+"被擊倒，本場無法再下場");更新技能鈕();}}
 }
 function 建技能列(){
@@ -3224,6 +3430,8 @@ function 施放技能(heroId){
     B.buildings.slice().forEach(function(b){
       if(!B.over&&b.hp>0&&建築距離(u,b)<=4.5)傷害建築(b,600);
     });
+    B.units.slice().forEach(function(o){ /* 霸王斬範圍內守軍同樣受傷 */
+      if(o.enemy&&o.hp>0&&距離(o,hx,hy)<=4.5)打單位(o,600,"skill",u);});
     toast("霸王斬！範圍建築 600 傷害，周圍友軍回復 350");
   }else if(heroId==="afeng"){
     /* 漢旗號令：全場友軍 8 秒攻擊力 +35%、攻速 +25%，回復 200 */
@@ -3239,6 +3447,8 @@ function 施放技能(heroId){
       if(!B.over&&b.hp>0&&建築距離(u,b)<=4.2)
         傷害建築(b,b.type==="wall"?1350:900);
     });
+    B.units.slice().forEach(function(o){ /* 天雷撼地範圍內守軍同樣受傷 */
+      if(o.enemy&&o.hp>0&&距離(o,hx,hy)<=4.2)打單位(o,900,"skill",u);});
     toast("天雷撼地！範圍建築 900 拆遷傷害（城牆 1350）");
   }else if(heroId==="qianhui"){
     /* 甘露普降：半徑 6 格內友軍回復 550，5 秒減傷 30% */
@@ -3312,6 +3522,7 @@ function 結束戰鬥(win,retreat){
     "<p>"+(B.kind==="drill"?"防禦演練結束，不扣駐軍、不增減資金。":win?"敵方主城已被摧毀！":"主城未被摧毀，守方獲勝。")+"</p>"+
     "<p>破壞率 "+pct+"%・用時 "+secs+" 秒</p>"+
     (B.kind==="expedition"?"<p>資金獎勵 +"+reward+(win?"":"（保底獎勵）")+"</p><p>"+lossText+"</p>":"")+
+    (守軍陣亡文字(B.defDeaths)?"<p>殲滅敵方駐軍："+守軍陣亡文字(B.defDeaths)+"</p>":"")+
     "<button class='gold' id='mBack'>確認，回到城鎮</button>";
   m.style.display="flex";
   document.getElementById("mBack").onclick=function(){m.style.display="none";戰後回城();};
@@ -3328,9 +3539,44 @@ function 戰後回城(){
 }
 
 /* ===== 帳號・雲端存檔・玩家對戰（Supabase；未設定或離線時自動退回本機模式） ===== */
-var NET={client:null,user:null,profile:null,sync:"local",lastSync:0,timer:null,lastUpload:0,lastSig:"",uploading:false,
+var NET={client:null,user:null,profile:null,sync:"local",lastSync:0,cloudUpdatedAt:0,timer:null,lastUpload:0,lastSig:"",uploading:false,
   merging:false,view:null,acctTab:"login",pvpTab:"match",exclude:[],opp:null,oppNote:"",friendOpp:null,busy:false,
   logs:null,board:null,msg:"",form:{email:"",pass:"",nick:"",code:""},sdkFail:false};
+/* 雲端同步標記（存在本機 localStorage，不進雲端存檔）：
+   記錄上次與雲端同步成功時 player_villages.updated_at 與當時存檔簽章。
+   之後若雲端 updated_at 比標記新，代表離線期間雲端存檔被改過
+   （例如被攻打、守軍陣亡已在雲端扣兵），必須優先套用雲端 troops，
+   絕不可用本機舊 localStorage 把扣完的兵力蓋回去。 */
+var 雲端同步鍵="梁王宮之富邦天下雲端同步_v1";
+function 讀雲端同步標記(){
+  try{
+    var raw=localStorage.getItem(雲端同步鍵);
+    if(!raw||!NET.user)return null;
+    var d=JSON.parse(raw);
+    if(!d||d.userId!==NET.user.id)return null;
+    return{cloudUpdatedAt:Number(d.cloudUpdatedAt)||0,sig:d.sig||""};
+  }catch(e){return null;}
+}
+function 寫雲端同步標記(cloudUpdatedAt,sig){
+  if(!NET.user||!cloudUpdatedAt)return;
+  NET.cloudUpdatedAt=cloudUpdatedAt;
+  try{localStorage.setItem(雲端同步鍵,JSON.stringify(
+    {userId:NET.user.id,cloudUpdatedAt:cloudUpdatedAt,sig:sig||NET.lastSig||""}));}catch(e){}
+}
+function 解析雲端時間(v){
+  if(!v)return 0;
+  var n=typeof v==="number"?v:Date.parse(v);
+  return isNaN(n)?0:n;
+}
+function 套用雲端駐軍(cloud){
+  /* 只把雲端 troops 套到本機（其餘本機進度保留），回傳是否有變化 */
+  if(!cloud||!cloud.troops)return false;
+  var before=JSON.stringify(S.troops),tr={};
+  Object.keys(兵種).forEach(function(k){
+    tr[k]=Math.max(0,Math.floor(Number(cloud.troops[k])||0));});
+  S.troops=tr;
+  return JSON.stringify(S.troops)!==before;
+}
 function 雲端已設定(){var c=SUPABASE_CONFIG;
   return !!(c&&typeof c.url==="string"&&typeof c.anonKey==="string"&&c.url.indexOf("YOUR_")<0&&c.anonKey.indexOf("YOUR_")<0&&/^https?:\/\//.test(c.url));}
 function 雲端可用(){return !!NET.client;}
@@ -3396,11 +3642,13 @@ async function 登入後處理(){
     var v=await NET.client.from("player_villages").select("save_json,updated_at").eq("user_id",NET.user.id).maybeSingle();
     if(v.error)throw v.error;
     var cloud=v.data&&v.data.save_json;
+    var cloudUpdatedAt=解析雲端時間(v.data&&v.data.updated_at);
+    if(cloudUpdatedAt)NET.cloudUpdatedAt=cloudUpdatedAt;
     if(!cloud||!Array.isArray(cloud.buildings)){
       NET.merging=false;
       if(await 雲端上傳(true,true))toast("本機進度已自動備份至雲端！");
     }else{
-      await 合併存檔(cloud);
+      await 合併存檔(cloud,cloudUpdatedAt);
     }
     NET.merging=false;
     await 檢查防禦戰報();
@@ -3417,12 +3665,44 @@ function 進度摘要(d){
 function 存檔簽章(d){
   try{return JSON.stringify({b:d.buildings.map(function(b){return[b.id,b.type,b.x,b.y,b.lv,b.dir||"",(b.queue||[]).length];}),
     t:d.troops,k:d.tech,h:d.heroes,f:Math.floor((Number(d.funds)||0)/100)});}catch(e){return String(Math.random());}}
-function 合併存檔(cloud){
+function 合併存檔(cloud,cloudUpdatedAt){
   轉換舊城門(cloud&&cloud.buildings); /* 比對簽章前先轉換，避免舊類型造成假差異 */
+  cloudUpdatedAt=cloudUpdatedAt||NET.cloudUpdatedAt||0;
   return new Promise(function(resolve){
     if(存檔簽章(cloud)===存檔簽章(S)){
       S.pvpSeenDefense=Math.max(S.pvpSeenDefense|0,cloud.pvpSeenDefense|0);
-      NET.lastSig=存檔簽章(S);NET.sync="synced";NET.lastSync=Date.now();resolve();return;}
+      NET.lastSig=存檔簽章(S);NET.sync="synced";NET.lastSync=Date.now();
+      if(cloudUpdatedAt)寫雲端同步標記(cloudUpdatedAt,NET.lastSig);
+      resolve();return;}
+    /* 雲端比本機上次同步還新（或比開機時本機存檔還新）：離線期間可能被攻打、
+       雲端 troops 已扣守軍陣亡。此時不跳選擇視窗、絕不讓本機舊存檔蓋回雲端：
+       本機自上次同步後沒改過 → 整份套用較新的雲端存檔；
+       本機有未同步進度 → 保留本機建築／資金等進度，但 troops 以雲端為準，
+       再把合併結果上傳，讓雲端與本機一致。 */
+    var marker=讀雲端同步標記();
+    var cloudNewer=!!cloudUpdatedAt&&(
+      (marker&&marker.cloudUpdatedAt&&cloudUpdatedAt>marker.cloudUpdatedAt+1000)||
+      (!marker&&本機載入存檔時間&&cloudUpdatedAt>本機載入存檔時間+1000));
+    if(cloudNewer){
+      var seen0=Math.max(S.pvpSeenDefense|0,cloud.pvpSeenDefense|0);
+      var localUnchanged=!!(marker&&marker.sig&&marker.sig===存檔簽章(S));
+      if(localUnchanged&&套用存檔資料(cloud)){
+        S.pvpSeenDefense=seen0;存檔();
+        NET.lastSig=存檔簽章(S);NET.sync="synced";NET.lastSync=Date.now();
+        寫雲端同步標記(cloudUpdatedAt,NET.lastSig);
+        toast("已同步較新的雲端進度（離線期間的防守結果已反映在駐軍上）");
+        resolve();return;
+      }
+      var troopsChanged=套用雲端駐軍(cloud);
+      S.pvpSeenDefense=seen0;存檔();刷新();
+      NET.merging=false;
+      雲端上傳(true,true).then(function(){
+        toast(troopsChanged?
+          "雲端存檔較新，已優先同步雲端駐軍（守軍陣亡已扣除，不會回溯），本機其他進度保留":
+          "已同步較新的雲端存檔，本機進度保留");
+        resolve();});
+      return;
+    }
     var c=進度摘要(cloud),l=進度摘要(S);
     var 建議雲端=c.score>l.score||(c.score===l.score&&c.at>=l.at);
     function card(t,x,rec){return "<div class='netCard"+(rec?" rec":"")+"'><b>"+t+(rec?" ⭐建議":"")+"</b>"+
@@ -3435,6 +3715,7 @@ function 合併存檔(cloud){
     document.getElementById("mgCloud").onclick=function(){
       var seen=Math.max(S.pvpSeenDefense|0,cloud.pvpSeenDefense|0);
       if(套用存檔資料(cloud)){S.pvpSeenDefense=seen;存檔();NET.lastSig=存檔簽章(S);NET.sync="synced";NET.lastSync=Date.now();
+        if(cloudUpdatedAt)寫雲端同步標記(cloudUpdatedAt,NET.lastSig);
         toast("已載入雲端進度（主堡 Lv"+c.lv+"）");}
       else toast("雲端存檔格式有誤，保留本機進度");
       關網路視窗();resolve();};
@@ -3475,14 +3756,41 @@ function 排程雲端存檔(){
 async function 雲端上傳(force,quiet){
   if(!已登入()||NET.uploading||NET.merging)return false;
   轉換舊城門(S.buildings);
+  NET.uploading=true;
+  /* 上傳前防回溯檢查：雲端 updated_at 若比上次同步標記新（例如在線期間被攻打、
+     守軍陣亡已在雲端扣兵），先把雲端 troops 套回本機再上傳，
+     絕不用本機舊兵力把雲端扣完的兵蓋回去。 */
+  try{
+    var marker=讀雲端同步標記();
+    if(marker&&marker.cloudUpdatedAt){
+      var chk=await NET.client.from("player_villages").select("save_json,updated_at")
+        .eq("user_id",NET.user.id).maybeSingle();
+      var chkAt=解析雲端時間(chk&&chk.data&&chk.data.updated_at);
+      if(!chk.error&&chkAt>marker.cloudUpdatedAt+1000&&chk.data.save_json){
+        if(套用雲端駐軍(chk.data.save_json)){
+          存檔();刷新數值();
+          if(!quiet)toast("偵測到較新的雲端駐軍（防守陣亡已扣除），已同步後再上傳");
+        }
+        NET.cloudUpdatedAt=chkAt;
+      }
+    }
+  }catch(e){}
   var sig=存檔簽章(S);
-  if(!force&&sig===NET.lastSig)return true;
-  NET.uploading=true;NET.sync="syncing";更新同步顯示();
+  if(!force&&sig===NET.lastSig){NET.uploading=false;return true;}
+  NET.sync="syncing";更新同步顯示();
   try{
     var r=await NET.client.from("player_villages").upsert(
       {user_id:NET.user.id,save_json:S,keep_level:主城等級()},{onConflict:"user_id"});
     if(r.error)throw r.error;
     NET.lastSig=sig;NET.lastUpload=NET.lastSync=Date.now();NET.sync="synced";
+    /* 記錄伺服器端的 updated_at 作為下次同步標記（讀不到就用本機時間近似） */
+    var serverAt=0;
+    try{
+      var back=await NET.client.from("player_villages").select("updated_at")
+        .eq("user_id",NET.user.id).maybeSingle();
+      serverAt=解析雲端時間(back&&back.data&&back.data.updated_at);
+    }catch(e2){}
+    寫雲端同步標記(serverAt||Date.now(),sig);
   }catch(e){
     NET.uploading=false;NET.sync="error";更新同步顯示();
     if(!quiet)toast("雲端存檔失敗："+中文錯誤(e));
@@ -3494,15 +3802,39 @@ async function 檢查防禦戰報(){
   if(!已登入())return;
   try{
     var last=S.pvpSeenDefense|0;
-    var r=await NET.client.from("battle_logs").select("id,attacker_name,stars,loot_gold,is_friendly")
+    var r=await NET.client.from("battle_logs").select("id,attacker_name,stars,loot_gold,is_friendly,defender_losses")
       .eq("defender_id",NET.user.id).gt("id",last).order("id",{ascending:true}).limit(50);
+    if(r.error){ /* 舊伺服器尚無 defender_losses 欄位時退回原查詢，不影響資金扣除 */
+      r=await NET.client.from("battle_logs").select("id,attacker_name,stars,loot_gold,is_friendly")
+        .eq("defender_id",NET.user.id).gt("id",last).order("id",{ascending:true}).limit(50);}
     if(r.error||!r.data||!r.data.length)return;
-    var lost=0,n=0,names=[];
+    var lost=0,n=0,names=[],defLost={inf:0,arch:0,cav:0};
     r.data.forEach(function(l){S.pvpSeenDefense=Math.max(S.pvpSeenDefense|0,l.id);
-      if(l.is_friendly)return;n++;lost+=Math.max(0,l.loot_gold|0);if(names.indexOf(l.attacker_name)<0)names.push(l.attacker_name);});
+      if(l.is_friendly)return;n++;lost+=Math.max(0,l.loot_gold|0);if(names.indexOf(l.attacker_name)<0)names.push(l.attacker_name);
+      var dl=正規化駐防兵力(l.defender_losses);
+      駐防兵種.forEach(function(k){defLost[k]+=dl[k];});});
     if(lost>0)S.funds=Math.max(0,S.funds-lost);
+    /* 守軍陣亡已在雲端扣兵：若雲端比上次同步新，把雲端 troops 套回本機，
+       避免之後自動存檔用舊兵力把陣亡守軍「復活」蓋回雲端。
+       （登入合併已處理過時標記已更新，這裡不會重複套用。） */
+    if(n>0){
+      try{
+        var marker=讀雲端同步標記();
+        var v=await NET.client.from("player_villages").select("save_json,updated_at")
+          .eq("user_id",NET.user.id).maybeSingle();
+        var vAt=解析雲端時間(v&&v.data&&v.data.updated_at);
+        if(!v.error&&vAt&&v.data.save_json&&
+           (!marker||!marker.cloudUpdatedAt||vAt>marker.cloudUpdatedAt+1000)){
+          套用雲端駐軍(v.data.save_json);
+          NET.cloudUpdatedAt=vAt;
+          寫雲端同步標記(vAt,存檔簽章(S));
+          NET.lastSig=存檔簽章(S);
+        }
+      }catch(e){}
+    }
     存檔();刷新數值();NET.logs=null;
-    if(n>0)toast("你的城池被 "+names.slice(0,3).join("、")+" 攻打 "+n+" 次，被掠奪 "+lost+" 資金！到「防禦戰報」可以復仇");
+    if(n>0)toast("你的城池被 "+names.slice(0,3).join("、")+" 攻打 "+n+" 次，被掠奪 "+lost+" 資金"+
+      (守軍陣亡文字(defLost)?"，守軍陣亡："+守軍陣亡文字(defLost):"")+"！到「防禦戰報」可以復仇");
     讀取個人資料();
   }catch(e){}
 }
@@ -3631,16 +3963,23 @@ function 整理對手(row,type){
   if(!layout.some(function(b){return b.type==="main";}))return null;
   var funds=Math.max(0,Number(sj.funds)||0);
   return{type:type,id:row.defender_id,nickname:row.nickname||"無名領主",code:row.friend_code||"",trophies:row.trophies|0,
+    defenderTroops:正規化駐防兵力(sj.troops),
     keep:Math.max(1,Math.min(5,row.keep_level|0||1)),layout:layout,
     count:layout.filter(function(b){return b.type!=="wall";}).length,
     lootable:type==="friendly"?0:Math.floor(Math.min(50000,funds*0.3))};
 }
 function 模擬對手(){var lv=主城等級();
   return{type:"npc",id:null,nickname:"模擬城池・練兵場",code:"",trophies:null,keep:lv,layout:null,
+    defenderTroops:模擬駐軍(lv),
     count:敵城配置().filter(function(b){return b.type!=="wall";}).length,lootable:600+lv*200+400};}
 function 對手卡(o,btns){
+  var garAlloc=分配駐軍(o.layout||敵城配置(),o.defenderTroops);
+  var garTroops={inf:0,arch:0,cav:0},garTotal=0;
+  garAlloc.forEach(function(c){garTotal+=c.total;
+    駐防兵種.forEach(function(k){garTroops[k]+=c.troops[k];});});
   return "<div class='netCard oppCard'><b>"+(o.type==="npc"?"🏯 ":"⚔️ ")+esc(o.nickname)+"</b>"+
     "<span>主堡 Lv"+o.keep+"・🏆 "+(o.trophies==null?"—":o.trophies)+"・建築 "+o.count+" 座</span>"+
+    "<span>兵營駐軍："+(garTotal>0?駐防兵力文字(garTroops)+"（共 "+garTotal+" 隻，靠近兵營會出兵抵抗）":"無駐軍")+"</span>"+
     "<span>"+(o.type==="friendly"?"好友切磋：雙方不增減資源與獎盃":o.type==="npc"?"預估獎勵：最多約 "+o.lootable+" 資金":"預估可掠奪：最多約 "+o.lootable+" 資金")+"</span>"+
     (o.type==="pvp"?"<span class='netMut'>勝利 +"+16+"～+"+28+" 獎盃，失敗 -10 獎盃</span>":"")+btns+"</div>";}
 function 畫對戰視窗(){
@@ -3675,7 +4014,8 @@ function 畫對戰視窗(){
         h+="<div class='logRow'><span class='badge "+(win?"win":"lose")+"'>"+(win?"勝":"敗")+"</span>"+
           "<span class='logMain'><b>"+(atk?"進攻 ":"防守 ")+esc(opp)+"</b>"+(l.is_friendly?"<i class='tag'>切磋</i>":"")+
           "<small>"+時間字(l.created_at)+"・"+"★".repeat(l.stars)+"☆".repeat(3-l.stars)+"・摧毀 "+l.destruction_pct+"%・獎盃 "+(td>0?"+":"")+td+
-          "・資金 "+(l.is_friendly?"0":(atk?"+":"-")+l.loot_gold)+"</small></span>"+
+          "・資金 "+(l.is_friendly?"0":(atk?"+":"-")+l.loot_gold)+
+          (守軍陣亡文字(l.defender_losses)?"・守軍陣亡："+守軍陣亡文字(l.defender_losses):"")+"</small></span>"+
           (!atk&&!l.is_friendly?"<button type='button' data-revenge='"+esc(l.attacker_id)+"'>🔥 復仇</button>":"")+"</div>";});
       h+="</div><button id='pLogsRe' type='button'>重新整理</button>";}
   }else if(t==="board"){
@@ -3763,8 +4103,10 @@ function 開始玩家攻城(o){
   if(mode==="battle"){toast("正在戰鬥中");return;}
   if(部隊總數()<=0){toast("駐軍是空的，先去兵營訓練部隊再出征");return;}
   關網路視窗();
-  var pvp={type:o.type,id:o.id,nickname:o.nickname,keep:o.keep,lootable:o.lootable,revenge:!!o.revenge};
-  開始戰鬥(o.type==="friendly"?"friendly":"expedition",{layout:o.layout,pvp:pvp,enemyLv:o.keep});
+  var pvp={type:o.type,id:o.id,nickname:o.nickname,keep:o.keep,lootable:o.lootable,revenge:!!o.revenge,
+    defenderTroops:正規化駐防兵力(o.defenderTroops)};
+  開始戰鬥(o.type==="friendly"?"friendly":"expedition",
+    {layout:o.layout,pvp:pvp,enemyLv:o.keep,defenderTroops:pvp.defenderTroops});
   if(o.type!=="npc"){NET.opp=null;NET.friendOpp=null;}
 }
 function 星星字(n){return "★".repeat(n)+"☆".repeat(3-n);}
@@ -3783,13 +4125,19 @@ function 玩家對戰結算(win,retreat,pct,secs){
     "<p>對手："+esc(p.nickname)+(p.revenge?"（復仇戰）":"")+"</p>"+
     "<p>摧毀率 "+pct+"%・用時 "+secs+" 秒</p>"+
     "<p id='pvpSettle'>"+(friendly?"正在記錄切磋結果…":"正在回報戰果…")+"</p><p>"+lossText+"</p>"+
+    (守軍陣亡文字(B.defDeaths)?"<p>殲滅敵方駐軍："+守軍陣亡文字(B.defDeaths)+
+      (friendly?"（好友切磋不扣除對方兵力）":"")+"</p>":"")+
     "<button class='gold' id='mBack'>確認，回到城鎮</button>";
   m.style.display="flex";
   document.getElementById("mBack").onclick=function(){m.style.display="none";戰後回城();};
   function done(html){var el=document.getElementById("pvpSettle");if(el)el.innerHTML=html;}
   if(!已登入()){done("尚未登入，本場不計獎盃與掠奪");return;}
+  /* 真打／復仇把防守駐軍陣亡 B.defDeaths 回報伺服器扣防守方兵力；
+     好友切磋傳全零，確保不扣除防守方庫存。 */
   NET.client.rpc("submit_battle_result",{p_defender_id:p.id,p_stars:stars,p_destruction_pct:pct,
-    p_loot_gold:loot,p_loot_food:0,p_loot_wood:0,p_is_friendly:friendly}).then(function(r){
+    p_loot_gold:loot,p_loot_food:0,p_loot_wood:0,p_is_friendly:friendly,
+    p_defender_losses:friendly?{inf:0,arch:0,cav:0}:
+      {inf:B.defDeaths.inf|0,arch:B.defDeaths.arch|0,cav:B.defDeaths.cav|0}}).then(function(r){
     if(r.error)throw r.error;
     var d=單列(r.data)||{},delta=d.trophy_delta|0,lg=Math.max(0,d.loot_gold|0),gained=0;
     if(!friendly&&lg>0){var before=S.funds;S.funds=Math.min(資金上限(),S.funds+lg);gained=Math.floor(S.funds-before);存檔();刷新數值();}
