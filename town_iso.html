@@ -1202,7 +1202,7 @@ function 單位動畫設定(u){
   if(u.hero)return 武將動畫[u.heroId]||武將動畫.dawei;
   if(u.type==="arch")return{ranged:true,kind:"arrow",
     color:u.enemy?"#ff8a70":"#ffd166",color2:u.enemy?"#ffd166":"#fff3c4"};
-  if(u.type==="car")return{ranged:true,kind:"cannon",color:"#ffb199",color2:"#ffd166"};
+  if(u.type==="car")return{ranged:true,kind:"boulder",color:"#9b8b78",color2:"#d7cbb8"}; /* 攻城車專屬飛石，與砲塔 cannon 火彈區分 */
   if(u.type==="sap")return{ranged:false,kind:"heavy",color:"#ffb199",color2:"#ffd166"};
   return{ranged:false,kind:"slash",color:u.enemy?"#ff8a70":"#cfe8ff",color2:"#ffd166"};
 }
@@ -1239,8 +1239,10 @@ function 觸發攻擊動畫(u,tx,ty){
 function 發射遠程特效(u,tx,ty){
   /* 純視覺飛行物（傷害沿用既有即時結算）：箭矢／光球／音波／砲彈依 kind 繪製拖尾 */
   var cfg=單位動畫設定(u),dist=Math.hypot(tx-u.x,ty-u.y);
-  B.projectiles.push({x:u.x,y:u.y,tx:tx,ty:ty,t:0,
-    dur:Math.max(.18,Math.min(.5,dist/16)),dmg:0,from:"none",splash:0,
+  var isBoulder=cfg.kind==="boulder"; /* 飛石：飛行略慢、有份量感 */
+  B.projectiles.push({x:u.x,y:u.y,sx:u.x,sy:u.y,tx:tx,ty:ty,t:0,
+    dur:isBoulder?Math.max(.42,Math.min(.78,dist/8.5)):Math.max(.18,Math.min(.5,dist/16)),
+    dmg:0,from:"none",splash:0,rotSeed:Math.random()*Math.PI*2,
     color:cfg.color,color2:cfg.color2,kind:cfg.kind,hero:!!u.hero});
 }
 function 觸發技能動畫(u){
@@ -1466,7 +1468,48 @@ function 畫投射物(p){
       ctx.strokeStyle=i%2?(p.color2||"#ffe9bb"):p.color;
       ctx.globalAlpha=.9-i*.24;ctx.lineWidth=2.4;
       ctx.beginPath();ctx.arc(x,y,tw*(.2+i*.17),ang-.85,ang+.85);ctx.stroke();}
-  }else if(kind==="cannon"){ /* 攻城車／砲塔火彈拖尾 */
+  }else if(kind==="boulder"){ /* 攻城車飛石：高拋物線＋地面影子＋滾動不規則石塊＋土色煙塵尾跡（無火光） */
+    var bt=Math.min(1,Math.max(0,p.t));
+    var bx=(p.sx!==undefined?p.sx+(p.tx-p.sx)*bt:p.x);
+    var by=(p.sy!==undefined?p.sy+(p.ty-p.sy)*bt:p.y);
+    var gpos=gridToScreen(bx,by); /* 地面投影位置 */
+    var blift=Math.sin(bt*Math.PI)*tw*1.45; /* 高拋物線，明显高於箭矢／砲彈 */
+    var hFrac=blift/(tw*1.45); /* 0 落地 ~ 1 最高點 */
+    /* 地面影子：越高越小越淡，落地前收攏變實 */
+    var shR=tw*(.30-.13*hFrac);
+    ctx.globalAlpha=.42-.24*hFrac;ctx.fillStyle="#1c1408";
+    ctx.beginPath();ctx.ellipse(gpos.x,gpos.y+tw*.04,shR,shR/2,0,0,7);ctx.fill();
+    var rx=gpos.x,ry=gpos.y-blift-tw*.18;
+    var bang=Math.atan2((tgt.y-tw*.18)-ry,tgt.x-rx); /* 拋物線切線方向（近似） */
+    /* 尾跡：2-3 顆淡灰土色小煙塵／微碎屑，沿切線反向漸散 */
+    for(var bi=3;bi>=1;bi--){
+      ctx.globalAlpha=.30-.07*bi;ctx.fillStyle=bi%2?"#b7a58c":"#8f7f68";
+      ctx.beginPath();
+      ctx.arc(rx-Math.cos(bang)*tw*.17*bi+(bi-2)*tw*.03,
+              ry-Math.sin(bang)*tw*.17*bi+tw*.035*bi,tw*.055*bi,0,7);ctx.fill();}
+    /* 滾動岩石本體：不規則多邊形，隨 p.t 自轉，最高點略放大（透視） */
+    var rockR=Math.max(4,tw*.17)*(1+.22*hFrac);
+    var rot=(p.rotSeed||0)+bt*Math.PI*3.2;
+    var verts=[1,.82,1.08,.78,1.02,.86,.95]; /* 不規則半徑倍率 */
+    ctx.globalAlpha=1;
+    ctx.beginPath();
+    for(var vi=0;vi<verts.length;vi++){
+      var va=rot+vi/verts.length*Math.PI*2;
+      var vx=rx+Math.cos(va)*rockR*verts[vi],vy=ry+Math.sin(va)*rockR*verts[vi]*.92;
+      if(vi===0)ctx.moveTo(vx,vy);else ctx.lineTo(vx,vy);}
+    ctx.closePath();
+    ctx.fillStyle=p.color||"#9b8b78";ctx.fill();
+    ctx.strokeStyle="#5d4f3c";ctx.lineWidth=1.6;ctx.stroke();
+    /* 暗面陰影（下半部，隨自轉的固定光源近似） */
+    ctx.save();ctx.clip();
+    ctx.globalAlpha=.38;ctx.fillStyle="#4e4232";
+    ctx.beginPath();ctx.ellipse(rx+rockR*.18,ry+rockR*.55,rockR*.95,rockR*.62,0,0,7);ctx.fill();
+    /* 亮面高光（左上） */
+    ctx.globalAlpha=.75;ctx.fillStyle=p.color2||"#d7cbb8";
+    ctx.beginPath();ctx.ellipse(rx-rockR*.34,ry-rockR*.38,rockR*.42,rockR*.26,-.6,0,7);ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha=1;
+  }else if(kind==="cannon"){ /* 砲塔火彈拖尾 */
     for(var j=3;j>=1;j--){
       ctx.globalAlpha=.16*j;ctx.fillStyle="#ff9a5c";
       ctx.beginPath();
@@ -3905,6 +3948,14 @@ function 戰鬥更新(dt){
       color:p.color,color2:p.color2||"#ffe9bb"});
     else if(p.kind==="arrow")新增戰鬥特效({kind:"impact",x:p.tx,y:p.ty,t:0,life:.2,
       color:p.color,color2:p.color2||"#ffd166"});
+    else if(p.kind==="boulder"){ /* 飛石落地：碎石噴飛＋土色衝擊波＋揚塵 */
+      新增戰鬥特效({kind:"shock",x:p.tx,y:p.ty,fromX:p.sx!==undefined?p.sx:p.x,fromY:p.sy!==undefined?p.sy:p.y,
+        t:0,life:.38,color:"#b7a58c",color2:"#e2d4ba",hero:false});
+      粒子(p.tx,p.ty,"#9b8b78",10); /* 碎石（受 120 粒子總上限保護） */
+      粒子(p.tx,p.ty,"#cbb489",6);
+      for(var di=0;di<5;di++)揚塵(p.tx+(Math.random()-.5)*.7,p.ty+(Math.random()-.5)*.7);
+      波紋(p.tx,p.ty,"rgba(183,165,140,"); /* 土色衝擊波 */
+    }
     else if(p.kind==="cannon")新增戰鬥特效({kind:"shock",x:p.tx,y:p.ty,fromX:p.x,fromY:p.y,
       t:0,life:.3,color:"#ffb199",color2:"#ffd166",hero:false});
     return false;});
