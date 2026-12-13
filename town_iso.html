@@ -3052,9 +3052,11 @@ function 畫地圖(){
   var shakeX=0,shakeY=0;
   if(B&&B.shake>0){shakeX=(Math.random()-.5)*B.shake;shakeY=(Math.random()-.5)*B.shake;}
   ctx.setTransform(view.dpr,0,0,view.dpr,view.dpr*shakeX,view.dpr*shakeY);
-  /* 地圖外延伸地形：同投影的菱形格線鋪滿全螢幕，不留黑邊 */
+  /* 地圖外延伸地形：同投影的菱形格線鋪滿全螢幕，不留黑邊；編輯模式周圍不可建造地板塗紅 */
+  var isEditOverlay=(mode==="edit"||!!placing||!!movingId);
   var bgGrad=ctx.createRadialGradient(view.w/2,view.h/2,60,view.w/2,view.h/2,Math.max(view.w,view.h)*.75);
   if(mode==="battle"){bgGrad.addColorStop(0,"#8a7a52");bgGrad.addColorStop(1,"#5f5138");}
+  else if(isEditOverlay){bgGrad.addColorStop(0,"#8c2424");bgGrad.addColorStop(1,"#521212");}
   else{bgGrad.addColorStop(0,"#4c554c");bgGrad.addColorStop(1,"#2e362f");}
   ctx.fillStyle=bgGrad;ctx.fillRect(-24,-24,view.w+48,view.h+48);
   var corners=[screenToGrid(0,0),screenToGrid(view.w,0),screenToGrid(0,view.h),screenToGrid(view.w,view.h)];
@@ -3062,7 +3064,7 @@ function 畫地圖(){
       gxMax=Math.ceil(Math.max.apply(null,corners.map(function(c){return c.x})))+1,
       gyMin=Math.floor(Math.min.apply(null,corners.map(function(c){return c.y})))-1,
       gyMax=Math.ceil(Math.max.apply(null,corners.map(function(c){return c.y})))+1;
-  ctx.strokeStyle=mode==="battle"?"rgba(60,50,30,.30)":"rgba(16,24,20,.38)";ctx.lineWidth=1;
+  ctx.strokeStyle=mode==="battle"?"rgba(60,50,30,.30)":isEditOverlay?"rgba(255,145,145,.38)":"rgba(16,24,20,.38)";ctx.lineWidth=1;
   ctx.beginPath();
   for(var gx=gxMin;gx<=gxMax;gx++){
     var p1=gridToScreen(gx,gyMin),p2=gridToScreen(gx,gyMax);
