@@ -945,7 +945,11 @@ var ANIM_SHEETS={
   shi:{src:"assets/anim/shi_anim_sheet.png",cols:4,rows:3},
   wen:{src:"assets/anim/wen_anim_sheet.png",cols:4,rows:3},
   xiaoyang:{src:"assets/anim/xiaoyang_anim_sheet.png?v=2",cols:4,rows:3},
-  inf:{src:"assets/anim/inf_anim_sheet.png?v=2",cols:4,rows:3}
+  inf:{src:"assets/anim/inf_anim_sheet.png?v=2",cols:4,rows:3},
+  arch:{src:"assets/anim/arch_anim_sheet.png",cols:4,rows:3},
+  sap:{src:"assets/anim/sap_anim_sheet.png",cols:4,rows:3},
+  cav:{src:"assets/anim/cav_anim_sheet.png",cols:4,rows:3},
+  car:{src:"assets/anim/car_anim_sheet.png",cols:4,rows:3}
 };
 var ANIM_ROW={walk:0,attack:1,death:2};
 var ANIM_FEET_RATIO=.88;   /* 腳底在每格高度的 88% */
@@ -962,7 +966,9 @@ function 取得動畫表(key){
 }
 function 單位動畫表(u){
   if(!u)return null;
-  return 取得動畫表(u.hero?u.heroId:u.type);
+  if(u.hero)return 取得動畫表(u.heroId);
+  var lv=u.visualLv||getTroopVisualLv(!!u.enemy);
+  return 取得動畫表(u.type+"_lv"+lv)||取得動畫表(u.type);
 }
 function 動畫幀選擇(u){
   /* 攻擊／技能優先（配合出招時機播一次，不鬼畜），其次走路循環，待機停過渡幀 */
@@ -2306,7 +2312,7 @@ function 畫陣亡殘留(){
     var fallRaw=Math.min(1,age/.28);
     var fallP=fallRaw*fallRaw*(3-2*fallRaw); /* smoothstep 傾倒 */
     var isHero=c.kind==="hero",isCar=c.kind==="car",isSap=c.kind==="sap";
-    var corpseSheet=取得動畫表(isHero?c.heroId:c.kind);
+    var corpseSheet=isHero?取得動畫表(c.heroId):(取得動畫表(c.kind+"_lv"+(c.visualLv||1))||取得動畫表(c.kind));
     var spriteH=tw*(isHero?1.45:isCar?1.32:c.kind==="cav"?1.20:0.95);
     var vary=.9+殘留種子亂數(c.seed,1)*.22;
     var poolRx=tw*(isHero?.98:isCar?.88:c.kind==="cav"?.74:isSap?.56:.64)*vary;
