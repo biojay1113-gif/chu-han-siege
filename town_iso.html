@@ -930,6 +930,64 @@ function 預載小兵貼圖(){
   if(!unitPreloadedLv[cur])loadLv(cur);
   var rest=[1,2,3,4,5].filter(function(l){return !unitPreloadedLv[l];});
   if(rest.length)setTimeout(function(){rest.forEach(function(l){if(!unitPreloadedLv[l])loadLv(l);});},600);}
+/* ===== 通用逐格動畫引擎（Sprite Sheet） =====
+   每張圖表 4 欄 × 3 列：第 0 列走路循環、第 1 列攻擊、第 2 列陣亡倒地，
+   每格人物水平置中、腳底對齊格高 88%。第 1 階段先註冊大尾流氓與步兵；
+   未來第 2、3 階段只需往 ANIM_SHEETS 加新路徑（武將用 heroId、兵種用
+   type 當 key）即自動啟用。未註冊或圖片未載入完成時，100% 退回原本的
+   靜態貼圖＋程序動畫，絕不破圖或報錯。圖表朝向右下方，依移動方向
+   自動左右鏡像（背面專用圖表為後續階段）。 */
+var ANIM_SHEETS={
+  dawei:{src:"assets/anim/dawei_anim_sheet.png",cols:4,rows:3},
+  inf:{src:"assets/anim/inf_anim_sheet.png",cols:4,rows:3}
+};
+var ANIM_ROW={walk:0,attack:1,death:2};
+var ANIM_FEET_RATIO=.88;   /* 腳底在每格高度的 88% */
+var ANIM_BODY_RATIO=.79;   /* 人物本體約佔格高 79%（後製對齊規格） */
+function 預載動畫表(){
+  Object.keys(ANIM_SHEETS).forEach(function(k){載入貼圖(ANIM_SHEETS[k].src);});
+}
+function 取得動畫表(key){
+  var cfg=key?ANIM_SHEETS[key]:null;
+  if(!cfg)return null;
+  var img=載入貼圖(cfg.src);
+  if(!img||!img.complete||!(img.naturalWidth>0)||!(img.naturalHeight>0))return null;
+  return{key:key,cfg:cfg,img:img};
+}
+function 單位動畫表(u){
+  if(!u)return null;
+  return 取得動畫表(u.hero?u.heroId:u.type);
+}
+function 動畫幀選擇(u){
+  /* 攻擊／技能優先（配合出招時機播一次，不鬼畜），其次走路循環，待機停過渡幀 */
+  初始化單位動畫(u);
+  if(u.atkAnim>0)
+    return{row:ANIM_ROW.attack,col:Math.min(3,Math.floor((1-u.atkAnim)*4))};
+  if(u.skillAnim>0)
+    return{row:ANIM_ROW.attack,col:Math.min(3,Math.floor((1-u.skillAnim)*4))};
+  if(u.isMoving)
+    return{row:ANIM_ROW.walk,col:Math.floor(u.animPhase/1.35)%4};
+  return{row:ANIM_ROW.walk,col:1};
+}
+function 陣亡幀選擇(ageSec){
+  /* 0.35 秒內由第 0 格播到第 3 格，之後停在平躺幀直到戰鬥結束 */
+  if(!(ageSec>0))return 0;
+  return Math.min(3,Math.floor(ageSec/.35*4));
+}
+function 畫精靈幀(sheet,row,col,cx,feetY,bodyH,flip,alpha,filter){
+  /* bodyH = 人物本體目標高度；整格等比放大，腳底（格高 88%）對齊 feetY */
+  var img=sheet.img,cfg=sheet.cfg;
+  var cellW=img.naturalWidth/cfg.cols,cellH=img.naturalHeight/cfg.rows;
+  var drawH=bodyH/ANIM_BODY_RATIO,drawW=drawH*cellW/cellH;
+  ctx.save();
+  ctx.translate(cx,feetY);
+  ctx.scale(flip?-1:1,1);
+  if(alpha!==undefined)ctx.globalAlpha=alpha;
+  if(filter){try{ctx.filter=filter;}catch(e){}}
+  ctx.drawImage(img,col*cellW,row*cellH,cellW,cellH,
+    -drawW/2,-drawH*ANIM_FEET_RATIO,drawW,drawH);
+  ctx.restore();
+}
 /* 武將攻擊型態：近戰（大尾流氓、梁六哥、小愷、青春期）前衝揮砍／重擊；
    遠程（小楊、千慧女神、震天豐）後座力＋飛行特效。color/color2 為代表色。 */
 var 武將動畫={
@@ -2063,7 +2121,16 @@ function 畫單位(u){
       ctx.ellipse(pos.x,pos.y+tw*.05,tw*.52,tw*.26,0,0,7);ctx.stroke();}
     var img=載入貼圖(u.faceBack?h.back:h.front);
     var topY;
-    if(img&&img.complete&&img.naturalWidth>0&&img.naturalHeight>0){
+    var heroSheet=單位動畫表(u);
+    if(heroSheet){
+      /* 逐格動畫：走路循環／攻擊幀，依朝向鏡像；保留輕微前衝與受擊閃白 */
+      var hFrame=動畫幀選擇(u),hSpriteH=tw*1.45,hFeetY=pos.y+tw*.08;
+      畫精靈幀(heroSheet,hFrame.row,hFrame.col,
+        pos.x+anim.lungeX,hFeetY+anim.bobY*.35+anim.lungeY,
+        hSpriteH,anim.flip<0,1,
+        anim.hitFlash>0?"brightness("+(1+anim.hitFlash*1.7)+") saturate("+(1-anim.hitFlash*.55)+")":null);
+      topY=hFeetY-hSpriteH;
+    }else if(img&&img.complete&&img.naturalWidth>0&&img.naturalHeight>0){
       /* 2.5D 透明小人：高度約 tw*1.45，腳底對齊格子落點，寬度依原圖比例不變形；
          走路彈跳／跨步搖擺／攻擊前衝／大招放大全部套共用變形矩陣 */
       var spriteH=tw*1.45,spriteW=spriteH*img.naturalWidth/img.naturalHeight;
@@ -2126,7 +2193,19 @@ function 畫單位(u){
   }
   var sImg=載入貼圖(unitSpritePath(u.type,u.visualLv||getTroopVisualLv(!!u.enemy),!!u.faceBack));
   var sTopY;
-  if(sImg&&sImg.complete&&sImg.naturalWidth>0&&sImg.naturalHeight>0){
+  var unitSheet=單位動畫表(u);
+  if(unitSheet){
+    /* 逐格動畫（進攻／防守步兵皆適用）；高階步兵尺寸略增作區別 */
+    var uFrame=動畫幀選擇(u);
+    var uLv=u.visualLv||getTroopVisualLv(!!u.enemy);
+    var uSpriteH=tw*0.95*(1+(Math.max(1,Math.min(5,uLv))-1)*.025);
+    var uFeetY=pos.y+tw*.08;
+    畫精靈幀(unitSheet,uFrame.row,uFrame.col,
+      pos.x+anim.lungeX,uFeetY+anim.bobY*.35+anim.lungeY,
+      uSpriteH,anim.flip<0,1,
+      anim.hitFlash>0?"brightness("+(1+anim.hitFlash*1.7)+") saturate("+(1-anim.hitFlash*.55)+")":null);
+    sTopY=uFeetY-uSpriteH;
+  }else if(sImg&&sImg.complete&&sImg.naturalWidth>0&&sImg.naturalHeight>0){
     var sH=tw*(u.type==="car"?1.32:u.type==="cav"?1.20:0.95);
     var sW=sH*sImg.naturalWidth/sImg.naturalHeight;
     var sFeetY=pos.y+tw*.08;
@@ -2221,11 +2300,12 @@ function 畫陣亡殘留(){
     var fallRaw=Math.min(1,age/.28);
     var fallP=fallRaw*fallRaw*(3-2*fallRaw); /* smoothstep 傾倒 */
     var isHero=c.kind==="hero",isCar=c.kind==="car",isSap=c.kind==="sap";
+    var corpseSheet=取得動畫表(isHero?c.heroId:c.kind);
     var spriteH=tw*(isHero?1.45:isCar?1.32:c.kind==="cav"?1.20:0.95);
     var vary=.9+殘留種子亂數(c.seed,1)*.22;
     var poolRx=tw*(isHero?.98:isCar?.88:c.kind==="cav"?.74:isSap?.56:.64)*vary;
-    /* 血泊中心跟著倒下的身體偏移（腳在陣亡點、身體往 dir 側躺平） */
-    var cx=pos.x+c.dir*spriteH*.34*fallP,cy=pos.y+tw*.10;
+    /* 血泊中心：逐格倒地幀身體置中於陣亡點；靜態旋轉版跟著身體偏移 */
+    var cx=corpseSheet?pos.x:pos.x+c.dir*spriteH*.34*fallP,cy=pos.y+tw*.10;
     var rx=Math.max(1,poolRx*(.18+.82*bloodP)),ry=rx*.5; /* 2:1 等角壓扁 */
     ctx.save();
     if(isCar||c.cause==="sapExplosion"){
@@ -2277,9 +2357,17 @@ function 畫陣亡殘留(){
       ctx.ellipse(cx+Math.cos(sa)*sd,cy+Math.sin(sa)*sd*.5,sr,sr*.55,0,0,7);
       ctx.fill();
     }
-    /* 倒地身影：複用現有 2.5D 貼圖，繞腳底旋轉 ±86° 躺平＋等角壓扁，
-       調暗、微偏冷灰紅、不透明度 .85，與活著站立的單位清楚區分。
-       不畫血條、不畫守軍紅圈。 */
+    if(corpseSheet){
+      /* 逐格倒地動畫：第 2 列 0.35 秒播完 4 幀，停在平躺幀倒在血泊上
+         直到戰鬥結束，不再整張靜態圖旋轉。略調暗與活人區分。 */
+      畫精靈幀(corpseSheet,ANIM_ROW.death,陣亡幀選擇(age),
+        pos.x,pos.y+tw*.08,spriteH,c.flip,.94,
+        "brightness(.84) saturate(.85)");
+      ctx.restore();
+      return;
+    }
+    /* 倒地身影（無動畫表時）：複用現有 2.5D 貼圖，繞腳底旋轉 ±86° 躺平
+       ＋等角壓扁，調暗、微偏冷灰紅、不透明度 .85。不畫血條與紅圈。 */
     var img=null;
     if(isHero){
       var h=武將[c.heroId]||武將.dawei;
@@ -4449,7 +4537,7 @@ function 玩家對戰結算(win,retreat,pct,secs){
 武將順序.forEach(function(id){var h=武將[id];
   載入貼圖(h.portrait);載入貼圖(h.front);載入貼圖(h.back);});
 /* 未來小兵 2.5D 圖填入 unitSprites 後自動預載並套用共用動態引擎；留空不請求 */
-預載小兵貼圖();
+預載小兵貼圖();預載動畫表();
 hint("點民居氣泡收 300 資金，拖曳移動地圖、雙指縮放。");
 延遲檢查選將(); /* 開局第一次／舊存檔依主堡等級自動跳出選將 */
 /* 連線元件以 defer 載入：DOM 解析完成後才初始化帳號；載不到就維持本機模式 */
