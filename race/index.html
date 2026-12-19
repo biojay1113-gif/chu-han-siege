@@ -709,7 +709,7 @@ function placeCars(dt){
   var lvl=R.drift>0.3?2:(keys.left||keys.right)?(R.steerHold>0.45?1:0):-1;
   R.steerHold=(keys.left||keys.right)?(R.steerHold||0)+0.016:0;
   if(lvl<0){u.spr.material.map=u.texC;u.spr.material.rotation=0;}
-  else{u.spr.material.map=u.texL[lvl];u.spr.material.rotation=0;u.spr.scale.x=keys.right?-3.4:3.4;}
+  else{u.spr.material.map=u.texL[lvl];u.spr.material.rotation=0;u.spr.scale.x=3.4;u.spr.material.map.wrapS=THREE.RepeatWrapping;u.spr.material.map.repeat.x=keys.right?-1:1;}
   u.spr.material.needsUpdate=true;})();
  var boosting=keys.boost&&keys.gas&&R.boost>0&&R.state==="run";
  R.mesh.userData.flames.forEach(function(f){
