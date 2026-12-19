@@ -381,8 +381,8 @@ function buildSegments(trackIdx){
  var intensity=0.75+t.diffN*0.16;
  addRoad(8,8,8,0,0);
  for(var k=0;k<9;k++){
-  var dir=rnd()<0.5?-1:1,curve=dir*(1.6+rnd()*3.2)*intensity;
-  addRoad(5,7,5,curve,Math.round((rnd()-0.5)*14));
+  var dir=rnd()<0.5?-1:1,curve=dir*(2.6+rnd()*4.2)*intensity;
+  addRoad(6,10,6,curve,Math.round((rnd()-0.5)*14));
   addRoad(4,5+Math.floor(rnd()*5),4,(rnd()-0.5)*1.2,Math.round((rnd()-0.5)*10));
  }
  addRoad(6,6,6,0,0);
@@ -424,7 +424,7 @@ function startRace(cfg){
  }
  R={cfg:cfg,track:track,segments:segments,trackLen:segments.length*SEG_LEN,
   total:0,x:0,speed:0,boost:100,time:0,state:"count",countT:3.6,
-  paused:false,finished:false,stats:st,ais:ais,raf:0,lastTs:0,shake:0};
+  paused:false,finished:false,stats:st,ais:ais,raf:0,lastTs:0,shake:0,drift:0,driftDir:0};
  document.getElementById("race").classList.add("on");
  document.getElementById("pauseOverlay").classList.remove("on");
  document.getElementById("finishOverlay").classList.remove("on");
@@ -458,6 +458,13 @@ function updateRace(dt){
  var steer=dt*2.1*Math.min(1,spPct*2.2)*gripF;
  if(keys.left)R.x-=steer;
  if(keys.right)R.x+=steer;
+ var wantDrift=keys.brake&&(keys.left||keys.right)&&spPct>0.45&&Math.abs(playerSeg.curve)>1.2;
+ if(wantDrift){R.drift=Math.min(1,R.drift+dt*3);R.driftDir=keys.left?-1:1;}
+ else R.drift=Math.max(0,R.drift-dt*2.5);
+ if(R.drift>0.3){
+  R.x+=R.driftDir*dt*1.1*R.drift;
+  R.boost=Math.min(100,R.boost+14*dt*R.drift);
+ }
  var centrifugal=0.30-(S.upgrades.suspension*0.022)-(R.stats.grip-70)*0.0012;
  R.x-=dt*2*spPct*playerSeg.curve*Math.max(0.12,centrifugal);
  var offroad=Math.abs(R.x)>1;
@@ -466,7 +473,7 @@ function updateRace(dt){
   if(keys.boost&&R.boost>0){accel*=1.9;R.boost=Math.max(0,R.boost-34*dt);}
   R.speed+=accel*dt;
  }else R.speed-=maxSp*0.16*dt;
- if(keys.brake)R.speed-=maxSp*0.85*dt;
+ if(keys.brake)R.speed-=maxSp*(R.drift>0.3?0.28:0.85)*dt;
  if(offroad){
   var cap=maxSp*(0.20+R.stats.grip/500);
   if(R.speed>cap)R.speed-=maxSp*1.1*dt;
@@ -626,7 +633,12 @@ function renderRace(){
   ctx.stroke();
  }
  var carW=Math.min(w*0.28,h*0.34);
- var lean=(keys.left?-0.05:keys.right?0.05:0)+playerSeg.curve*-0.006*(R.speed/playerMaxSpeed());
+ var lean=(keys.left?-0.05:keys.right?0.05:0)+playerSeg.curve*-0.006*(R.speed/playerMaxSpeed())+(R.drift||0)*(R.driftDir||0)*0.38;
+ if(R.drift>0.3){ctx.fillStyle="rgba(240,240,240,.55)";
+  for(var sm=0;sm<6;sm++){ctx.beginPath();
+   ctx.arc(w/2+(Math.random()-0.5)*carW*0.9,h*0.92+Math.random()*14,8+Math.random()*16,0,7);ctx.fill();}
+  ctx.font="1000 26px sans-serif";ctx.textAlign="center";ctx.fillStyle="#ffd970";
+  ctx.fillText("💨 甩尾飄移！",w/2,h*0.62);}
  var shakeX=R.shake?(Math.random()-0.5)*w*0.012:0;
  var bounce=Math.sin(R.time*22)*h*0.002*(R.speed/playerMaxSpeed());
  if(R.boost<=0&&keys.boost){keys.boost=false;var bb=document.getElementById("boostBtn");bb.classList.remove("held");bb.textContent="BOOST";}
