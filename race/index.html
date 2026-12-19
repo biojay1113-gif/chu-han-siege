@@ -405,14 +405,15 @@ function buildTrack(trackIdx){
  function straight(n){for(var i=0;i<n;i++){pts.push({x:x,z:z,curve:0});x+=Math.sin(heading)*STEP;z+=-Math.cos(heading)*STEP;}}
  function turn(totalDeg,n){var step=totalDeg*Math.PI/180/n;
   for(var i=0;i<n;i++){heading+=step;pts.push({x:x,z:z,curve:step});x+=Math.sin(heading)*STEP;z+=-Math.cos(heading)*STEP;}}
- var turns=[70,50,90,60,90];
- if(trackIdx%3===1)turns=[60,80,50,80,90];
- if(trackIdx%3===2)turns=[90,40,70,70,90];
  var sign=trackIdx%2?-1:1;
+ // 複雜賽道：主彎 + S彎 + 髮夾，總轉角仍 360 度閉環
+ var seq=[[70,1],[45,-1],[45,1],[90,1],[50,-1],[60,1],[90,1],[40,-1],[40,1],[90,1]];
+ if(trackIdx%3===1)seq=[[60,1],[50,-1],[70,1],[80,1],[45,-1],[55,1],[90,1],[60,1]];
+ if(trackIdx%3===2)seq=[[90,1],[40,-1],[40,1],[70,1],[55,-1],[65,1],[90,1],[50,1]];
  straight(55);
- turns.forEach(function(deg){
-  turn(sign*deg,Math.max(10,Math.round(deg/5)));
-  straight(38+Math.floor(rnd()*20));
+ seq.forEach(function(t){
+  turn(sign*t[0]*t[1],Math.max(8,Math.round(t[0]/5)));
+  straight(20+Math.floor(rnd()*22));
  });
  var ex=x,ez=z,nn=pts.length;
  pts.forEach(function(p,i){p.x-=ex*i/nn;p.z-=ez*i/nn;});
