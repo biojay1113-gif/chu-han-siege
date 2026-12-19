@@ -442,52 +442,24 @@ function trackPointAt(track,s,lateral){
 
 /* --- 低面數 3D 車（車頭 +Z，尾翼/推進器在車尾 -Z 朝玩家） --- */
 function buildCarMesh(carIdx){
- var c=CARS[carIdx],g=new THREE.Group();
- var matBody=new THREE.MeshLambertMaterial({color:c.c1});
- var matSub=new THREE.MeshLambertMaterial({color:c.c2});
- var matAcc=new THREE.MeshLambertMaterial({color:c.accent});
- var matDark=new THREE.MeshLambertMaterial({color:0x14161c});
- var wide=1.9+(carIdx%3)*0.12,long=4.4+(carIdx%4)*0.18;
- function box(w,h,d,mat,px,py,pz,rx){
-  var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-  m.position.set(px,py,pz);if(rx)m.rotation.x=rx;g.add(m);return m;
- }
- box(wide,0.42,long,matBody,0,0.42,0);                       /* 車身 */
- box(wide*0.72,0.34,long*0.42,matSub,0,0.34,long*0.34,-0.16);/* 車頭斜面（無前翼） */
- box(wide*0.58,0.5,long*0.34,matDark,0,0.86,-long*0.05);     /* 駕駛艙 */
- box(wide*0.9,0.16,long*0.3,matAcc,0,0.68,-long*0.3);        /* 後段飾條 */
- if(c.spoiler>0){
-  var sh=0.75+c.spoiler*0.22;
-  box(0.1,sh,0.34,matDark,-wide*0.36,0.5+sh/2,-long*0.46);
-  box(0.1,sh,0.34,matDark, wide*0.36,0.5+sh/2,-long*0.46);
-  box(wide*1.04,0.09,0.55,matSub,0,0.55+sh,-long*0.46,0.18); /* 尾翼（只在車尾） */
- }
- /* 雙推進器排氣（朝玩家） */
+ var g=new THREE.Group();
+ var tex=new THREE.TextureLoader().load(CAR_SPRITES[carIdx]);
+ var spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));
+ spr.scale.set(3.4,3.0,1);spr.position.y=1.35;g.add(spr);
  var flames=[];
- [-0.34,0.34].forEach(function(fx){
-  var pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.2,0.5,10),matDark);
-  pipe.rotation.x=Math.PI/2;pipe.position.set(fx,0.42,-long*0.52);g.add(pipe);
-  var flame=new THREE.Mesh(new THREE.ConeGeometry(0.3,2.4,10),
+ [-0.5,0.5].forEach(function(fx){
+  var flame=new THREE.Mesh(new THREE.ConeGeometry(0.34,2.6,10),
    new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.9}));
-  flame.rotation.x=-Math.PI/2;flame.position.set(fx,0.42,-long*0.52-1.2);
+  flame.rotation.x=Math.PI/2;flame.position.set(fx,0.55,-1.6);
   flame.visible=false;g.add(flame);flames.push(flame);
-  var core=new THREE.Mesh(new THREE.ConeGeometry(0.16,1.5,10),
+  var core=new THREE.Mesh(new THREE.ConeGeometry(0.18,1.6,10),
    new THREE.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:0.95}));
-  core.rotation.x=-Math.PI/2;core.position.set(fx,0.42,-long*0.52-0.75);
+  core.rotation.x=Math.PI/2;core.position.set(fx,0.55,-1.2);
   core.visible=false;g.add(core);flames.push(core);
- });
- /* 輪子 */
- var wheelGeo=new THREE.CylinderGeometry(0.42,0.42,0.34,12);
- [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(function(wpos){
-  var w=new THREE.Mesh(wheelGeo,matDark);
-  w.rotation.z=Math.PI/2;
-  w.position.set(wpos[0]*wide*0.52,0.42,wpos[1]*long*0.34);g.add(w);
  });
  g.userData.flames=flames;
  return g;
 }
-
-/* --- 場景 --- */
 function buildScene(track,themeName){
  var theme=THEMES[themeName];
  scene=new THREE.Scene();
