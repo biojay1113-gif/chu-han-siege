@@ -662,7 +662,7 @@ function renderRace(){
  if(keys.boost&&keys.gas&&R.boost>0&&R.state==="run"){
   // 速度線
   ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=2;ctx.beginPath();
-  for(var sl=0;sl<26;sl++){var ang=(sl/26)*Math.PI*2+R.time*0.7;
+  for(var sl=0;sl<44;sl++){var ang=(sl/26)*Math.PI*2+R.time*0.7;
    var r1=Math.min(w,h)*(0.34+((sl*37)%10)/60),r2=r1+Math.min(w,h)*0.16;
    ctx.moveTo(w/2+Math.cos(ang)*r1,h*0.55+Math.sin(ang)*r1);
    ctx.lineTo(w/2+Math.cos(ang)*r2,h*0.55+Math.sin(ang)*r2);}
@@ -673,7 +673,7 @@ function renderRace(){
   ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
   // 排氣火焰（外藍內白）
   [-0.11,0.11].forEach(function(fx){
-   var fl=carW*(0.34+Math.random()*0.3);
+   var fl=carW*(0.55+Math.random()*0.45);
    ctx.fillStyle="rgba(50,160,255,.85)";ctx.beginPath();
    ctx.moveTo(w/2+fx*carW-carW*0.07,h*0.86);
    ctx.lineTo(w/2+fx*carW,h*0.86+fl);
@@ -683,9 +683,21 @@ function renderRace(){
    ctx.lineTo(w/2+fx*carW,h*0.86+fl*0.55);
    ctx.lineTo(w/2+fx*carW+carW*0.035,h*0.86);ctx.closePath();ctx.fill();
   });
+  // 彩虹尾跡
+  var hues=["255,80,120","255,170,60","255,230,90","90,230,140","80,190,255","190,120,255"];
+  hues.forEach(function(hu,hi){
+   ctx.fillStyle="rgba("+hu+",.35)";
+   ctx.fillRect(w/2-carW*0.42+hi*carW*0.14,h*0.9,carW*0.12,carW*(0.5+Math.random()*0.3));
+  });
+  // 衝擊波環
+  ctx.strokeStyle="rgba(140,220,255,.7)";ctx.lineWidth=3;
+  for(var rg=0;rg<3;rg++){var rr=((R.time*1.6+rg/3)%1)*carW*1.5;
+   ctx.globalAlpha=1-rr/(carW*1.5);ctx.beginPath();
+   ctx.ellipse(w/2,h*0.88,rr,rr*0.32,0,0,7);ctx.stroke();}
+  ctx.globalAlpha=1;
   // 火花粒子
   ctx.fillStyle="rgba(255,200,90,.9)";
-  for(var sp=0;sp<14;sp++){ctx.beginPath();
+  for(var sp=0;sp<30;sp++){ctx.beginPath();
    ctx.arc(w/2+(Math.random()-0.5)*carW*1.1,h*0.88+Math.random()*carW*0.35,1.5+Math.random()*2.5,0,7);ctx.fill();}
  }
  drawCarRear(ctx,w/2+shakeX,h*0.875+bounce,carW,CARS[S.car],lean);
