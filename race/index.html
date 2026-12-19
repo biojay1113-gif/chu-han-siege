@@ -431,8 +431,7 @@ function startRace(cfg){
   total:0,x:0,speed:0,boost:100,time:0,state:"count",countT:3.6,
   paused:false,finished:false,stats:st,ais:ais,raf:0,lastTs:0,shake:0,drift:0,driftDir:0};
  R.mapPts=[];var mx=0,my=0,ma=0;
- var totalCurve=segments.reduce(function(a,sg){return a+sg.curve;},0);
- var k=totalCurve? (Math.PI*2)/Math.abs(totalCurve)*Math.sign(totalCurve) : 0.0035;
+ var k=0.0042;
  // 用實際彎道方向積分，總轉角正規化為一圈，形狀與實景同步且閉環
  var headings=[];segments.forEach(function(sg){ma+=sg.curve*k;headings.push(ma);});
  segments.forEach(function(sg,i){var hd=headings[i];mx+=Math.sin(hd);my-=Math.cos(hd);R.mapPts.push([mx,my]);});
