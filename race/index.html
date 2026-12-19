@@ -431,7 +431,11 @@ function startRace(cfg){
   total:0,x:0,speed:0,boost:100,time:0,state:"count",countT:3.6,
   paused:false,finished:false,stats:st,ais:ais,raf:0,lastTs:0,shake:0,drift:0,driftDir:0};
  R.mapPts=[];var mx=0,my=0,ma=0;
- segments.forEach(function(sg){ma+=sg.curve*0.0035;mx+=Math.sin(ma);my-=Math.cos(ma);R.mapPts.push([mx,my]);});
+ var totalCurve=segments.reduce(function(a,sg){return a+sg.curve;},0);
+ var k=totalCurve? (Math.PI*2)/Math.abs(totalCurve)*Math.sign(totalCurve) : 0.0035;
+ // 用實際彎道方向積分，總轉角正規化為一圈，形狀與實景同步且閉環
+ var headings=[];segments.forEach(function(sg){ma+=sg.curve*k;headings.push(ma);});
+ segments.forEach(function(sg,i){var hd=headings[i];mx+=Math.sin(hd);my-=Math.cos(hd);R.mapPts.push([mx,my]);});
  var ex=mx,ey=my,nn=R.mapPts.length;
  R.mapPts=R.mapPts.map(function(q,i){return [q[0]-ex*i/nn,q[1]-ey*i/nn];});
  var xs=R.mapPts.map(function(q){return q[0];}),ys=R.mapPts.map(function(q){return q[1];});
@@ -663,7 +667,7 @@ function renderRace(){
  var lean=(keys.left?-0.03:keys.right?0.03:0)+(R.drift||0)*(R.driftDir||0)*0.30;
  if(R.drift>0.3){ctx.fillStyle="rgba(240,240,240,.55)";
   for(var sm=0;sm<6;sm++){ctx.beginPath();
-   ctx.arc(w/2+(Math.random()-0.5)*carW*0.9,h*0.92+Math.random()*14,8+Math.random()*16,0,7);ctx.fill();}
+   ctx.arc(w/2+(Math.random()-0.5)*carW*0.9,h*0.83+Math.random()*14,8+Math.random()*16,0,7);ctx.fill();}
   ctx.font="1000 26px sans-serif";ctx.textAlign="center";ctx.fillStyle="#ffd970";
   ctx.fillText("💨 甩尾飄移！",w/2,h*0.62);}
  var shakeX=R.shake?(Math.random()-0.5)*w*0.012:0;
@@ -686,31 +690,31 @@ function renderRace(){
   [-0.11,0.11].forEach(function(fx){
    var fl=carW*(0.55+Math.random()*0.45);
    ctx.fillStyle="rgba(255,110,25,.9)";ctx.beginPath();
-   ctx.moveTo(w/2+fx*carW-carW*0.07,h*0.86);
-   ctx.lineTo(w/2+fx*carW,h*0.86+fl);
-   ctx.lineTo(w/2+fx*carW+carW*0.07,h*0.86);ctx.closePath();ctx.fill();
+   ctx.moveTo(w/2+fx*carW-carW*0.07,h*0.77);
+   ctx.lineTo(w/2+fx*carW,h*0.77+fl);
+   ctx.lineTo(w/2+fx*carW+carW*0.07,h*0.77);ctx.closePath();ctx.fill();
    ctx.fillStyle="rgba(255,230,160,.98)";ctx.beginPath();
-   ctx.moveTo(w/2+fx*carW-carW*0.035,h*0.86);
-   ctx.lineTo(w/2+fx*carW,h*0.86+fl*0.55);
-   ctx.lineTo(w/2+fx*carW+carW*0.035,h*0.86);ctx.closePath();ctx.fill();
+   ctx.moveTo(w/2+fx*carW-carW*0.035,h*0.77);
+   ctx.lineTo(w/2+fx*carW,h*0.77+fl*0.55);
+   ctx.lineTo(w/2+fx*carW+carW*0.035,h*0.77);ctx.closePath();ctx.fill();
   });
   // 橘紅噴發尾焰
   for(var tf=0;tf<3;tf++){ctx.fillStyle="rgba(255,"+(90+tf*50)+",30,"+(0.5-tf*0.13)+")";
-   ctx.beginPath();ctx.moveTo(w/2-carW*(0.3-tf*0.08),h*0.9);
-   ctx.lineTo(w/2,h*0.9+carW*(0.7+Math.random()*0.4));
-   ctx.lineTo(w/2+carW*(0.3-tf*0.08),h*0.9);ctx.closePath();ctx.fill();}
+   ctx.beginPath();ctx.moveTo(w/2-carW*(0.3-tf*0.08),h*0.81);
+   ctx.lineTo(w/2,h*0.81+carW*(0.7+Math.random()*0.4));
+   ctx.lineTo(w/2+carW*(0.3-tf*0.08),h*0.81);ctx.closePath();ctx.fill();}
   // 衝擊波環
   ctx.strokeStyle="rgba(255,160,70,.8)";ctx.lineWidth=3;
   for(var rg=0;rg<3;rg++){var rr=((R.time*1.6+rg/3)%1)*carW*1.5;
    ctx.globalAlpha=1-rr/(carW*1.5);ctx.beginPath();
-   ctx.ellipse(w/2,h*0.88,rr,rr*0.32,0,0,7);ctx.stroke();}
+   ctx.ellipse(w/2,h*0.80,rr,rr*0.32,0,0,7);ctx.stroke();}
   ctx.globalAlpha=1;
   // 火花粒子
   ctx.fillStyle="rgba(255,200,90,.9)";
   for(var sp=0;sp<30;sp++){ctx.beginPath();
-   ctx.arc(w/2+(Math.random()-0.5)*carW*1.1,h*0.88+Math.random()*carW*0.35,1.5+Math.random()*2.5,0,7);ctx.fill();}
+   ctx.arc(w/2+(Math.random()-0.5)*carW*1.1,h*0.80+Math.random()*carW*0.35,1.5+Math.random()*2.5,0,7);ctx.fill();}
  }
- drawCarRear(ctx,w/2+shakeX,h*0.875+bounce,carW,CARS[S.car],lean);
+ drawCarRear(ctx,w/2+shakeX,h*0.78+bounce,carW,CARS[S.car],lean);
  (function(){var mm=document.getElementById("minimap"),mc=mm.getContext("2d");
   mc.clearRect(0,0,110,140);var b=R.mapBox,sc=Math.min(94/Math.max(1,b[1]-b[0]),124/Math.max(1,b[3]-b[2]));
   function mp(q){return [8+(q[0]-b[0])*sc,8+(q[1]-b[2])*sc];}
