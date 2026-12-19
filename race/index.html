@@ -444,103 +444,117 @@ function trackPointAt(track,s,lateral){
 /* --- 低面數 3D 車（車頭 +Z，尾翼/推進器在車尾 -Z 朝玩家） --- */
 function buildCarMesh(carIdx){
  var c=CARS[carIdx],g=new THREE.Group();
- /* 每台車依原設計區分：車寬/車長/座艙/側艙/尾翼型式 */
  var SPEC=[
-  {w:1.95,l:4.6,can:1.0,pod:1.0,fin:0},   /* Asurada GSX 白藍粉 */
-  {w:2.05,l:4.8,can:1.05,pod:1.1,fin:1},  /* Super Asurada 白深藍青 */
-  {w:2.1,l:5.0,can:1.1,pod:1.15,fin:1},   /* nu-Asurada 白藏青金 */
-  {w:2.15,l:5.0,can:0.9,pod:1.2,fin:2},   /* 凰呀 黑紅金 大尾翼 */
-  {w:1.9,l:4.5,can:1.0,pod:0.9,fin:0},    /* 史培利昂 米金紅 */
-  {w:1.85,l:4.3,can:1.15,pod:0.8,fin:0},  /* 原型車 銀灰 無尾翼 */
-  {w:2.0,l:4.6,can:1.0,pod:1.05,fin:1},   /* 伊修薩克 白綠金 */
-  {w:2.05,l:4.7,can:0.95,pod:1.1,fin:0},  /* 蓋蘭特 米橘藍 */
-  {w:1.9,l:4.9,can:0.85,pod:0.95,fin:2},  /* 希爾巴 淡紫紫 大尾翼 */
-  {w:1.8,l:4.4,can:0.9,pod:0.85,fin:1}    /* 阿爾札特 粉白紅 輕量 */
+  {w:1.9,l:5.2,can:1.0,pod:1.0,fin:0},{w:2.0,l:5.4,can:1.05,pod:1.1,fin:1},
+  {w:2.05,l:5.6,can:1.1,pod:1.15,fin:1},{w:2.1,l:5.6,can:0.9,pod:1.2,fin:2},
+  {w:1.85,l:5.1,can:1.0,pod:0.9,fin:0},{w:1.8,l:4.9,can:1.15,pod:0.8,fin:0},
+  {w:1.95,l:5.2,can:1.0,pod:1.05,fin:1},{w:2.0,l:5.3,can:0.95,pod:1.1,fin:0},
+  {w:1.85,l:5.5,can:0.85,pod:0.95,fin:2},{w:1.75,l:5.0,can:0.9,pod:0.85,fin:1}
  ][carIdx%10];
  var W=SPEC.w,L=SPEC.l;
  function mat(col){return new THREE.MeshLambertMaterial({color:new THREE.Color(col)});}
- var mBody=mat(c.c1),mSub=mat(c.c2),mAcc=mat(c.accent),
-     mDark=mat(0x14161c),mGlass=new THREE.MeshLambertMaterial({color:0x101c2c}),
-     mTire=mat(0x0c0d10);
- function box(w,h,d,m,px,py,pz,rx,rz){
-  var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
-  o.position.set(px,py,pz);if(rx)o.rotation.x=rx;if(rz)o.rotation.z=rz;g.add(o);return o;
+ var mBody=mat(c.c1),mSub=mat(c.c2),mAcc=mat(c.accent),mDark=mat(0x14161c),
+     mGlass=new THREE.MeshLambertMaterial({color:0x0e1a2a}),mTire=mat(0x0c0d10);
+ function taper(geo,front,rear){
+  var pos=geo.attributes.position;
+  for(var i=0;i<pos.count;i++){
+   var z=pos.getZ(i),t=(z+L/2)/L; // 0 rear,1 front
+   var s=rear+(front-rear)*t;
+   pos.setX(i,pos.getX(i)*s);
+  }
+  geo.computeVertexNormals();return geo;
  }
- /* 主車身：側面輪廓擠出楔形（低車頭、高車尾），車頭 +Z */
+ // 主車身：貝茲曲線側面輪廓，長、低、流線
  var prof=new THREE.Shape();
- prof.moveTo(-L/2,0.22);prof.lineTo(-L/2,0.78);prof.lineTo(-L*0.28,0.88);
- prof.lineTo(L*0.08,0.66);prof.lineTo(L*0.36,0.42);prof.lineTo(L/2,0.26);
- prof.lineTo(L/2,0.16);prof.lineTo(-L/2,0.16);prof.closePath();
- var bodyGeo=new THREE.ExtrudeGeometry(prof,{depth:W*0.78,bevelEnabled:false});
- bodyGeo.rotateY(-Math.PI/2);bodyGeo.translate(W*0.39,0,0);
+ prof.moveTo(-L/2,0.18);
+ prof.quadraticCurveTo(-L/2,0.62,-L*0.36,0.72);      // 車尾上斜
+ prof.bezierCurveTo(-L*0.15,0.8,L*0.05,0.62,L*0.3,0.4); // 後甲板滑向鼻錐
+ prof.quadraticCurveTo(L*0.46,0.26,L/2,0.2);          // 尖鼻
+ prof.lineTo(L/2,0.12);prof.lineTo(-L/2,0.12);prof.closePath();
+ var bodyGeo=new THREE.ExtrudeGeometry(prof,{depth:W*0.8,bevelEnabled:true,bevelThickness:0.09,bevelSize:0.09,bevelSegments:2,curveSegments:14});
+ bodyGeo.rotateY(-Math.PI/2);bodyGeo.translate(W*0.4,0,0);
+ taper(bodyGeo,0.42,1.0); // 車頭窄、車尾寬
  g.add(new THREE.Mesh(bodyGeo,mBody));
- /* 底盤與後段副色包覆 */
- box(W*0.92,0.18,L*0.94,mDark,0,0.16,-L*0.02);
- box(W*0.84,0.34,L*0.3,mSub,0,0.72,-L*0.36,-0.06);
- /* 車頭中央飾條（accent）沿鼻錐斜面，無前翼 */
- box(0.3,0.05,L*0.52,mAcc,0,0.52,L*0.24,0.32);
- box(W*0.5,0.1,0.34,mSub,0,0.3,L*0.44,0.18);            /* 低鼻錐下緣 */
- [-1,1].forEach(function(sd){                            /* 車頭燈 */
-  box(0.34,0.09,0.08,new THREE.MeshBasicMaterial({color:new THREE.Color(c.accent)}),
-      sd*W*0.26,0.4,L*0.47,0.25);
+ // 後段副色甲板（斜面）
+ var deck=new THREE.Shape();
+ deck.moveTo(-L/2,0.55);deck.quadraticCurveTo(-L*0.3,0.78,-L*0.05,0.66);
+ deck.lineTo(-L*0.05,0.5);deck.lineTo(-L/2,0.42);deck.closePath();
+ var deckGeo=new THREE.ExtrudeGeometry(deck,{depth:W*0.62,bevelEnabled:true,bevelThickness:0.06,bevelSize:0.06,bevelSegments:2,curveSegments:10});
+ deckGeo.rotateY(-Math.PI/2);deckGeo.translate(W*0.31,0,0);taper(deckGeo,0.7,1.0);
+ g.add(new THREE.Mesh(deckGeo,mSub));
+ // 鼻錐 accent 脊線
+ var spine=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.09,L*0.55,8),mAcc);
+ spine.rotation.x=Math.PI/2-0.18;spine.position.set(0,0.42,L*0.22);g.add(spine);
+ [-1,1].forEach(function(sd){ // 細長車頭燈
+  var hl=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.05,0.22),new THREE.MeshBasicMaterial({color:new THREE.Color(c.accent)}));
+  hl.position.set(sd*W*0.17,0.3,L*0.44);hl.rotation.set(0.25,sd*0.35,0);g.add(hl);
  });
- /* 封閉式座艙罩 */
- var canopy=new THREE.Mesh(new THREE.SphereGeometry(0.62,14,10),mGlass);
- canopy.scale.set(0.95*SPEC.can,0.72,1.85*SPEC.can);
- canopy.position.set(0,0.82,-L*0.06);g.add(canopy);
- box(0.16,0.06,L*0.34,mAcc,0,1.24,-L*0.08,-0.05);       /* 艙罩頂飾條 */
- [-1,1].forEach(function(sd){                            /* 後視鏡 */
-  box(0.2,0.05,0.05,mDark,sd*W*0.42,0.95,L*0.1);
-  box(0.07,0.14,0.2,mSub,sd*W*0.52,0.98,L*0.1);
- });
- if(SPEC.fin>0)box(0.06,0.42,L*0.3,mSub,0,1.05,-L*0.3,-0.12); /* 背鰭 */
- /* 側艙（side pods）＋進氣口＋飾條 */
+ // 淚滴座艙罩：前圓後尖
+ var canopy=new THREE.Mesh(new THREE.SphereGeometry(0.6,18,12),mGlass);
+ canopy.scale.set(0.88*SPEC.can,0.66,2.1*SPEC.can);
+ canopy.position.set(0,0.78,-L*0.04);g.add(canopy);
+ var tail=new THREE.Mesh(new THREE.ConeGeometry(0.34,1.3,12),mGlass);
+ tail.rotation.x=-Math.PI/2+0.12;tail.scale.set(1.15,1,0.62);
+ tail.position.set(0,0.74,-L*0.3);g.add(tail);
+ var stripe=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,L*0.36,6),mAcc);
+ stripe.rotation.x=Math.PI/2;stripe.position.set(0,1.16,-L*0.06);g.add(stripe);
+ if(SPEC.fin>0){ // 流線背鰭
+  var finShape=new THREE.Shape();
+  finShape.moveTo(-L*0.46,0.72);finShape.quadraticCurveTo(-L*0.3,1.25,-L*0.14,0.92);
+  finShape.lineTo(-L*0.14,0.72);finShape.closePath();
+  var finGeo=new THREE.ExtrudeGeometry(finShape,{depth:0.05,bevelEnabled:false,curveSegments:8});
+  finGeo.rotateY(-Math.PI/2);finGeo.translate(0.025,0,0);
+  g.add(new THREE.Mesh(finGeo,mSub));
+ }
+ // 流動側艙 + 前後輪拱（半包輪）
  [-1,1].forEach(function(sd){
-  box(W*0.24,0.42,L*0.44*SPEC.pod,mSub,sd*W*0.44,0.42,-L*0.12);
-  box(W*0.2,0.2,0.1,mDark,sd*W*0.44,0.48,L*0.11*SPEC.pod);
-  box(W*0.25,0.08,L*0.4*SPEC.pod,mAcc,sd*W*0.44,0.66,-L*0.12);
-  box(W*0.3,0.3,L*0.3,mBody,sd*W*0.42,0.62,-L*0.38);    /* 後輪拱 */
+  var pod=new THREE.Mesh(new THREE.SphereGeometry(0.55,14,10),mSub);
+  pod.scale.set(0.55,0.62,2.6*SPEC.pod);pod.position.set(sd*W*0.42,0.42,-L*0.1);g.add(pod);
+  var intake=new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8),mDark);
+  intake.scale.set(0.5,0.7,0.4);intake.position.set(sd*W*0.46,0.46,L*0.16*SPEC.pod);g.add(intake);
+  [[L*0.33,0.4],[-L*0.37,0.47]].forEach(function(f){ // 輪拱罩
+   var fender=new THREE.Mesh(new THREE.TorusGeometry(f[1]+0.06,0.13,8,14,Math.PI),mBody);
+   fender.position.set(sd*W*0.47,f[1],f[0]);fender.rotation.y=Math.PI/2;g.add(fender);
+  });
  });
- /* 四輪：輪胎＋輪轂 */
- [[-1,L*0.33,0.38],[1,L*0.33,0.38],[-1,-L*0.36,0.44],[1,-L*0.36,0.44]].forEach(function(wh){
-  var tire=new THREE.Mesh(new THREE.CylinderGeometry(wh[2],wh[2],0.36,16),mTire);
-  tire.rotation.z=Math.PI/2;tire.position.set(wh[0]*W*0.48,wh[2],wh[1]);g.add(tire);
-  var hub=new THREE.Mesh(new THREE.CylinderGeometry(wh[2]*0.5,wh[2]*0.5,0.4,10),mAcc);
+ // 輪胎
+ [[-1,L*0.33,0.4],[1,L*0.33,0.4],[-1,-L*0.37,0.47],[1,-L*0.37,0.47]].forEach(function(wh){
+  var tire=new THREE.Mesh(new THREE.CylinderGeometry(wh[2],wh[2],0.34,18),mTire);
+  tire.rotation.z=Math.PI/2;tire.position.set(wh[0]*W*0.47,wh[2],wh[1]);g.add(tire);
+  var hub=new THREE.Mesh(new THREE.CylinderGeometry(wh[2]*0.48,wh[2]*0.48,0.38,10),mAcc);
   hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);g.add(hub);
  });
- /* 大尾翼（只在車尾）：支柱＋主翼＋副翼＋端板，高度依 spoiler */
+ // 後掠尾翼（只在車尾）
  if(c.spoiler>0){
-  var wingY=0.95+c.spoiler*0.24,wingW=W*(0.98+c.spoiler*0.07);
+  var wingY=0.92+c.spoiler*0.22,wingW=W*(1.0+c.spoiler*0.08);
   [-1,1].forEach(function(sd){
-   box(0.09,wingY-0.7,0.4,mDark,sd*W*0.3,(wingY+0.7)/2,-L*0.47);
-   box(0.06,0.44,0.72,mSub,sd*wingW/2,wingY,-L*0.47);   /* 端板 */
+   var strut=new THREE.Mesh(new THREE.BoxGeometry(0.07,wingY-0.62,0.5),mDark);
+   strut.position.set(sd*W*0.28,(wingY+0.62)/2,-L*0.46);strut.rotation.x=0.35;g.add(strut);
+   var end=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.4,0.85),mSub);
+   end.position.set(sd*wingW/2,wingY,-L*0.48);end.rotation.x=0.18;g.add(end);
   });
-  box(wingW,0.08,0.62,mSub,0,wingY,-L*0.47,0.16);       /* 主翼 */
-  box(wingW*0.92,0.06,0.4,mAcc,0,wingY+0.17,-L*0.5,0.3);/* 副翼 */
+  var wing=new THREE.Mesh(new THREE.BoxGeometry(wingW,0.06,0.7),mSub);
+  wing.position.set(0,wingY,-L*0.48);wing.rotation.x=0.22;g.add(wing);
+  var flap=new THREE.Mesh(new THREE.BoxGeometry(wingW*0.9,0.05,0.42),mAcc);
+  flap.position.set(0,wingY+0.16,-L*0.52);flap.rotation.x=0.38;g.add(flap);
  }else{
-  box(W*0.8,0.09,0.3,mSub,0,0.86,-L*0.48,0.25);         /* 原型車小鴨尾 */
+  var duck=new THREE.Mesh(new THREE.BoxGeometry(W*0.78,0.07,0.34),mSub);
+  duck.position.set(0,0.8,-L*0.49);duck.rotation.x=0.3;g.add(duck);
  }
- /* 車尾燈條＋擴散器 */
- box(W*0.66,0.1,0.06,new THREE.MeshBasicMaterial({color:0xff2233}),0,0.68,-L/2-0.02);
- box(W*0.7,0.22,0.24,mDark,0,0.28,-L/2+0.04,0.2);
- /* 雙推進器排氣管（車尾朝玩家）＋橘紅火焰 */
+ var tailLight=new THREE.Mesh(new THREE.BoxGeometry(W*0.6,0.07,0.05),new THREE.MeshBasicMaterial({color:0xff2233}));
+ tailLight.position.set(0,0.6,-L/2-0.03);g.add(tailLight);
  var flames=[];
- [-0.42,0.42].forEach(function(fx){
-  var pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.21,0.55,12),mDark);
-  pipe.rotation.x=Math.PI/2;pipe.position.set(fx,0.46,-L/2-0.12);g.add(pipe);
-  var rim=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.1,12),mAcc);
-  rim.rotation.x=Math.PI/2;rim.position.set(fx,0.46,-L/2-0.36);g.add(rim);
-  var flame=new THREE.Mesh(new THREE.ConeGeometry(0.34,2.6,10),
-   new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.9}));
-  flame.rotation.x=-Math.PI/2;flame.position.set(fx,0.46,-L/2-1.55);
-  flame.visible=false;g.add(flame);flames.push(flame);
-  var core=new THREE.Mesh(new THREE.ConeGeometry(0.18,1.6,10),
-   new THREE.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:0.95}));
-  core.rotation.x=-Math.PI/2;core.position.set(fx,0.46,-L/2-1.1);
-  core.visible=false;g.add(core);flames.push(core);
+ [-0.4,0.4].forEach(function(fx){
+  var pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.2,0.55,12),mDark);
+  pipe.rotation.x=Math.PI/2;pipe.position.set(fx,0.4,-L/2-0.1);g.add(pipe);
+  var rim=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.1,12),mAcc);
+  rim.rotation.x=Math.PI/2;rim.position.set(fx,0.4,-L/2-0.34);g.add(rim);
+  var flame=new THREE.Mesh(new THREE.ConeGeometry(0.34,2.6,10),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:0.9}));
+  flame.rotation.x=-Math.PI/2;flame.position.set(fx,0.4,-L/2-1.55);flame.visible=false;g.add(flame);flames.push(flame);
+  var core=new THREE.Mesh(new THREE.ConeGeometry(0.18,1.6,10),new THREE.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:0.95}));
+  core.rotation.x=-Math.PI/2;core.position.set(fx,0.4,-L/2-1.1);core.visible=false;g.add(core);flames.push(core);
  });
- g.userData.flames=flames;
- g.userData.carIdx=carIdx;
+ g.userData.flames=flames;g.userData.carIdx=carIdx;
  return g;
 }
 function buildScene(track,themeName){
