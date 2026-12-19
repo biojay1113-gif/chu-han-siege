@@ -375,6 +375,7 @@ function startStage(stage){
   setupStage(stage);
   G.running = true;
   els.overlay.classList.add('hidden');
+  updateWaveBtn();updateHUD(true);
   toast('🏜️ 第 ' + stage + ' 關「' + STAGES[stage-1].name + '」');
 }
 
