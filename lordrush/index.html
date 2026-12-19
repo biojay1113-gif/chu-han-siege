@@ -158,7 +158,7 @@
     <button id="btnWave" type="button">⚔️ 開始第 1 波</button>
     <button id="btnSkill" type="button">☄️ 流星雨<small id="skillCd">就緒</small></button>
   </div>
-  <div id="hint">選下方建築，再點地圖上的基座建造</div>
+  <div id="hint">點地面移動指揮官；走進金圈範圍內的基座才能建造</div>
 
   <div id="buildBar"></div>
 </div>
@@ -232,7 +232,7 @@ const G = {
   enemies:[], projectiles:[], particles:[], floaters:[], boulders:[], meteors:[],
   queue:[], spawnTimer:0, waveActive:false, enemySeq:0,
   selectedCard:null, selectedTower:null, skillCd:0,
-  hero:{ x:112, y:486, cd:0, angle:0, swing:0, range:138 },
+  hero:{ x:112, y:486, tx:112, ty:486, cd:0, angle:-Math.PI/2, swing:0, range:138, buildRange:86, speed:158, moving:false, walkPhase:0 },
 };
 let lastGoldShown = -1, toastTimer = 0, panelTimer = 0;
 
@@ -362,12 +362,14 @@ function setupStage(stage){
   G.waveActive = false; G.paused = false; G.speed = 1; G.time = 0;
   G.shake = 0; G.gateFlash = 0; G.skillCd = 0;
   G.selectedCard = null; G.selectedTower = null;
-  G.hero.x = mirror ? W - 112 : 112; G.hero.y = 486; G.hero.cd = 0; G.hero.swing = 0;
+  G.hero.x = mirror ? W - 112 : 112; G.hero.y = 486;
+  G.hero.tx = G.hero.x; G.hero.ty = G.hero.y;
+  G.hero.cd = 0; G.hero.swing = 0; G.hero.moving = false; G.hero.angle = -Math.PI/2;
   els.btnPause.textContent = '⏸';
   els.btnSpeed.textContent = '▶ x1';
   closePanel();
   updateBuildBar(); updateWaveBtn(); updateHUD(true);
-  setHint('選下方建築，再點地圖上的基座建造');
+  setHint('點地面移動指揮官；走進金圈範圍內的基座才能建造');
 }
 function startStage(stage){
   setupStage(stage);
@@ -451,6 +453,18 @@ function towerStats(t){
 }
 function upgradeCost(t){ return Math.round(TOWERS[t.type].cost * 0.8 * t.lv); }
 function sellValue(t){ return Math.floor(t.invested * 0.7); }
+function padInBuildRange(pad){
+  return dist2(G.hero.x, G.hero.y, pad.x, pad.y) <= G.hero.buildRange * G.hero.buildRange;
+}
+function requireBuildRange(pad){
+  if (padInBuildRange(pad)) return true;
+  toast('🚶 指揮官需走到建築區');
+  return false;
+}
+function moveHeroTo(x, y){
+  G.hero.tx = clamp(x, 24, W - 24);
+  G.hero.ty = clamp(y, 30, H - 48);
+}
 
 function addParticles(x, y, n, color, speed, life, size){
   for (let i = 0; i < n && G.particles.length < 320; i++){
@@ -494,6 +508,7 @@ function fireProjectile(x, y, target, def, dmg, type){
 
 /* ---------- Building ---------- */
 function buildTower(pad, type){
+  if (!requireBuildRange(pad)) return false;
   const def = TOWERS[type];
   if (G.gold < def.cost){ toast('🪙 金幣不足'); return false; }
   G.gold -= def.cost;
@@ -508,6 +523,7 @@ function buildTower(pad, type){
 function upgradeTower(){
   const t = G.selectedTower;
   if (!t || t.lv >= MAX_LV) return;
+  if (!requireBuildRange(t.pad)) return;
   const cost = upgradeCost(t);
   if (G.gold < cost){ toast('🪙 金幣不足'); return; }
   G.gold -= cost; t.invested += cost; t.lv++;
@@ -522,6 +538,7 @@ function upgradeTower(){
 function sellTower(){
   const t = G.selectedTower;
   if (!t) return;
+  if (!requireBuildRange(t.pad)) return;
   const v = sellValue(t);
   G.gold += v;
   addFloater(t.x, t.y - 30, '+' + v + '🪙', '#ffe27a', 14);
@@ -665,20 +682,33 @@ function update(dt){
     }
   }
 
-  // hero commander auto-attack
+  // hero commander: tap/drag movement, auto-shoots arrows even while moving
   const hero = G.hero;
+  const mdx = hero.tx - hero.x, mdy = hero.ty - hero.y;
+  const mDist = Math.hypot(mdx, mdy);
+  hero.moving = mDist > 4;
+  if (hero.moving){
+    const step = Math.min(mDist, hero.speed * dt);
+    hero.x += mdx / mDist * step;
+    hero.y += mdy / mDist * step;
+    hero.walkPhase += dt * 11;
+    hero.angle = Math.atan2(mdy, mdx);
+  }
   hero.cd -= dt;
   if (hero.swing > 0) hero.swing -= dt * 4;
-  let hTarget = null, hBest = -1;
+  let hTarget = null, hBest = hero.range * hero.range;
   for (const e of G.enemies){
-    if (!e.dead && dist2(hero.x, hero.y, e.x, e.y) <= hero.range * hero.range && e.s > hBest){ hBest = e.s; hTarget = e; }
+    if (e.dead) continue;
+    const d = dist2(hero.x, hero.y, e.x, e.y);
+    if (d <= hBest){ hBest = d; hTarget = e; }
   }
   if (hTarget){
-    hero.angle = Math.atan2(hTarget.y - hero.y, hTarget.x - hero.x);
+    hero.angle = Math.atan2((hTarget.y - 10) - (hero.y - 28), hTarget.x - hero.x);
     if (hero.cd <= 0){
-      hero.cd = 0.85; hero.swing = 1;
-      const dmg = Math.round(22 * (1 + (G.stage - 1) * 0.4));
-      fireProjectile(hero.x, hero.y - 26, hTarget, { proj:430 }, dmg, 'magic');
+      hero.cd = 0.62; hero.swing = 1;
+      const dmg = Math.round(16 * (1 + (G.stage - 1) * 0.4));
+      fireProjectile(hero.x + Math.cos(hero.angle) * 14, hero.y - 28 + Math.sin(hero.angle) * 14,
+        hTarget, { proj:520 }, dmg, 'arrow');
     }
   }
 
@@ -864,17 +894,31 @@ function drawPads(){
       ctx.strokeStyle = 'rgba(80,70,55,.7)'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, Math.PI * 2); ctx.stroke();
     }
-    // highlight valid pads for the selected card
+    // build-range feedback: in-range pads glow, out-of-range pads are greyed
+    const inRange = padInBuildRange(pad);
     if (G.selectedCard){
       const valid = !!TOWERS[G.selectedCard].path === pad.path;
-      if (valid){
-        ctx.strokeStyle = 'rgba(255,210,60,' + (0.55 + 0.45 * pulse) + ')';
-        ctx.lineWidth = 3;
+      if (valid && inRange){
+        ctx.strokeStyle = 'rgba(255,210,60,' + (0.6 + 0.4 * pulse) + ')';
+        ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.ellipse(0, 0, 25 + pulse * 3, 17 + pulse * 2, 0, 0, Math.PI * 2); ctx.stroke();
-      } else {
-        ctx.fillStyle = 'rgba(40,20,5,.35)';
+        ctx.fillStyle = 'rgba(255,225,130,.28)';
         ctx.beginPath(); ctx.ellipse(0, 0, 24, 16, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = valid ? 'rgba(35,30,28,.58)' : 'rgba(40,20,5,.35)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 24, 16, 0, 0, Math.PI * 2); ctx.fill();
+        if (valid){
+          ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🚶', 0, -1);
+        }
       }
+    } else if (inRange){
+      ctx.strokeStyle = 'rgba(255,220,120,' + (0.35 + 0.25 * pulse) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 25, 17, 0, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(35,30,28,.28)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 24, 16, 0, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
@@ -1143,17 +1187,18 @@ function drawHero(){
   ctx.beginPath(); ctx.ellipse(0, 4, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
   const dir = Math.cos(hero.angle) >= 0 ? 1 : -1;
   ctx.scale(dir, 1);
-  const bob = Math.sin(G.time * 2.2) * 1.2;
+  const bob = hero.moving ? Math.abs(Math.sin(hero.walkPhase)) * -2.2 : Math.sin(G.time * 2.2) * 1.2;
   ctx.translate(0, bob);
   // cape
   ctx.fillStyle = '#24508e';
   ctx.beginPath(); ctx.moveTo(-4, -36);
   ctx.quadraticCurveTo(-17, -20 + Math.sin(G.time * 4) * 2, -14, -1);
   ctx.lineTo(-3, -5); ctx.closePath(); ctx.fill();
-  // legs
+  // legs (animated stride while moving)
+  const stride = hero.moving ? Math.sin(hero.walkPhase) * 8 : 0;
   ctx.strokeStyle = '#3c4450'; ctx.lineCap = 'round'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(-2, -14); ctx.lineTo(-4, 0); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(4, -14); ctx.lineTo(6, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-2, -14); ctx.lineTo(-3 + stride, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4, -14); ctx.lineTo(5 - stride, 0); ctx.stroke();
   // armor body
   ctx.fillStyle = '#b8c4d4';
   rr(ctx, -8, -34, 16, 22, 5); ctx.fill();
@@ -1171,22 +1216,41 @@ function drawHero(){
   ctx.beginPath();
   ctx.moveTo(-3, -49); ctx.quadraticCurveTo(2, -58, 10, -53);
   ctx.quadraticCurveTo(3, -50, -1, -46); ctx.closePath(); ctx.fill();
-  // sword arm with swing
-  const swingA = hero.swing > 0 ? Math.sin((1 - hero.swing) * Math.PI) * 1.5 : 0;
+  // bow arm: aims at the current target, draws/releases while moving or standing
+  const localAim = Math.atan2(Math.sin(hero.angle), dir * Math.cos(hero.angle));
+  const drawPull = hero.swing > 0 ? Math.sin((1 - hero.swing) * Math.PI) * 5 : 0;
   ctx.save();
-  ctx.translate(7, -30); ctx.rotate(-0.9 + swingA);
-  ctx.strokeStyle = '#eec39a'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(8, 2); ctx.stroke();
-  ctx.strokeStyle = '#e8ecf2'; ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.moveTo(8, 2); ctx.lineTo(24, -3); ctx.stroke();
-  ctx.strokeStyle = '#c9a23c'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(9, -2); ctx.lineTo(9, 6); ctx.stroke();
+  ctx.translate(6, -29); ctx.rotate(localAim);
+  // bow limbs
+  ctx.strokeStyle = '#6e451d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(9, 0, 15, -1.25, 1.25); ctx.stroke();
+  // bowstring (pulled back just before release)
+  const tipX = 9 + Math.cos(1.25) * 15, tipY = Math.sin(1.25) * 15;
+  ctx.strokeStyle = 'rgba(255,250,235,.9)'; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(tipX, -tipY); ctx.lineTo(9 - drawPull, 0); ctx.lineTo(tipX, tipY);
+  ctx.stroke();
+  // nocked arrow while drawing
+  if (hero.swing > 0.35){
+    ctx.strokeStyle = '#8a5a2e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(9 - drawPull, 0); ctx.lineTo(25, 0); ctx.stroke();
+    ctx.fillStyle = '#d8dbe0';
+    ctx.beginPath(); ctx.moveTo(29, 0); ctx.lineTo(24, -2.6); ctx.lineTo(24, 2.6); ctx.closePath(); ctx.fill();
+  }
+  // arms holding the bow
+  ctx.strokeStyle = '#eec39a'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(-6, 1); ctx.lineTo(8, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6, 5); ctx.lineTo(9 - drawPull, 0); ctx.stroke();
   ctx.restore();
-  // shield
-  ctx.fillStyle = '#24508e';
-  ctx.beginPath(); ctx.moveTo(-11, -32); ctx.lineTo(-3, -32); ctx.lineTo(-3, -18);
-  ctx.quadraticCurveTo(-7, -12, -11, -18); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#c9a23c'; ctx.lineWidth = 1.8; ctx.stroke();
+  // quiver on the back
+  ctx.save();
+  ctx.translate(-9, -27); ctx.rotate(0.5);
+  ctx.fillStyle = '#7c4a22'; rr(ctx, -3.5, -8, 7, 17, 3); ctx.fill();
+  ctx.strokeStyle = '#d8dbe0'; ctx.lineWidth = 1.6;
+  [-2, 0.5, 3].forEach(off => {
+    ctx.beginPath(); ctx.moveTo(off, -8); ctx.lineTo(off, -14); ctx.stroke();
+  });
+  ctx.restore();
   ctx.restore();
   // name tag
   ctx.fillStyle = 'rgba(30,16,5,.72)';
@@ -1216,11 +1280,41 @@ function draw(){
     ctx.beginPath(); ctx.arc(sel.x, sel.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
+  // commander build radius (only pads inside this ring can be built/upgraded)
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,214,90,.10)';
+  ctx.strokeStyle = 'rgba(255,205,70,.75)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.lineDashOffset = -G.time * 18;
+  ctx.beginPath(); ctx.arc(G.hero.x, G.hero.y, G.hero.buildRange, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.setLineDash([]);
+  if (G.hero.moving){
+    const mp = 0.5 + 0.5 * Math.sin(G.time * 7);
+    ctx.strokeStyle = 'rgba(255,240,190,' + (0.55 + 0.4 * mp) + ')';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(G.hero.tx, G.hero.ty, 13 + mp * 4, 8 + mp * 2.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,240,190,.9)';
+    ctx.beginPath(); ctx.arc(G.hero.tx, G.hero.ty, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
   drawPads();
   drawFortress();
 
   const towers = G.pads.filter(p => p.tower).map(p => p.tower).sort((a,b) => a.y - b.y);
   towers.forEach(drawTower);
+  for (const t of towers){
+    if (!padInBuildRange(t.pad)){
+      ctx.save();
+      ctx.fillStyle = 'rgba(35,30,28,.30)';
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 2, 24, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🚶', t.x + 19, t.y - 34);
+      ctx.restore();
+    }
+  }
   if (sel){
     ctx.strokeStyle = 'rgba(255,210,60,.95)'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.ellipse(sel.x, sel.y + 6, 27, 15, 0, 0, Math.PI * 2); ctx.stroke();
@@ -1382,9 +1476,9 @@ function selectCard(type){
   if (type){
     closePanel();
     const d = TOWERS[type];
-    setHint(d.icon + ' ' + d.name + '：' + d.desc + '。點發亮的' + d.kind + '建造');
+    setHint(d.icon + ' ' + d.name + '：' + d.desc + '。點金圈內發亮的' + d.kind + '建造（點地面移動指揮官）');
   } else {
-    setHint('選下方建築，再點地圖上的基座建造');
+    setHint('點地面移動指揮官；走進金圈範圍內的基座才能建造');
   }
   updateBuildBar();
 }
@@ -1419,6 +1513,8 @@ function refreshPanel(){
       ? '耐久 ' + next.hp
       : '傷害 ' + next.dmg + (next.range ? ' · 射程 ' + next.range : ' · 冷卻 ' + next.cd.toFixed(1) + ' 秒'));
   }
+  const inRange = padInBuildRange(t.pad);
+  if (!inRange) info += '<br>🚶 指揮官需走到建築區才能升級/出售';
   els.panelInfo.innerHTML = info;
   if (t.lv >= MAX_LV){
     els.btnUpgrade.textContent = '已滿級';
@@ -1426,9 +1522,10 @@ function refreshPanel(){
   } else {
     const cost = upgradeCost(t);
     els.btnUpgrade.textContent = '⬆️ 升級 🪙' + cost;
-    els.btnUpgrade.disabled = G.gold < cost;
+    els.btnUpgrade.disabled = G.gold < cost || !inRange;
   }
   els.btnSell.textContent = '出售 +' + sellValue(t) + '🪙';
+  els.btnSell.disabled = !inRange;
 }
 
 function showMenu(){
@@ -1445,7 +1542,7 @@ function showMenu(){
       '<div class="sstars">' + (locked ? '通關前一關解鎖' : ('★'.repeat(stars) + '☆'.repeat(3 - stars))) + '</div>' +
       '</button>';
   });
-  html += '</div><p>🏹 箭塔 · 💣 炮塔 · ❄️ 霜塔建在石基座<br>🪵 拒馬 · 🪨 滾石陷阱建在路徑木基座</p>';
+  html += '</div><p>🏹 箭塔 · 💣 炮塔 · ❄️ 霜塔建在石基座<br>🪵 拒馬 · 🪨 滾石陷阱建在路徑木基座<br>⭐ 點地面移動指揮官，他會邊走邊射箭；<br>只有金圈範圍內的基座可以建造/升級</p>';
   els.overlayCard.innerHTML = html;
   els.overlay.classList.remove('hidden');
   Array.prototype.forEach.call(els.overlayCard.querySelectorAll('.stageBtn'), btn => {
@@ -1455,34 +1552,78 @@ function showMenu(){
 }
 
 /* ---------- Input ---------- */
+let activePointerId = null, pointerMovesHero = false;
+function canvasPoint(ev){
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (ev.clientX - rect.left) / rect.width * W,
+    y: (ev.clientY - rect.top) / rect.height * H,
+  };
+}
+function padAt(x, y){
+  let pad = null, bestD = 34 * 34;
+  for (const p of G.pads){
+    const d = dist2(x, y, p.x, p.y);
+    if (d < bestD){ bestD = d; pad = p; }
+  }
+  return pad;
+}
 canvas.addEventListener('pointerdown', ev => {
   if (!G.running) return;
   ev.preventDefault();
-  const rect = canvas.getBoundingClientRect();
-  const lx = (ev.clientX - rect.left) / rect.width * W;
-  const ly = (ev.clientY - rect.top) / rect.height * H;
-  let pad = null, bestD = 34 * 34;
-  for (const p of G.pads){
-    const d = dist2(lx, ly, p.x, p.y);
-    if (d < bestD){ bestD = d; pad = p; }
-  }
+  activePointerId = ev.pointerId;
+  pointerMovesHero = false;
+  try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+  const pt = canvasPoint(ev);
+  const pad = padAt(pt.x, pt.y);
+
   if (G.selectedCard){
     const type = G.selectedCard, def = TOWERS[type];
-    if (pad && pad.tower){ selectCard(null); openPanel(pad.tower); return; }
-    if (!pad){ toast('請點地圖上的基座'); return; }
-    if (!!def.path !== pad.path){
+    if (pad && pad.tower){
+      if (padInBuildRange(pad)){ selectCard(null); openPanel(pad.tower); }
+      else { toast('🚶 指揮官需走到建築區'); moveHeroTo(pad.x, pad.y); pointerMovesHero = true; }
+      return;
+    }
+    if (pad && !!def.path !== pad.path){
       toast(def.icon + ' ' + def.name + '只能建在' + def.kind);
       return;
     }
-    if (buildTower(pad, type)){
-      if (G.gold < def.cost) selectCard(null);
-      else setHint(def.icon + ' 已建造，可繼續點其他' + def.kind + '，或點卡片取消');
+    if (pad && padInBuildRange(pad)){
+      if (buildTower(pad, type)){
+        if (G.gold < def.cost) selectCard(null);
+        else setHint(def.icon + ' 已建造，可繼續點金圈內其他' + def.kind + '，或點地面移動指揮官');
+      }
+      return;
     }
+    // tapped ground (or an out-of-range pad): walk there, keep the card selected
+    if (pad) toast('🚶 指揮官需走到建築區');
+    moveHeroTo(pad ? pad.x : pt.x, pad ? pad.y : pt.y);
+    pointerMovesHero = true;
     return;
   }
-  if (pad && pad.tower) openPanel(pad.tower);
-  else closePanel();
+
+  if (pad && pad.tower){
+    if (padInBuildRange(pad)){ openPanel(pad.tower); return; }
+    toast('🚶 指揮官需走到建築區');
+    moveHeroTo(pad.x, pad.y);
+    pointerMovesHero = true;
+    return;
+  }
+  closePanel();
+  moveHeroTo(pt.x, pt.y);
+  pointerMovesHero = true;
 });
+canvas.addEventListener('pointermove', ev => {
+  if (!G.running || ev.pointerId !== activePointerId || !pointerMovesHero) return;
+  ev.preventDefault();
+  const pt = canvasPoint(ev);
+  moveHeroTo(pt.x, pt.y);
+});
+function endPointer(ev){
+  if (ev.pointerId === activePointerId){ activePointerId = null; pointerMovesHero = false; }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
 
 els.btnWave.addEventListener('click', startWave);
 els.btnSkill.addEventListener('click', castSkill);
