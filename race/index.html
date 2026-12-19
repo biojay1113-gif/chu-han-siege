@@ -722,7 +722,7 @@ function renderRace(){
   mc.closePath();mc.stroke();
   R.ais.forEach(function(ai){var idx=Math.floor(Math.max(0,ai.total)%R.trackLen/SEG_LEN)%R.mapPts.length;
    var pt=mp(R.mapPts[idx]);mc.fillStyle="#ff4fa3";mc.beginPath();mc.arc(pt[0],pt[1],3.5,0,7);mc.fill();});
-  var pi=Math.floor(Math.max(0,R.total)%R.trackLen/SEG_LEN)%R.mapPts.length,pp=mp(R.mapPts[pi]);
+  var pi=Math.floor(Math.max(0,R.total+PLAYER_Z)%R.trackLen/SEG_LEN)%R.mapPts.length,pp=mp(R.mapPts[pi]);
   mc.fillStyle="#ffd970";mc.strokeStyle="#fff";mc.lineWidth=2;mc.beginPath();mc.arc(pp[0],pp[1],5,0,7);mc.fill();mc.stroke();
   var ahead=segAt(R.total+PLAYER_Z+SEG_LEN*22);
   document.getElementById("curveWarn").textContent=
