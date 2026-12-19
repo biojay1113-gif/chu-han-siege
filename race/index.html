@@ -629,6 +629,7 @@ function renderRace(){
  var lean=(keys.left?-0.05:keys.right?0.05:0)+playerSeg.curve*-0.006*(R.speed/playerMaxSpeed());
  var shakeX=R.shake?(Math.random()-0.5)*w*0.012:0;
  var bounce=Math.sin(R.time*22)*h*0.002*(R.speed/playerMaxSpeed());
+ if(R.boost<=0&&keys.boost){keys.boost=false;var bb=document.getElementById("boostBtn");bb.classList.remove("held");bb.textContent="BOOST";}
  document.getElementById("boostText").className=(keys.boost&&keys.gas&&R.boost>0&&R.state==="run")?"on":"";
  if(keys.boost&&keys.gas&&R.boost>0&&R.state==="run"){
   ctx.fillStyle="rgba(90,200,255,.75)";
@@ -677,14 +678,20 @@ function bindHold(id,key){
  el.addEventListener("contextmenu",function(e){e.preventDefault();});
 }
 bindHold("btnLeft","left");bindHold("btnRight","right");
-bindHold("btnGas","gas");bindHold("btnBrake","brake");bindHold("boostBtn","boost");
+bindHold("btnGas","gas");bindHold("btnBrake","brake");
+(function(){var el=document.getElementById("boostBtn");
+ el.addEventListener("pointerdown",function(e){e.preventDefault();
+  keys.boost=!keys.boost;el.classList.toggle("held",keys.boost);
+  el.textContent=keys.boost?"BOOST 開":"BOOST";});
+ el.addEventListener("contextmenu",function(e){e.preventDefault();});})();
 var KEYMAP={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",
  ArrowUp:"gas",KeyW:"gas",ArrowDown:"brake",KeyS:"brake",Space:"boost"};
 window.addEventListener("keydown",function(e){
- var k=KEYMAP[e.code];if(k){keys[k]=true;if(R)e.preventDefault();}
+ var k=KEYMAP[e.code];if(k==="boost"){if(!e.repeat){keys.boost=!keys.boost;var b=document.getElementById("boostBtn");b.classList.toggle("held",keys.boost);b.textContent=keys.boost?"BOOST 開":"BOOST";}if(R)e.preventDefault();}
+ else if(k){keys[k]=true;if(R)e.preventDefault();}
  if(e.code==="Escape"&&R&&!R.finished)togglePause();
 });
-window.addEventListener("keyup",function(e){var k=KEYMAP[e.code];if(k)keys[k]=false;});
+window.addEventListener("keyup",function(e){var k=KEYMAP[e.code];if(k&&k!=="boost")keys[k]=false;});
 document.getElementById("resetBtn").addEventListener("click",function(){
  if(!R||R.state!=="run")return;
  R.x=0;R.speed*=0.45;R.time+=1;
