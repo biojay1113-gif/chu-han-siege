@@ -369,32 +369,38 @@ var SEG_LEN=200,ROAD_W=2000,CAM_H=1100,CAM_DEPTH=0.84,PLAYER_Z=CAM_H*CAM_DEPTH,D
 function buildSegments(trackIdx){
  var t=TRACKS[trackIdx],segs=[],seed=trackIdx*37+11;
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
- function addSeg(curve,y){
-  var n=segs.length;
-  segs.push({index:n,curve:curve,
-   p1:{world:{y:n?segs[n-1].p2.world.y:0,z:n*SEG_LEN},camera:{},screen:{}},
-   p2:{world:{y:y,z:(n+1)*SEG_LEN},camera:{},screen:{}},
-   color:Math.floor(n/3)%2,sprite:null,spriteX:0});
+ // 先定義一條真正的閉環賽道（控制點），地圖與實景共用同一份座標
+ var ctrl=[],nc=10+trackIdx%4;
+ for(var i=0;i<nc;i++){var a=i/nc*Math.PI*2;
+  var r=1+(rnd()-0.5)*(0.55+t.diffN*0.09);
+  ctrl.push([Math.cos(a)*r*1.25,Math.sin(a)*r]);}
+ // Catmull-Rom 取樣成等距點
+ var pts=[],N=260;
+ for(var j=0;j<N;j++){
+  var u=j/N*nc,i0=Math.floor(u)%nc,f=u-Math.floor(u);
+  var p0=ctrl[(i0+nc-1)%nc],p1=ctrl[i0],p2=ctrl[(i0+1)%nc],p3=ctrl[(i0+2)%nc];
+  function cr(a,b,c,d){return 0.5*((2*b)+(-a+c)*f+(2*a-5*b+4*c-d)*f*f+(-a+3*b-3*c+d)*f*f*f);}
+  pts.push([cr(p0[0],p1[0],p2[0],p3[0]),cr(p0[1],p1[1],p2[1],p3[1])]);
  }
- function addRoad(enter,hold,leave,curve,dy){
-  var startY=segs.length?segs[segs.length-1].p2.world.y:0;
-  var endY=startY+dy*SEG_LEN,total=enter+hold+leave,i;
-  for(i=0;i<enter;i++)addSeg(curve*i/enter,startY+(endY-startY)*i/total);
-  for(i=0;i<hold;i++)addSeg(curve,startY+(endY-startY)*(enter+i)/total);
-  for(i=0;i<leave;i++)addSeg(curve*(1-i/leave),startY+(endY-startY)*(enter+hold+i)/total);
+ // 由座標算每段方向角，彎道值 = 方向角變化（與地圖完全同步）
+ var heads=pts.map(function(q,i){var n=pts[(i+1)%N];
+  return Math.atan2(n[0]-q[0],-(n[1]-q[1]));});
+ function angDiff(a,b){var d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;}
+ var curves=heads.map(function(h,i){return angDiff(heads[(i+1)%N],h)*95;});
+ // 平滑彎道
+ for(var sm=0;sm<2;sm++)curves=curves.map(function(c,i){
+  return (curves[(i+N-1)%N]+c*2+curves[(i+1)%N])/4;});
+ var y=0;
+ for(var n2=0;n2<N;n2++){
+  var dy=Math.sin(n2/N*Math.PI*4+trackIdx)*6;
+  segs.push({index:n2,curve:curves[n2],
+   p1:{world:{y:y,z:n2*SEG_LEN},camera:{},screen:{}},
+   p2:{world:{y:dy,z:(n2+1)*SEG_LEN},camera:{},screen:{}},
+   color:Math.floor(n2/3)%2,sprite:null,spriteX:0,mapX:pts[n2][0],mapY:pts[n2][1]});
+  y=dy;
  }
- var intensity=0.75+t.diffN*0.16;
- addRoad(8,8,8,0,0);
- for(var k=0;k<9;k++){
-  var dir=rnd()<0.5?-1:1,curve=dir*(3.4+rnd()*4.6)*intensity;
-  addRoad(6,10,6,curve,Math.round((rnd()-0.5)*14));
-  addRoad(4,5+Math.floor(rnd()*5),4,0,Math.round((rnd()-0.5)*10));
- }
- addRoad(6,6,6,0,0);
- var lastY=segs[segs.length-1].p2.world.y,steps=12;
- for(var i=1;i<=steps;i++)addSeg(0,lastY*(1-i/steps));
- segs.forEach(function(s,i){
-  if(i>8&&i%5===0){s.sprite=THEMES[t.theme].obj;s.spriteX=(i%10===0?-1:1)*(2.1+rnd()*1.1);}
+ segs.forEach(function(sg,i){
+  if(i>8&&i%5===0){sg.sprite=THEMES[t.theme].obj;sg.spriteX=(i%10===0?-1:1)*(2.1+rnd()*1.1);}
  });
  return segs;
 }
@@ -430,13 +436,7 @@ function startRace(cfg){
  R={cfg:cfg,track:track,segments:segments,trackLen:segments.length*SEG_LEN,
   total:0,x:0,speed:0,boost:100,time:0,state:"count",countT:3.6,
   paused:false,finished:false,stats:st,ais:ais,raf:0,lastTs:0,shake:0,drift:0,driftDir:0};
- R.mapPts=[];var mx=0,my=0,ma=0;
- var k=0.0042;
- // 用實際彎道方向積分，總轉角正規化為一圈，形狀與實景同步且閉環
- var headings=[];segments.forEach(function(sg){ma+=sg.curve*k;headings.push(ma);});
- segments.forEach(function(sg,i){var hd=headings[i];mx+=Math.sin(hd);my-=Math.cos(hd);R.mapPts.push([mx,my]);});
- var ex=mx,ey=my,nn=R.mapPts.length;
- R.mapPts=R.mapPts.map(function(q,i){return [q[0]-ex*i/nn,q[1]-ey*i/nn];});
+ R.mapPts=segments.map(function(sg){return [sg.mapX,sg.mapY];});
  var xs=R.mapPts.map(function(q){return q[0];}),ys=R.mapPts.map(function(q){return q[1];});
  R.mapBox=[Math.min.apply(null,xs),Math.max.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,ys)];
  document.getElementById("race").classList.add("on");
