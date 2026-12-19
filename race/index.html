@@ -660,12 +660,33 @@ function renderRace(){
  if(R.boost<=0&&keys.boost){keys.boost=false;var bb=document.getElementById("boostBtn");bb.classList.remove("held");bb.textContent="BOOST";}
  document.getElementById("boostText").className=(keys.boost&&keys.gas&&R.boost>0&&R.state==="run")?"on":"";
  if(keys.boost&&keys.gas&&R.boost>0&&R.state==="run"){
-  ctx.fillStyle="rgba(90,200,255,.75)";
+  // 速度線
+  ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=2;ctx.beginPath();
+  for(var sl=0;sl<26;sl++){var ang=(sl/26)*Math.PI*2+R.time*0.7;
+   var r1=Math.min(w,h)*(0.34+((sl*37)%10)/60),r2=r1+Math.min(w,h)*0.16;
+   ctx.moveTo(w/2+Math.cos(ang)*r1,h*0.55+Math.sin(ang)*r1);
+   ctx.lineTo(w/2+Math.cos(ang)*r2,h*0.55+Math.sin(ang)*r2);}
+  ctx.stroke();
+  // 畫面邊緣藍光
+  var vg=ctx.createRadialGradient(w/2,h*0.55,Math.min(w,h)*0.3,w/2,h*0.55,Math.max(w,h)*0.72);
+  vg.addColorStop(0,"rgba(60,180,255,0)");vg.addColorStop(1,"rgba(60,180,255,.38)");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
+  // 排氣火焰（外藍內白）
   [-0.11,0.11].forEach(function(fx){
-   ctx.beginPath();
-   ctx.moveTo(w/2+fx*carW,h*0.865);
-   ctx.lineTo(w/2+fx*carW-carW*0.05,h*0.865+carW*(0.22+Math.random()*0.14));
-   ctx.lineTo(w/2+fx*carW+carW*0.05,h*0.865);ctx.closePath();ctx.fill();});
+   var fl=carW*(0.34+Math.random()*0.3);
+   ctx.fillStyle="rgba(50,160,255,.85)";ctx.beginPath();
+   ctx.moveTo(w/2+fx*carW-carW*0.07,h*0.86);
+   ctx.lineTo(w/2+fx*carW,h*0.86+fl);
+   ctx.lineTo(w/2+fx*carW+carW*0.07,h*0.86);ctx.closePath();ctx.fill();
+   ctx.fillStyle="rgba(220,245,255,.95)";ctx.beginPath();
+   ctx.moveTo(w/2+fx*carW-carW*0.035,h*0.86);
+   ctx.lineTo(w/2+fx*carW,h*0.86+fl*0.55);
+   ctx.lineTo(w/2+fx*carW+carW*0.035,h*0.86);ctx.closePath();ctx.fill();
+  });
+  // 火花粒子
+  ctx.fillStyle="rgba(255,200,90,.9)";
+  for(var sp=0;sp<14;sp++){ctx.beginPath();
+   ctx.arc(w/2+(Math.random()-0.5)*carW*1.1,h*0.88+Math.random()*carW*0.35,1.5+Math.random()*2.5,0,7);ctx.fill();}
  }
  drawCarRear(ctx,w/2+shakeX,h*0.875+bounce,carW,CARS[S.car],lean);
  hudPos.textContent="P"+racePosition()+"/5";
