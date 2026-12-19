@@ -107,13 +107,13 @@
   #overlayCard h2{margin:0 0 6px;font-size:26px;color:#ffd98c}
   #overlayCard p{margin:6px 0;font-size:14px;color:#f3e2bb;line-height:1.6}
   .stageGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
-  .stageBtn{
+  .stageBtn{touch-action:manipulation;min-height:84px;
     border:2px solid #c98f3f;border-radius:14px;cursor:pointer;font-family:inherit;color:#fff8ec;
     background:linear-gradient(180deg,#8a5a24,#65400f);padding:12px 6px;text-align:center;
   }
   .stageBtn:active:not(:disabled){transform:scale(.96)}
   .stageBtn:disabled{opacity:.45;cursor:default}
-  .stageBtn .snum{font-size:12px;color:#ffd98c;font-weight:800}
+  .stageBtn *{pointer-events:none}.stageBtn .snum{font-size:12px;color:#ffd98c;font-weight:800}
   .stageBtn .sname{font-size:17px;font-weight:900;margin:2px 0}
   .stageBtn .sstars{font-size:14px;color:#ffe27a;min-height:18px}
   .bigBtn{
@@ -1546,7 +1546,7 @@ function showMenu(){
   els.overlayCard.innerHTML = html;
   els.overlay.classList.remove('hidden');
   Array.prototype.forEach.call(els.overlayCard.querySelectorAll('.stageBtn'), btn => {
-    btn.addEventListener('click', () => startStage(parseInt(btn.dataset.stage, 10)));
+    btn.addEventListener('click', () => startStage(parseInt(btn.dataset.stage, 10)));btn.addEventListener('touchend', e=>{e.preventDefault();startStage(parseInt(btn.dataset.stage,10));},{passive:false});
   });
   updateWaveBtn();
 }
