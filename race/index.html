@@ -422,9 +422,9 @@ function startRace(cfg){
  var aiColors=[3,4,8,6];
  var ais=[];
  for(var i=0;i<4;i++){
-  var skill=0.90+i*0.035+track.diffN*0.012;
+  var skill=0.93+i*0.03+track.diffN*0.008;
   ais.push({name:aiNames[i],car:aiColors[i],total:250+i*260,x:-0.55+i*0.36,
-   base:(4550+track.diffN*90)*skill*(i===0?cfg.aiBoost:1),
+   base:(4920+track.diffN*85)*skill*(i===0?cfg.aiBoost:1),
    phase:Math.random()*6.28,speed:0});
  }
  R={cfg:cfg,track:track,segments:segments,trackLen:segments.length*SEG_LEN,
