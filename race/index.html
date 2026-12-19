@@ -373,16 +373,16 @@ function buildSegments(trackIdx){
  var pts=[],heading=0,x=0,y=0;
  function straight(n){for(var i=0;i<n;i++){pts.push([x,y,0]);x+=Math.sin(heading);y-=Math.cos(heading);}}
  function turn(totalDeg,n){var step=totalDeg*Math.PI/180/n;
-  for(var i=0;i<n;i++){heading+=step;pts.push([x,y,step*95]);x+=Math.sin(heading);y-=Math.cos(heading);}}
+  for(var i=0;i<n;i++){heading+=step;pts.push([x,y,step*260]);x+=Math.sin(heading);y-=Math.cos(heading);}}
  // 一圈總轉角 360 度，分配到明確彎道，其餘全是直線
  var turns=[70,50,90,60,90];
  if(trackIdx%3===1)turns=[60,80,50,80,90];
  if(trackIdx%3===2)turns=[90,40,70,70,90];
  var sign=trackIdx%2? -1:1;
- straight(34);
+ straight(55);
  turns.forEach(function(deg,i){
-  turn(sign*deg,Math.max(8,Math.round(deg/7)));
-  straight(22+Math.floor(rnd()*14));
+  turn(sign*deg,Math.max(10,Math.round(deg/5)));
+  straight(38+Math.floor(rnd()*20));
  });
  // 閉合修正：把終點誤差平均分攤（直線段仍保持直線外觀）
  var ex=x,ey=y,nn=pts.length;
