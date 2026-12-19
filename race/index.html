@@ -618,7 +618,7 @@ function updateRace(dt){
  var gripF=0.72+R.stats.grip/160;
  /* 轉向：真 3D 車頭轉向，彎道角度與地圖一致 */
  var steerInput=(keys.left?1:0)-(keys.right?1:0);
- var yawRate=steerInput*2.6*gripF*Math.min(1,spPct*2.4)/(1+spPct*0.35);
+ var yawRate=steerInput*2.0*gripF*Math.min(1,spPct*2.4)/(1+spPct*0.35);
  if(R.drift>0.3)yawRate*=1.5;
  R.heading+=yawRate*dt;
  /* 甩尾技巧：高速進彎點煞車 + 朝彎內轉向觸發，反打維持 */
