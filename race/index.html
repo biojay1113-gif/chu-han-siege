@@ -386,7 +386,8 @@ function buildSegments(trackIdx){
  var heads=pts.map(function(q,i){var n=pts[(i+1)%N];
   return Math.atan2(n[0]-q[0],-(n[1]-q[1]));});
  function angDiff(a,b){var d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;}
- var curves=heads.map(function(h,i){return angDiff(heads[(i+1)%N],h)*95;});
+ var curves=heads.map(function(h,i){var c=angDiff(heads[(i+1)%N],h)*95;
+  return Math.abs(c)<0.55?0:c;});
  // 平滑彎道
  for(var sm=0;sm<2;sm++)curves=curves.map(function(c,i){
   return (curves[(i+N-1)%N]+c*2+curves[(i+1)%N])/4;});
