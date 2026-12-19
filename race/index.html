@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="閃電霹靂車">
+<meta name="theme-color" content="#0b1026">
+<title>閃電霹靂車・世界大獎賽</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#070a18;color:#eef2ff;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:grid;grid-template-rows:minmax(0,1fr) auto;background:linear-gradient(180deg,#0b1026,#101736 55%,#0a0f24);position:relative;box-shadow:0 0 40px #000a}
+.screen{display:none;overflow-y:auto;padding:14px 14px 22px;-webkit-overflow-scrolling:touch}
+.screen.on{display:block}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.logo{font-size:13px;letter-spacing:3px;color:#37e0ff;font-weight:800}
+h1{font-size:26px;margin:2px 0 0;line-height:1.15}
+h2{font-size:18px;margin:18px 0 10px}
+.sub{color:#a9b4d8;font-size:13px;margin-top:4px}
+.coin{background:#ffd970;color:#3a2a00;font-weight:900;border-radius:999px;padding:7px 13px;white-space:nowrap;font-size:15px}
+.card{background:linear-gradient(160deg,#1a2250,#121a3d);border:1px solid #33408a;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px #0006}
+.card h3{margin:0 0 4px;font-size:18px}
+.card p{margin:4px 0;color:#b9c3e8;font-size:13px;line-height:1.5}
+.hero{background:radial-gradient(120% 160% at 80% 0%,#27408f 0%,#141d47 55%,#0d1330 100%);border:1px solid #3d55c4}
+.hero canvas{width:100%;height:150px;display:block}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;margin-top:10px;font-size:13px}
+.stat{display:grid;grid-template-columns:34px 1fr 26px;align-items:center;gap:7px}
+.bar{height:8px;background:#0a0f2a;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#37e0ff,#ff4fa3);border-radius:99px}
+.profile{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.profile div{background:#0d1433;border:1px solid #2b3878;border-radius:14px;padding:10px 2px}
+.profile b{display:block;font-size:21px;color:#ffd970}
+.profile span{font-size:12px;color:#a9b4d8}
+.btn{border:0;border-radius:14px;padding:13px 16px;font-size:16px;font-weight:900;background:linear-gradient(90deg,#ff4fa3,#ff7a3d);color:#fff;width:100%;box-shadow:0 5px 14px #ff4fa355}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:#1c2757;color:#cfe0ff;box-shadow:none;border:1px solid #3a4a9e}
+.btn:disabled{opacity:.38;box-shadow:none}
+.tag{display:inline-block;background:#26336e;color:#9fd8ff;border-radius:99px;padding:2px 9px;font-size:12px;margin:2px 3px 2px 0;font-weight:700}
+.tag.gold{background:#5a4300;color:#ffd970}
+.tag.pink{background:#5c1740;color:#ffb3d6}
+.locked{opacity:.5}
+.carCanvas{width:100%;height:104px;display:block;background:radial-gradient(90% 130% at 50% 100%,#2a3a86,#101736);border-radius:12px;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pips{letter-spacing:3px;color:#ffd970;font-size:15px}
+input[type=text]{width:100%;background:#0d1433;border:1px solid #3a4a9e;color:#fff;border-radius:12px;padding:12px;font-size:16px}
+.recent{font-size:13px;color:#c6cfef;line-height:1.9}
+#nav{display:grid;grid-template-columns:repeat(5,1fr);background:#0a0f26;border-top:1px solid #2b3878;padding-bottom:env(safe-area-inset-bottom)}
+#nav button{background:none;border:0;color:#8fa0cf;padding:9px 0 8px;font-size:13px;font-weight:800;line-height:1.25}
+#nav button .ic{display:block;font-size:21px}
+#nav button.on{color:#37e0ff}
+#race{position:absolute;inset:0;display:none;background:#000;z-index:20}
+#race.on{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 6px #000}
+.hud .pos{font-size:34px;font-weight:1000;line-height:1}
+.hud .lab{font-size:12px;color:#cfe0ff;font-weight:800}
+.hud .right{text-align:right}
+.hud .time{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+#pauseBtn{pointer-events:auto;margin-top:5px;background:#0009;border:1px solid #ffffff66;color:#fff;border-radius:99px;padding:7px 14px;font-size:14px;font-weight:900}
+#progress{position:absolute;top:calc(76px + env(safe-area-inset-top));left:14px;right:14px;height:8px;background:#0008;border:1px solid #ffffff55;border-radius:99px}
+#progress .dot{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff}
+#warn{position:absolute;top:24%;left:0;right:0;text-align:center;font-size:22px;font-weight:1000;color:#ffd970;text-shadow:0 2px 8px #000;display:none}
+#count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:92px;font-weight:1000;color:#fff;text-shadow:0 4px 24px #ff4fa3;pointer-events:none}
+#speedo{position:absolute;right:12px;bottom:150px;text-align:right;pointer-events:none;text-shadow:0 2px 6px #000}
+#speedo b{font-size:42px;font-variant-numeric:tabular-nums}
+#speedo span{font-size:13px;color:#cfe0ff;font-weight:800}
+#boostWrap{position:absolute;left:14px;bottom:150px;width:38%;pointer-events:none}
+#boostWrap .lab{font-size:12px;font-weight:900;color:#ffb3d6;text-shadow:0 1px 4px #000}
+#boostBar{height:13px;background:#0009;border:1px solid #ff4fa388;border-radius:99px;overflow:hidden}
+#boostFill{height:100%;width:100%;background:linear-gradient(90deg,#ff4fa3,#ffd970)}
+#controls{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding:0 12px;gap:10px}
+.ctlGroup{display:flex;gap:10px}
+.ctlGroup.right{justify-content:flex-end}
+.ctl{width:74px;height:74px;border-radius:50%;border:2px solid #ffffff77;background:#101736bb;color:#fff;font-size:15px;font-weight:1000;touch-action:none;user-select:none;-webkit-user-select:none}
+.ctl.big{width:88px;height:88px;font-size:17px}
+.ctl.held{background:#ff4fa3cc;transform:scale(.95)}
+#boostBtn{width:104px;height:58px;border-radius:99px;background:linear-gradient(90deg,#ff4fa3,#ff7a3d);border:2px solid #ffffff88;color:#fff;font-size:16px;font-weight:1000;touch-action:none;user-select:none;-webkit-user-select:none}
+#boostBtn.held{filter:brightness(1.35);transform:scale(.96)}
+#resetBtn{position:absolute;left:12px;bottom:196px;background:#0009;border:1px solid #ffffff66;color:#fff;border-radius:99px;padding:8px 13px;font-size:13px;font-weight:900}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#05081add;z-index:30;padding:22px}
+.overlay.on{display:flex}
+.sheet{background:linear-gradient(165deg,#1d2860,#111a42);border:1px solid #4658b8;border-radius:22px;padding:24px;width:100%;max-width:420px;text-align:center;box-shadow:0 18px 50px #000}
+.sheet h2{margin:0 0 8px;font-size:28px}
+.sheet p{color:#c6cfef;line-height:1.7;margin:6px 0}
+.sheet .btn{margin-top:12px}
+.bigPrize{font-size:30px;color:#ffd970;font-weight:1000}
+</style>
+</head>
+<body>
+<div id="app">
+ <main id="screens">
+  <section class="screen on" id="scr-home"></section>
+  <section class="screen" id="scr-story"></section>
+  <section class="screen" id="scr-race-list"></section>
+  <section class="screen" id="scr-duel"></section>
+  <section class="screen" id="scr-garage"></section>
+ </main>
+ <nav id="nav">
+  <button data-nav="home" class="on"><span class="ic">🏠</span>首頁</button>
+  <button data-nav="story"><span class="ic">📖</span>故事</button>
+  <button data-nav="race-list"><span class="ic">🏁</span>比賽</button>
+  <button data-nav="duel"><span class="ic">⚔️</span>對賽</button>
+  <button data-nav="garage"><span class="ic">🔧</span>車庫</button>
+ </nav>
+ <div id="race">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+   <div><div class="pos" id="hudPos">P5/5</div><div class="lab" id="hudLap">LAP 1/2</div></div>
+   <div class="right"><div class="time" id="hudTime">0:00.000</div><button id="pauseBtn">⏸ 暫停</button></div>
+  </div>
+  <div id="progress"></div>
+  <div id="warn">⚠ 衝出賽道！</div>
+  <div id="count">3</div>
+  <div id="boostWrap"><div class="lab">BOOST 推進器</div><div id="boostBar"><div id="boostFill"></div></div></div>
+  <button id="resetBtn">↩ 回到賽道</button>
+  <div id="speedo"><b id="hudSpeed">0</b> <span>km/h</span></div>
+  <div id="controls">
+   <div class="ctlGroup"><button class="ctl big" id="btnLeft">◀<br>左轉</button><button class="ctl big" id="btnRight">▶<br>右轉</button></div>
+   <button id="boostBtn">BOOST</button>
+   <div class="ctlGroup right"><button class="ctl" id="btnBrake">煞車</button><button class="ctl big" id="btnGas">油門</button></div>
+  </div>
+  <div class="overlay" id="pauseOverlay"><div class="sheet">
+   <h2>⏸ 暫停</h2><p id="pauseInfo"></p>
+   <button class="btn" id="resumeBtn">繼續比賽</button>
+   <button class="btn ghost" id="restartBtn">重新開始</button>
+   <button class="btn ghost" id="quitBtn">離開比賽</button>
+  </div></div>
+  <div class="overlay" id="finishOverlay"><div class="sheet">
+   <h2 id="finTitle">🏁 完賽！</h2>
+   <p id="finDetail"></p>
+   <div class="bigPrize" id="finPrize"></div>
+   <p id="finNote"></p>
+   <button class="btn" id="finOkBtn">回選單</button>
+   <button class="btn ghost" id="finAgainBtn">再跑一次</button>
+  </div></div>
+ </div>
+</div>
+<script>
+"use strict";
+var CARS=[
+ {name:"Asurada GSX",top:72,acc:74,grip:76,boost:70,weight:820,c1:"#e8ecf5",c2:"#2456d6",accent:"#ff4fa3",spoiler:1,desc:"均衡好開的新手座駕，彎道穩定。"},
+ {name:"Super Asurada AKF-11",top:80,acc:82,grip:78,boost:80,weight:790,c1:"#f2f5ff",c2:"#173a9e",accent:"#37e0ff",spoiler:2,desc:"全方位進化版，直線與彎道兼顧。"},
+ {name:"ν-Asurada AKF-0/G",top:88,acc:86,grip:84,boost:90,weight:760,c1:"#dfe8ff",c2:"#0d2a7a",accent:"#ffd970",spoiler:2,desc:"傳說中的最終型態，增壓爆發驚人。"},
+ {name:"凰呀 AN-21",top:90,acc:80,grip:72,boost:84,weight:800,c1:"#2a2a35",c2:"#8e1428",accent:"#ffcf3d",spoiler:3,desc:"極速怪物，抓地較弱，彎道要小心。"},
+ {name:"史培利昂 Z/A-10",top:82,acc:88,grip:80,boost:78,weight:770,c1:"#f5f0e0",c2:"#b8860b",accent:"#c0392b",spoiler:1,desc:"加速凌厲，出彎反應快。"},
+ {name:"阿斯拉達原型車",top:68,acc:70,grip:82,boost:64,weight:850,c1:"#cfd6e4",c2:"#5a6a8a",accent:"#37e0ff",spoiler:0,desc:"抓地扎實的老將，適合練基本功。"},
+ {name:"伊修薩克 00-X3",top:84,acc:78,grip:86,boost:76,weight:810,c1:"#e6f2e8",c2:"#1e7a4a",accent:"#ffd970",spoiler:2,desc:"彎道之王，濕地與雪地特別穩。"},
+ {name:"蓋蘭特 SF-03",top:78,acc:76,grip:74,boost:88,weight:830,c1:"#fdeeda",c2:"#d66a16",accent:"#2456d6",spoiler:1,desc:"增壓儲備充足，適合長直線賽道。"},
+ {name:"希爾巴 011",top:86,acc:84,grip:70,boost:82,weight:780,c1:"#efe6ff",c2:"#6a2fb8",accent:"#37e0ff",spoiler:3,desc:"輕快靈敏，但彎道容易被甩出去。"},
+ {name:"阿爾札特 NP-1",top:76,acc:90,grip:78,boost:74,weight:740,c1:"#ffe9ec",c2:"#c2183f",accent:"#ffffff",spoiler:2,desc:"最輕的車身，起步加速無人能敵。"}
+];
+var UPGRADES=[
+ {id:"engine",name:"引擎",icon:"⚙️",base:300,desc:"極速提升"},
+ {id:"turbo",name:"渦輪增壓器",icon:"🌀",base:280,desc:"加速提升"},
+ {id:"tires",name:"輪胎",icon:"🛞",base:220,desc:"抓地提升，彎道更穩"},
+ {id:"suspension",name:"懸吊",icon:"🔩",base:240,desc:"抗甩尾，彎道離心力降低"},
+ {id:"lightweight",name:"輕量化車體",icon:"🪶",base:260,desc:"車重降低，加速更快"},
+ {id:"nitro",name:"氮氣推進器",icon:"🔥",base:250,desc:"增壓威力與回復提升"}
+];
+var TRACKS=[
+ {name:"富士岡短程衝刺",laps:2,prize:500,theme:"day",surface:"柏油",diff:"入門",diffN:1,km:2.8},
+ {name:"富士岡國際賽道",laps:3,prize:650,theme:"day",surface:"柏油",diff:"普通",diffN:2,km:4.5},
+ {name:"新東京灣岸夜賽",laps:3,prize:800,theme:"night",surface:"夜賽",diff:"普通",diffN:2,km:5.1},
+ {name:"撒哈拉越野拉力",laps:2,prize:950,theme:"desert",surface:"沙地",diff:"困難",diffN:3,km:7.2},
+ {name:"北海道雪原賽道",laps:3,prize:850,theme:"snow",surface:"雪地",diff:"困難",diffN:3,km:4.2},
+ {name:"鈴鹿雨戰",laps:3,prize:1000,theme:"rain",surface:"濕地",diff:"困難",diffN:4,km:5.8},
+ {name:"美洲大峽谷賽道",laps:2,prize:900,theme:"canyon",surface:"峽谷",diff:"困難",diffN:3,km:6.4},
+ {name:"阿爾卑斯山路賽道",laps:2,prize:1100,theme:"mountain",surface:"山路",diff:"專家",diffN:4,km:6.8},
+ {name:"世界大獎賽決賽場",laps:4,prize:1500,theme:"night",surface:"決賽",diff:"傳說",diffN:5,km:5.5}
+];
+var STORY=[
+ {title:"01 新人測試",track:0,opp:"新條直輝",line:"「先跟上我的節奏吧，新人。彎道記得收油！」"},
+ {title:"02 都市夜戰",track:2,opp:"傑奇古德利安",line:"「夜晚的灣岸，可是我的主場。」"},
+ {title:"03 砂塵拉力",track:3,opp:"艾迪利",line:"「沙地裡抓地力會騙人，穩住方向盤！」"},
+ {title:"04 冰雪試煉",track:4,opp:"布里德加賀",line:"「雪原上急不得，煞車點要提早。」"},
+ {title:"05 雨夜決戰",track:5,opp:"凰呀車手・加賀",line:"「雨戰拚的是膽量……跟判斷。」"},
+ {title:"06 世界大獎賽",track:8,opp:"世界冠軍・新條直輝",line:"「來吧，讓全世界看看你的速度！」"}
+];
+var RIVALS=[
+ {name:"新條直輝",car:"凰呀 AN-21",team:"葵車隊",skill:"零之領域",power:96,prize:600},
+ {name:"布里德加賀",car:"史培利昂 Z/A-10",team:"聯合車隊",skill:"極限煞車",power:92,prize:900},
+ {name:"傑奇古德利安",car:"希爾巴 011",team:"美國隊",skill:"灣岸之狼",power:88,prize:750},
+ {name:"艾迪利",car:"伊修薩克 00-X3",team:"挪威隊",skill:"冰雪女王",power:90,prize:1200},
+ {name:"蘭德爾",car:"蓋蘭特 SF-03",team:"英國隊",skill:"紳士超車",power:85,prize:650},
+ {name:"海尼爾",car:"阿爾札特 NP-1",team:"德國隊",skill:"精密走線",power:87,prize:700},
+ {name:"卡爾・里希特",car:"ν-Asurada AKF-0/G",team:"德國隊",skill:"電腦走線",power:94,prize:1100},
+ {name:"風見隼人",car:"Super Asurada AKF-11",team:"菅生車隊",skill:"推進器全開",power:98,prize:1400}
+];
+var THEMES={
+ day:{sky:["#4aa3e8","#bfe6ff"],far:"#7aa86b",grass:["#57a04a","#4c9141"],road:"#555b63",rumble:["#e8e8e8","#d63a2e"],lane:"#f5f5f5",obj:"tree"},
+ night:{sky:["#070d2e","#1c2a63"],far:"#101a3d",grass:["#1d3a2a","#183122"],road:"#33373f",rumble:["#cfd6e4","#2456d6"],lane:"#ffe9a8",obj:"lamp"},
+ desert:{sky:["#f2a54a","#ffe3ae"],far:"#c98a4c",grass:["#e0b96f","#d4ab5c"],road:"#8a7355",rumble:["#fff3d6","#b8542e"],lane:"#fff3d6",obj:"cactus"},
+ snow:{sky:["#9fc6e8","#eaf6ff"],far:"#cfe2f2",grass:["#f2f7fc","#e2edf7"],road:"#7d8894",rumble:["#ffffff","#3a7bd6"],lane:"#ffffff",obj:"pine"},
+ rain:{sky:["#33415e","#5a6c8c"],far:"#2c3a33",grass:["#2e5a3c","#274e34"],road:"#3d434c",rumble:["#d8dee8","#d63a2e"],lane:"#d8dee8",obj:"tree"},
+ canyon:{sky:["#e87a4a","#ffd9a8"],far:"#a85a38",grass:["#c98a5a","#ba7d4f"],road:"#6e5a4a",rumble:["#ffe9c9","#8e3a1e"],lane:"#ffe9c9",obj:"rock"},
+ mountain:{sky:["#5a8fd6","#d6ecff"],far:"#5a7a9e",grass:["#4a8a52","#407a47"],road:"#4f565e",rumble:["#e8e8e8","#d63a2e"],lane:"#f5f5f5",obj:"pine"}
+};
+var SAVE_KEY="cyber_gp_jay_v1";
+var S={coins:800,car:0,upgrades:{},story:0,profile:{races:0,wins:0,duelWins:0},recent:[],nickname:"風見隼人"};
+UPGRADES.forEach(function(u){S.upgrades[u.id]=0;});
+try{var raw=localStorage.getItem(SAVE_KEY);if(raw){var d=JSON.parse(raw);
+ S.coins=d.coins!=null?d.coins:800;S.car=d.car||0;S.story=d.story||0;
+ S.nickname=d.nickname||S.nickname;S.recent=d.recent||[];
+ if(d.profile)S.profile=d.profile;
+ if(d.upgrades)UPGRADES.forEach(function(u){S.upgrades[u.id]=d.upgrades[u.id]||0;});
+}}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+function carStats(i){var c=CARS[i],u=S.upgrades;
+ return{top:c.top+u.engine*3,acc:c.acc+u.turbo*3+u.lightweight*2,grip:c.grip+u.tires*3,
+  boost:c.boost+u.nitro*3,weight:c.weight-u.lightweight*18};}
+function fmtTime(t){var m=Math.floor(t/60),s=t-m*60;
+ return m+":"+(s<10?"0":"")+s.toFixed(3);}
+function drawCarRear(ctx,cx,cy,w,car,lean){
+ var h=w*0.42;ctx.save();ctx.translate(cx,cy);ctx.rotate(lean||0);
+ ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(0,h*0.46,w*0.52,h*0.16,0,0,7);ctx.fill();
+ ctx.fillStyle="#15151c";
+ [-0.44,0.44].forEach(function(fx){ctx.fillRect(fx*w-w*0.075,-h*0.05,w*0.15,h*0.52);});
+ ctx.fillStyle="#3a3f4a";
+ [-0.44,0.44].forEach(function(fx){ctx.fillRect(fx*w-w*0.045,h*0.05,w*0.09,h*0.3);});
+ var g=ctx.createLinearGradient(0,-h*0.7,0,h*0.45);
+ g.addColorStop(0,car.c1);g.addColorStop(1,car.c2);ctx.fillStyle=g;
+ ctx.beginPath();
+ ctx.moveTo(-w*0.48,h*0.42);ctx.lineTo(-w*0.46,-h*0.05);ctx.lineTo(-w*0.30,-h*0.34);
+ ctx.lineTo(-w*0.16,-h*0.62);ctx.lineTo(w*0.16,-h*0.62);ctx.lineTo(w*0.30,-h*0.34);
+ ctx.lineTo(w*0.46,-h*0.05);ctx.lineTo(w*0.48,h*0.42);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#10182e";ctx.beginPath();
+ ctx.moveTo(-w*0.20,-h*0.30);ctx.lineTo(-w*0.12,-h*0.58);ctx.lineTo(w*0.12,-h*0.58);
+ ctx.lineTo(w*0.20,-h*0.30);ctx.closePath();ctx.fill();
+ ctx.fillStyle="rgba(120,220,255,.55)";ctx.fillRect(-w*0.12,-h*0.56,w*0.09,h*0.22);
+ ctx.fillStyle=car.accent;ctx.fillRect(-w*0.035,-h*0.30,w*0.07,h*0.66);
+ ctx.fillStyle="#ff2e4d";
+ ctx.fillRect(-w*0.44,h*0.08,w*0.24,h*0.13);ctx.fillRect(w*0.20,h*0.08,w*0.24,h*0.13);
+ ctx.fillStyle="#ffd0d8";
+ ctx.fillRect(-w*0.44,h*0.08,w*0.24,h*0.045);ctx.fillRect(w*0.20,h*0.08,w*0.24,h*0.045);
+ ctx.fillStyle="#22242c";
+ ctx.fillRect(-w*0.16,h*0.34,w*0.10,h*0.12);ctx.fillRect(w*0.06,h*0.34,w*0.10,h*0.12);
+ if(car.spoiler>0){var sw=w*(0.52+car.spoiler*0.09),sy=-h*(0.52+car.spoiler*0.10);
+  ctx.fillStyle="#15151c";
+  ctx.fillRect(-w*0.20,sy,w*0.05,h*0.34);ctx.fillRect(w*0.15,sy,w*0.05,h*0.34);
+  ctx.fillStyle=car.c2;ctx.fillRect(-sw/2,sy-h*0.09,sw,h*0.11);
+  ctx.fillStyle=car.accent;ctx.fillRect(-sw/2,sy-h*0.09,sw,h*0.035);
+  ctx.fillStyle="#15151c";
+  ctx.fillRect(-sw/2,sy-h*0.16,w*0.035,h*0.24);ctx.fillRect(sw/2-w*0.035,sy-h*0.16,w*0.035,h*0.24);}
+ ctx.restore();
+}
+function paintCarCanvas(cv,carIdx){
+ var dpr=Math.min(2,window.devicePixelRatio||1);
+ var w=cv.clientWidth||300,h=cv.clientHeight||104;
+ cv.width=w*dpr;cv.height=h*dpr;
+ var ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
+ drawCarRear(ctx,w/2,h*0.72,Math.min(w*0.62,h*1.9),CARS[carIdx],0);
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function statBars(st){
+ function row(n,v){return '<div class="stat"><span>'+n+'</span><div class="bar"><i style="width:'+Math.min(100,v)+'%"></i></div><b>'+v+'</b></div>';}
+ return '<div class="stats">'+row("極速",st.top)+row("加速",st.acc)+row("抓地",st.grip)+row("增壓",st.boost)+'</div>';
+}
+function headerHTML(title,sub){
+ return '<div class="topbar"><div><div class="logo">CYBER FORMULA GPX</div><h1>'+title+'</h1>'+
+  (sub?'<div class="sub">'+sub+'</div>':'')+'</div><div class="coin">🪙 '+S.coins+'</div></div>';
+}
+function renderHome(){
+ var car=CARS[S.car],st=carStats(S.car),p=S.profile;
+ var recent=S.recent.length?S.recent.map(function(r){
+  return '🏁 '+esc(r.track)+'・P'+r.pos+'・'+r.time+'・+'+r.prize+' 金幣';}).join("<br>")
+  :"還沒有比賽紀錄，去跑第一場吧！";
+ document.getElementById("scr-home").innerHTML=
+  headerHTML("閃電霹靂車","世界大獎賽・Jay 改進版")+
+  '<div class="card hero"><div class="row"><h3>🏎️ 目前座駕</h3><span class="tag gold">'+st.weight+' kg</span></div>'+
+  '<canvas id="homeCar"></canvas><h3>'+car.name+'</h3><p>'+car.desc+'</p>'+statBars(st)+
+  '<div style="height:10px"></div><button class="btn" data-go="race-list">🏁 開始比賽</button></div>'+
+  '<div class="card"><h3>👤 車手檔案</h3><div style="height:8px"></div>'+
+  '<div class="profile"><div><b>'+p.races+'</b><span>出賽</span></div><div><b>'+p.wins+'</b><span>冠軍</span></div>'+
+  '<div><b>'+p.duelWins+'</b><span>對賽冠軍</span></div><div><b>'+S.story+'/6</b><span>故事進度</span></div></div>'+
+  '<div style="height:12px"></div><label class="sub">車手暱稱</label>'+
+  '<input type="text" id="nickInput" maxlength="12" value="'+esc(S.nickname)+'"></div>'+
+  '<div class="card"><h3>🕘 最近比賽</h3><div class="recent">'+recent+'</div></div>'+
+  '<button class="btn ghost" id="fsBtn">⛶ 全螢幕切換</button>';
+ paintCarCanvas(document.getElementById("homeCar"),S.car);
+ document.getElementById("nickInput").addEventListener("change",function(){
+  S.nickname=this.value.trim()||S.nickname;this.value=S.nickname;save();});
+ document.getElementById("fsBtn").addEventListener("click",function(){
+  try{if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen();}catch(e){}});
+}
+function renderStory(){
+ var html=headerHTML("故事模式","逐站挑戰，前三名晉級下一站");
+ STORY.forEach(function(st,i){
+  var t=TRACKS[st.track],locked=i>S.story,done=i<S.story;
+  html+='<div class="card'+(locked?" locked":"")+'"><div class="row"><h3>'+st.title+'</h3>'+
+   (done?'<span class="tag gold">✔ 已完成</span>':locked?'<span class="tag">🔒 尚未解鎖</span>':'<span class="tag pink">挑戰中</span>')+'</div>'+
+   '<p>賽道：'+t.name+'（'+t.laps+' 圈・'+t.surface+'）</p><p>對手：<b>'+st.opp+'</b></p><p>'+st.line+'</p>'+
+   '<p><span class="tag gold">冠軍獎金 '+t.prize+'</span></p>'+
+   (locked?'<button class="btn" disabled>先完成前一站</button>'
+    :'<button class="btn" data-start-story="'+i+'">🏁 出賽</button>')+'</div>';
+ });
+ document.getElementById("scr-story").innerHTML=html;
+}
+function renderRaceList(){
+ var html=headerHTML("自由比賽","任選賽道重跑賺金幣，名次決定獎金");
+ TRACKS.forEach(function(t,i){
+  html+='<div class="card"><div class="row"><h3>'+t.name+'</h3><span class="tag gold">🪙 '+t.prize+'</span></div>'+
+   '<p><span class="tag">'+t.laps+' 圈</span><span class="tag">'+t.km+' km</span><span class="tag">'+t.surface+'</span><span class="tag pink">難度 '+t.diff+'</span></p>'+
+   '<button class="btn" data-start-free="'+i+'">🏁 出賽</button></div>';
+ });
+ document.getElementById("scr-race-list").innerHTML=html;
+}
+function renderDuel(){
+ var html=headerHTML("高手對賽","對手 AI 性能 +20%，獎金 +20%");
+ RIVALS.forEach(function(r,i){
+  html+='<div class="card"><div class="row"><h3>⚔️ '+r.name+'</h3><span class="tag pink">實力 '+r.power+'</span></div>'+
+   '<p>座駕：'+r.car+'・'+r.team+'</p><p>絕技：'+r.skill+'</p>'+
+   '<p><span class="tag gold">冠軍獎金 '+Math.round(r.prize*1.2)+'</span><span class="tag">隨機賽道</span></p>'+
+   '<button class="btn" data-start-duel="'+i+'">⚔️ 挑戰</button></div>';
+ });
+ document.getElementById("scr-duel").innerHTML=html;
+}
+function renderGarage(){
+ var html=headerHTML("車庫","選車與改裝，改裝套用到所有座駕");
+ html+='<h2>🏎️ 選擇座駕</h2>';
+ CARS.forEach(function(c,i){
+  var st=carStats(i),sel=i===S.car;
+  html+='<div class="card"><canvas class="carCanvas" data-car-canvas="'+i+'"></canvas>'+
+   '<div class="row"><h3>'+c.name+'</h3><span class="tag">'+st.weight+' kg</span></div><p>'+c.desc+'</p>'+
+   statBars(st)+'<div style="height:10px"></div>'+
+   (sel?'<button class="btn" disabled>✔ 使用中</button>'
+       :'<button class="btn ghost" data-select-car="'+i+'">選用這台</button>')+'</div>';
+ });
+ html+='<h2>🔧 改裝升級</h2>';
+ UPGRADES.forEach(function(u){
+  var lv=S.upgrades[u.id],max=lv>=5,cost=max?0:Math.round(u.base*Math.pow(1.65,lv));
+  var pips="";for(var k=0;k<5;k++)pips+=k<lv?"●":"○";
+  html+='<div class="card"><div class="row"><h3>'+u.icon+' '+u.name+'</h3><span class="pips">'+pips+'</span></div>'+
+   '<p>'+u.desc+'（目前 Lv.'+lv+'）</p>'+
+   (max?'<button class="btn" disabled>已滿級</button>'
+       :'<button class="btn" data-upgrade="'+u.id+'" '+(S.coins<cost?"disabled":"")+'>升級 Lv.'+(lv+1)+'・🪙 '+cost+'</button>')+'</div>';
+ });
+ document.getElementById("scr-garage").innerHTML=html;
+ var cvs=document.querySelectorAll("[data-car-canvas]");
+ for(var i=0;i<cvs.length;i++)paintCarCanvas(cvs[i],+cvs[i].getAttribute("data-car-canvas"));
+}
+var RENDER={home:renderHome,story:renderStory,"race-list":renderRaceList,duel:renderDuel,garage:renderGarage};
+function showScreen(name){
+ ["home","story","race-list","duel","garage"].forEach(function(n){
+  document.getElementById("scr-"+n).classList.toggle("on",n===name);});
+ var btns=document.querySelectorAll("#nav button");
+ for(var i=0;i<btns.length;i++)btns[i].classList.toggle("on",btns[i].getAttribute("data-nav")===name);
+ RENDER[name]();
+ document.getElementById("scr-"+name).scrollTop=0;
+}
+document.getElementById("nav").addEventListener("click",function(e){
+ var b=e.target.closest("button[data-nav]");if(b)showScreen(b.getAttribute("data-nav"));});
+document.getElementById("screens").addEventListener("click",function(e){
+ var el;
+ if(el=e.target.closest("[data-go]")){showScreen(el.getAttribute("data-go"));return;}
+ if(el=e.target.closest("[data-select-car]")){S.car=+el.getAttribute("data-select-car");save();renderGarage();return;}
+ if(el=e.target.closest("[data-upgrade]")){
+  var id=el.getAttribute("data-upgrade"),u=null;
+  UPGRADES.forEach(function(x){if(x.id===id)u=x;});
+  var lv=S.upgrades[id],cost=Math.round(u.base*Math.pow(1.65,lv));
+  if(lv<5&&S.coins>=cost){S.coins-=cost;S.upgrades[id]++;save();renderGarage();}
+  return;}
+ if(el=e.target.closest("[data-start-story]")){
+  var i=+el.getAttribute("data-start-story"),st=STORY[i];
+  startRace({mode:"story",storyIdx:i,track:st.track,oppName:st.opp,prize:TRACKS[st.track].prize,aiBoost:1.03});return;}
+ if(el=e.target.closest("[data-start-free]")){
+  var t=+el.getAttribute("data-start-free");
+  startRace({mode:"free",track:t,prize:TRACKS[t].prize,aiBoost:1});return;}
+ if(el=e.target.closest("[data-start-duel]")){
+  var r=RIVALS[+el.getAttribute("data-start-duel")];
+  var ti=Math.floor(Math.random()*TRACKS.length);
+  startRace({mode:"duel",track:ti,oppName:r.name,rival:r,prize:Math.round(r.prize*1.2),aiBoost:1.08});return;}
+});
+var SEG_LEN=200,ROAD_W=2000,CAM_H=1100,CAM_DEPTH=0.84,PLAYER_Z=CAM_H*CAM_DEPTH,DRAW_DIST=70;
+function buildSegments(trackIdx){
+ var t=TRACKS[trackIdx],segs=[],seed=trackIdx*37+11;
+ function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+ function addSeg(curve,y){
+  var n=segs.length;
+  segs.push({index:n,curve:curve,
+   p1:{world:{y:n?segs[n-1].p2.world.y:0,z:n*SEG_LEN},camera:{},screen:{}},
+   p2:{world:{y:y,z:(n+1)*SEG_LEN},camera:{},screen:{}},
+   color:Math.floor(n/3)%2,sprite:null,spriteX:0});
+ }
+ function addRoad(enter,hold,leave,curve,dy){
+  var startY=segs.length?segs[segs.length-1].p2.world.y:0;
+  var endY=startY+dy*SEG_LEN,total=enter+hold+leave,i;
+  for(i=0;i<enter;i++)addSeg(curve*i/enter,startY+(endY-startY)*i/total);
+  for(i=0;i<hold;i++)addSeg(curve,startY+(endY-startY)*(enter+i)/total);
+  for(i=0;i<leave;i++)addSeg(curve*(1-i/leave),startY+(endY-startY)*(enter+hold+i)/total);
+ }
+ var intensity=0.75+t.diffN*0.16;
+ addRoad(8,8,8,0,0);
+ for(var k=0;k<9;k++){
+  var dir=rnd()<0.5?-1:1,curve=dir*(1.6+rnd()*3.2)*intensity;
+  addRoad(5,7,5,curve,Math.round((rnd()-0.5)*14));
+  addRoad(4,5+Math.floor(rnd()*5),4,(rnd()-0.5)*1.2,Math.round((rnd()-0.5)*10));
+ }
+ addRoad(6,6,6,0,0);
+ var lastY=segs[segs.length-1].p2.world.y,steps=12;
+ for(var i=1;i<=steps;i++)addSeg(0,lastY*(1-i/steps));
+ segs.forEach(function(s,i){
+  if(i>8&&i%5===0){s.sprite=THEMES[t.theme].obj;s.spriteX=(i%10===0?-1:1)*(2.1+rnd()*1.1);}
+ });
+ return segs;
+}
+var R=null,keys={left:false,right:false,gas:false,brake:false,boost:false};
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var hudPos=document.getElementById("hudPos"),hudLap=document.getElementById("hudLap"),
+ hudTime=document.getElementById("hudTime"),hudSpeed=document.getElementById("hudSpeed"),
+ boostFill=document.getElementById("boostFill"),warnEl=document.getElementById("warn"),
+ countEl=document.getElementById("count"),progressEl=document.getElementById("progress");
+var dots=[];
+for(var di=0;di<5;di++){var dot=document.createElement("div");dot.className="dot";
+ dot.style.background=di===0?"#ffd970":"#ff4fa3";progressEl.appendChild(dot);dots.push(dot);}
+function resizeCanvas(){
+ var dpr=Math.min(2,window.devicePixelRatio||1);
+ cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;
+}
+window.addEventListener("resize",function(){if(R)resizeCanvas();});
+function segAt(z){var n=R.segments.length;
+ return R.segments[Math.floor(z/SEG_LEN)%n];}
+function startRace(cfg){
+ var track=TRACKS[cfg.track],st=carStats(S.car);
+ var segments=buildSegments(cfg.track);
+ var aiNames=["新條直輝","布里德加賀","傑奇古德利安","艾迪利"];
+ if(cfg.oppName)aiNames[0]=cfg.oppName;
+ var aiColors=[3,4,8,6];
+ var ais=[];
+ for(var i=0;i<4;i++){
+  var skill=0.90+i*0.035+track.diffN*0.012;
+  ais.push({name:aiNames[i],car:aiColors[i],total:250+i*260,x:-0.55+i*0.36,
+   base:(4550+track.diffN*90)*skill*(i===0?cfg.aiBoost:1),
+   phase:Math.random()*6.28,speed:0});
+ }
+ R={cfg:cfg,track:track,segments:segments,trackLen:segments.length*SEG_LEN,
+  total:0,x:0,speed:0,boost:100,time:0,state:"count",countT:3.6,
+  paused:false,finished:false,stats:st,ais:ais,raf:0,lastTs:0,shake:0};
+ document.getElementById("race").classList.add("on");
+ document.getElementById("pauseOverlay").classList.remove("on");
+ document.getElementById("finishOverlay").classList.remove("on");
+ resizeCanvas();
+ R.lastTs=performance.now();
+ cancelAnimationFrame(R.raf);
+ R.raf=requestAnimationFrame(raceFrame);
+}
+function playerMaxSpeed(){
+ var base=4300+R.stats.top*14;
+ if(keys.boost&&keys.gas&&R.boost>0)base*=1+0.10+R.stats.boost/600;
+ return base;
+}
+function racePosition(){
+ var pos=1;R.ais.forEach(function(ai){if(ai.total>R.total)pos++;});return pos;
+}
+function updateRace(dt){
+ if(R.state==="count"){
+  R.countT-=dt;
+  var c=Math.ceil(R.countT-0.6);
+  if(R.countT>0.6){countEl.style.display="flex";countEl.textContent=c;}
+  else if(R.countT>0){countEl.style.display="flex";countEl.textContent="GO!";}
+  else{countEl.style.display="none";R.state="run";}
+  return;
+ }
+ if(R.state!=="run")return;
+ R.time+=dt;
+ var maxSp=playerMaxSpeed(),spPct=R.speed/maxSp;
+ var playerSeg=segAt(R.total+PLAYER_Z);
+ var gripF=0.75+R.stats.grip/200;
+ var steer=dt*2.1*Math.min(1,spPct*2.2)*gripF;
+ if(keys.left)R.x-=steer;
+ if(keys.right)R.x+=steer;
+ var centrifugal=0.30-(S.upgrades.suspension*0.022)-(R.stats.grip-70)*0.0012;
+ R.x-=dt*2*spPct*playerSeg.curve*Math.max(0.12,centrifugal);
+ var offroad=Math.abs(R.x)>1;
+ if(keys.gas){
+  var accel=maxSp/(7.2-R.stats.acc/28);
+  if(keys.boost&&R.boost>0){accel*=1.9;R.boost=Math.max(0,R.boost-34*dt);}
+  R.speed+=accel*dt;
+ }else R.speed-=maxSp*0.16*dt;
+ if(keys.brake)R.speed-=maxSp*0.85*dt;
+ if(offroad){
+  var cap=maxSp*(0.20+R.stats.grip/500);
+  if(R.speed>cap)R.speed-=maxSp*1.1*dt;
+  R.shake=1;
+ }else R.shake=Math.max(0,R.shake-dt*4);
+ if(!keys.boost)R.boost=Math.min(100,R.boost+(3.5+S.upgrades.nitro*1.2)*dt);
+ R.speed=Math.max(0,Math.min(R.speed,maxSp));
+ R.x=Math.max(-2.1,Math.min(2.1,R.x));
+ R.total+=R.speed*dt;
+ R.ais.forEach(function(ai){
+  var seg=segAt(Math.max(0,ai.total));
+  var curveSlow=1-Math.min(0.34,Math.abs(seg.curve)*0.055);
+  var rubber=1+Math.max(-0.05,Math.min(0.06,(R.total-ai.total)/60000));
+  var target=ai.base*curveSlow*rubber;
+  ai.speed+=(target-ai.speed)*Math.min(1,dt*0.8);
+  ai.total+=ai.speed*dt;
+  ai.x=Math.sin(R.time*0.35+ai.phase)*0.62;
+  if(Math.abs(ai.total-R.total)<SEG_LEN*0.9&&Math.abs(ai.x-R.x)<0.42&&R.speed>ai.speed){
+   R.speed=ai.speed*0.94;R.shake=1;
+  }
+ });
+ if(R.total>=R.track.laps*R.trackLen)finishRace();
+}
+function finishRace(){
+ if(R.finished)return;R.finished=true;R.state="done";
+ var pos=racePosition();
+ var factors=[1,0.7,0.5,0.35,0.25];
+ var prize=Math.round(R.cfg.prize*factors[pos-1]);
+ S.coins+=prize;S.profile.races++;
+ if(pos===1)S.profile.wins++;
+ if(R.cfg.mode==="duel"&&pos===1)S.profile.duelWins++;
+ var note="";
+ if(R.cfg.mode==="story"){
+  if(pos<=3&&R.cfg.storyIdx===S.story&&S.story<6){S.story++;note="🎉 晉級！下一站已解鎖。";}
+  else if(pos>3)note="前三名才能晉級，再挑戰一次吧。";
+ }
+ S.recent.unshift({track:R.track.name,pos:pos,time:fmtTime(R.time),prize:prize});
+ S.recent=S.recent.slice(0,8);save();
+ document.getElementById("finTitle").textContent=pos===1?"🏆 冠軍！":"🏁 完賽！第 "+pos+" 名";
+ document.getElementById("finDetail").innerHTML=
+  esc(R.track.name)+"<br>名次 P"+pos+"/5・時間 "+fmtTime(R.time);
+ document.getElementById("finPrize").textContent="🪙 +"+prize;
+ document.getElementById("finNote").textContent=note;
+ document.getElementById("finishOverlay").classList.add("on");
+}
+function project(p,camX,camY,camZ,w,h){
+ p.camera.x=(p.world.x||0)-camX;p.camera.y=p.world.y-camY;p.camera.z=p.world.z-camZ;
+ p.screen.scale=CAM_DEPTH/Math.max(1,p.camera.z);
+ p.screen.x=Math.round(w/2+p.screen.scale*p.camera.x*w/2);
+ p.screen.y=Math.round(h/2-p.screen.scale*p.camera.y*h/2);
+ p.screen.w=Math.round(p.screen.scale*ROAD_W*w/2);
+}
+function poly(x1,y1,x2,y2,x3,y3,x4,y4,color){
+ ctx.fillStyle=color;ctx.beginPath();
+ ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.lineTo(x4,y4);
+ ctx.closePath();ctx.fill();
+}
+function drawObject(kind,x,y,size){
+ ctx.save();ctx.translate(x,y);
+ if(kind==="tree"||kind==="pine"){
+  ctx.fillStyle="#5a4630";ctx.fillRect(-size*0.04,-size*0.3,size*0.08,size*0.3);
+  ctx.fillStyle=kind==="pine"?"#2e6b4a":"#2e7a34";
+  ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(-size*0.34,-size*0.25);ctx.lineTo(size*0.34,-size*0.25);ctx.closePath();ctx.fill();
+  if(kind==="pine"){ctx.fillStyle="#eaf6ff";ctx.beginPath();
+   ctx.moveTo(0,-size);ctx.lineTo(-size*0.14,-size*0.68);ctx.lineTo(size*0.14,-size*0.68);ctx.closePath();ctx.fill();}
+ }else if(kind==="lamp"){
+  ctx.fillStyle="#39415e";ctx.fillRect(-size*0.03,-size,size*0.06,size);
+  ctx.fillStyle="#ffe9a8";ctx.beginPath();ctx.arc(0,-size,size*0.13,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,233,168,.25)";ctx.beginPath();ctx.arc(0,-size,size*0.34,0,7);ctx.fill();
+ }else if(kind==="cactus"){
+  ctx.fillStyle="#3a7a44";
+  ctx.fillRect(-size*0.09,-size,size*0.18,size);
+  ctx.fillRect(-size*0.34,-size*0.72,size*0.13,size*0.4);
+  ctx.fillRect(size*0.21,-size*0.6,size*0.13,size*0.34);
+ }else{
+  ctx.fillStyle="#8a6a52";ctx.beginPath();
+  ctx.moveTo(-size*0.4,0);ctx.lineTo(-size*0.2,-size*0.55);ctx.lineTo(size*0.15,-size*0.7);
+  ctx.lineTo(size*0.42,0);ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+}
+function renderRace(){
+ var w=cv.width,h=cv.height,theme=THEMES[R.track.theme];
+ var sky=ctx.createLinearGradient(0,0,0,h*0.55);
+ sky.addColorStop(0,theme.sky[0]);sky.addColorStop(1,theme.sky[1]);
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle=theme.far;ctx.beginPath();ctx.moveTo(0,h*0.52);
+ for(var i=0;i<=8;i++)ctx.lineTo(w*i/8,h*0.52-((i%2)?h*0.13:h*0.04));
+ ctx.lineTo(w,h*0.52);ctx.closePath();ctx.fill();
+ if(R.track.theme==="night"){
+  ctx.fillStyle="#f5f2d8";ctx.beginPath();ctx.arc(w*0.82,h*0.13,h*0.035,0,7);ctx.fill();
+  ctx.fillStyle="#fff";
+  for(var s2=0;s2<40;s2++){var sx=(s2*97)%w,sy=(s2*57)%(h*0.3);ctx.fillRect(sx,sy,2,2);}
+ }else{
+  ctx.fillStyle="rgba(255,240,180,.95)";ctx.beginPath();ctx.arc(w*0.84,h*0.12,h*0.04,0,7);ctx.fill();
+ }
+ var position=R.total%R.trackLen;
+ var baseSeg=segAt(position),basePct=(position%SEG_LEN)/SEG_LEN;
+ var playerSeg=segAt(R.total+PLAYER_Z);
+ var playerPct=((R.total+PLAYER_Z)%SEG_LEN)/SEG_LEN;
+ var playerY=playerSeg.p1.world.y+(playerSeg.p2.world.y-playerSeg.p1.world.y)*playerPct;
+ var maxy=h,x=0,dx=-(baseSeg.curve*basePct),n,seg;
+ for(n=0;n<DRAW_DIST;n++){
+  seg=R.segments[(baseSeg.index+n)%R.segments.length];
+  seg.looped=seg.index<baseSeg.index;
+  seg.clip=maxy;
+  project(seg.p1,R.x*ROAD_W-x,playerY+CAM_H,position-(seg.looped?R.trackLen:0),w,h);
+  project(seg.p2,R.x*ROAD_W-x-dx,playerY+CAM_H,position-(seg.looped?R.trackLen:0),w,h);
+  x+=dx;dx+=seg.curve;
+  seg.rendered=false;
+  if(seg.p1.camera.z<=CAM_DEPTH||seg.p2.screen.y>=seg.p1.screen.y||seg.p2.screen.y>=maxy)continue;
+  seg.rendered=true;
+  var c=seg.color;
+  ctx.fillStyle=theme.grass[c];ctx.fillRect(0,seg.p2.screen.y,w,seg.p1.screen.y-seg.p2.screen.y);
+  var r1=seg.p1.screen.w*0.14,r2=seg.p2.screen.w*0.14;
+  poly(seg.p1.screen.x-seg.p1.screen.w-r1,seg.p1.screen.y,seg.p1.screen.x-seg.p1.screen.w,seg.p1.screen.y,
+       seg.p2.screen.x-seg.p2.screen.w,seg.p2.screen.y,seg.p2.screen.x-seg.p2.screen.w-r2,seg.p2.screen.y,theme.rumble[c]);
+  poly(seg.p1.screen.x+seg.p1.screen.w,seg.p1.screen.y,seg.p1.screen.x+seg.p1.screen.w+r1,seg.p1.screen.y,
+       seg.p2.screen.x+seg.p2.screen.w+r2,seg.p2.screen.y,seg.p2.screen.x+seg.p2.screen.w,seg.p2.screen.y,theme.rumble[c]);
+  poly(seg.p1.screen.x-seg.p1.screen.w,seg.p1.screen.y,seg.p1.screen.x+seg.p1.screen.w,seg.p1.screen.y,
+       seg.p2.screen.x+seg.p2.screen.w,seg.p2.screen.y,seg.p2.screen.x-seg.p2.screen.w,seg.p2.screen.y,theme.road);
+  if(c===0){var l1=seg.p1.screen.w*0.025,l2=seg.p2.screen.w*0.025;
+   poly(seg.p1.screen.x-l1,seg.p1.screen.y,seg.p1.screen.x+l1,seg.p1.screen.y,
+        seg.p2.screen.x+l2,seg.p2.screen.y,seg.p2.screen.x-l2,seg.p2.screen.y,theme.lane);}
+  maxy=seg.p1.screen.y;
+ }
+ for(n=DRAW_DIST-1;n>0;n--){
+  seg=R.segments[(baseSeg.index+n)%R.segments.length];
+  if(!seg.rendered)continue;
+  if(seg.sprite){
+   var scale=seg.p1.screen.scale;
+   var destX=seg.p1.screen.x+scale*seg.spriteX*ROAD_W*w/2;
+   var destY=seg.p1.screen.y;
+   var size=scale*w*2600;
+   if(size>2)drawObject(seg.sprite,destX,Math.min(destY,seg.clip),size);
+  }
+  R.ais.forEach(function(ai){
+   var aiSegIdx=Math.floor(Math.max(0,ai.total)%R.trackLen/SEG_LEN);
+   if(aiSegIdx!==seg.index)return;
+   var pct=(Math.max(0,ai.total)%SEG_LEN)/SEG_LEN;
+   var sx=seg.p1.screen.x+(seg.p2.screen.x-seg.p1.screen.x)*pct;
+   var sy=seg.p1.screen.y+(seg.p2.screen.y-seg.p1.screen.y)*pct;
+   var sw=(seg.p1.screen.w+(seg.p2.screen.w-seg.p1.screen.w)*pct)*0.58;
+   if(sw<3||sy>seg.clip+sw)return;
+   drawCarRear(ctx,sx+ai.x*seg.p1.screen.w*0.92,Math.min(sy,seg.clip),sw,CARS[ai.car],0);
+  });
+ }
+ if(R.track.theme==="rain"||R.track.theme==="snow"){
+  ctx.strokeStyle=R.track.theme==="rain"?"rgba(190,220,255,.6)":"rgba(255,255,255,.85)";
+  ctx.lineWidth=Math.max(1,w/500);ctx.beginPath();
+  for(var r2=0;r2<70;r2++){
+   var rx=(r2*131+R.time*(R.track.theme==="rain"?900:120))%w;
+   var ry=(r2*89+R.time*(R.track.theme==="rain"?1400:260))%h;
+   if(R.track.theme==="rain"){ctx.moveTo(rx,ry);ctx.lineTo(rx-w*0.008,ry+h*0.03);}
+   else{ctx.moveTo(rx,ry);ctx.lineTo(rx+2,ry+2);}
+  }
+  ctx.stroke();
+ }
+ var carW=Math.min(w*0.28,h*0.34);
+ var lean=(keys.left?-0.05:keys.right?0.05:0)+playerSeg.curve*-0.006*(R.speed/playerMaxSpeed());
+ var shakeX=R.shake?(Math.random()-0.5)*w*0.012:0;
+ var bounce=Math.sin(R.time*22)*h*0.002*(R.speed/playerMaxSpeed());
+ if(keys.boost&&keys.gas&&R.boost>0&&R.state==="run"){
+  ctx.fillStyle="rgba(90,200,255,.75)";
+  [-0.11,0.11].forEach(function(fx){
+   ctx.beginPath();
+   ctx.moveTo(w/2+fx*carW,h*0.865);
+   ctx.lineTo(w/2+fx*carW-carW*0.05,h*0.865+carW*(0.22+Math.random()*0.14));
+   ctx.lineTo(w/2+fx*carW+carW*0.05,h*0.865);ctx.closePath();ctx.fill();});
+ }
+ drawCarRear(ctx,w/2+shakeX,h*0.875+bounce,carW,CARS[S.car],lean);
+ hudPos.textContent="P"+racePosition()+"/5";
+ var lap=Math.min(R.track.laps,Math.floor(R.total/R.trackLen)+1);
+ hudLap.textContent="LAP "+lap+"/"+R.track.laps;
+ hudTime.textContent=fmtTime(R.time);
+ var topKmh=250+R.stats.top*0.9;
+ hudSpeed.textContent=Math.round(R.speed/playerMaxSpeed()*topKmh*
+  ((keys.boost&&keys.gas&&R.boost>0)?1:0.92));
+ boostFill.style.width=R.boost+"%";
+ warnEl.style.display=(Math.abs(R.x)>1&&R.state==="run")?"block":"none";
+ var raceTotal=R.track.laps*R.trackLen;
+ dots[0].style.left=Math.min(100,R.total/raceTotal*100)+"%";
+ R.ais.forEach(function(ai,i){dots[i+1].style.left=Math.min(100,Math.max(0,ai.total)/raceTotal*100)+"%";});
+}
+function raceFrame(ts){
+ if(!R)return;
+ var dt=Math.min(0.05,(ts-R.lastTs)/1000);R.lastTs=ts;
+ if(!R.paused&&!R.finished)updateRace(dt);
+ renderRace();
+ if(!R.finished)R.raf=requestAnimationFrame(raceFrame);
+}
+function exitRace(){
+ if(R)cancelAnimationFrame(R.raf);
+ R=null;
+ document.getElementById("race").classList.remove("on");
+ countEl.style.display="none";
+ showScreen("home");
+}
+function bindHold(id,key){
+ var el=document.getElementById(id);
+ function on(e){e.preventDefault();keys[key]=true;el.classList.add("held");}
+ function off(){keys[key]=false;el.classList.remove("held");}
+ el.addEventListener("pointerdown",on);
+ el.addEventListener("pointerup",off);
+ el.addEventListener("pointerleave",off);
+ el.addEventListener("pointercancel",off);
+ el.addEventListener("contextmenu",function(e){e.preventDefault();});
+}
+bindHold("btnLeft","left");bindHold("btnRight","right");
+bindHold("btnGas","gas");bindHold("btnBrake","brake");bindHold("boostBtn","boost");
+var KEYMAP={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",
+ ArrowUp:"gas",KeyW:"gas",ArrowDown:"brake",KeyS:"brake",Space:"boost"};
+window.addEventListener("keydown",function(e){
+ var k=KEYMAP[e.code];if(k){keys[k]=true;if(R)e.preventDefault();}
+ if(e.code==="Escape"&&R&&!R.finished)togglePause();
+});
+window.addEventListener("keyup",function(e){var k=KEYMAP[e.code];if(k)keys[k]=false;});
+document.getElementById("resetBtn").addEventListener("click",function(){
+ if(!R||R.state!=="run")return;
+ R.x=0;R.speed*=0.45;R.time+=1;
+});
+function togglePause(){
+ if(!R||R.finished)return;
+ R.paused=!R.paused;
+ document.getElementById("pauseInfo").textContent=
+  R.track.name+"・P"+racePosition()+"/5・"+fmtTime(R.time);
+ document.getElementById("pauseOverlay").classList.toggle("on",R.paused);
+ if(!R.paused)R.lastTs=performance.now();
+}
+document.getElementById("pauseBtn").addEventListener("click",togglePause);
+document.getElementById("resumeBtn").addEventListener("click",togglePause);
+document.getElementById("restartBtn").addEventListener("click",function(){
+ var cfg=R.cfg;startRace(cfg);});
+document.getElementById("quitBtn").addEventListener("click",exitRace);
+document.getElementById("finOkBtn").addEventListener("click",exitRace);
+document.getElementById("finAgainBtn").addEventListener("click",function(){
+ var cfg=R.cfg;startRace(cfg);});
+showScreen("home");
+</script>
+</body>
+</html>
