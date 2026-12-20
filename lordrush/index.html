@@ -211,7 +211,7 @@ const STAGES = [
 const TOWERS = {
   arrow:    { name:'箭塔',     icon:'🏹', cost:50, range:118, dmg:13, rate:2.2,  proj:460, kind:'一般基座', desc:'射速快，單體輸出' },
   cannon:   { name:'炮塔',     icon:'💣', cost:95, range:108, dmg:36, rate:0.65, proj:320, splash:50, kind:'一般基座', desc:'範圍爆炸傷害' },
-  frost:    { name:'霜塔',     icon:'❄️', cost:70, range:102, dmg:7,  rate:1.4,  proj:380, slow:0.45, slowDur:1.6, kind:'一般基座', desc:'命中減速敵人' },
+  frost:    { name:'霜塔',     icon:'❄️', cost:70, range:102, dmg:7,  rate:1.4,  proj:380, slow:0.45, slowDur:1.6, kind:'一般基座', desc:'命中減速敵人，3級以上群體攻擊' },
   barricade:{ name:'拒馬',     icon:'🪵', cost:60, hp:460, path:true, kind:'路徑基座', desc:'擋住敵人，迫使牠們攻擊' },
   boulder:  { name:'滾石陷阱', icon:'🪨', cost:85, dmg:78, cd:6, trigger:78, path:true, kind:'路徑基座', desc:'敵人靠近時滾出巨石碾壓' },
 };
@@ -526,11 +526,11 @@ function splashDamage(x, y, radius, dmg, opts){
     if (!e.dead && dist2(x, y, e.x, e.y - 8) <= radius * radius) damageEnemy(e, dmg, opts);
   });
 }
-function fireProjectile(x, y, target, def, dmg, type){
+function fireProjectile(x, y, target, def, dmg, type, lv){
   G.projectiles.push({
     x:x, y:y, target:target, tx:target.x, ty:target.y - 10,
     speed: def.proj || 400, dmg:dmg, type:type,
-    splash: def.splash || 0, slow: def.slow || 0, slowDur: def.slowDur || 0,
+    splash: def.splash || 0, slow: def.slow || 0, slowDur: def.slowDur || 0, lv: lv || 1,
   });
 }
 
@@ -704,7 +704,7 @@ function update(dt){
       t.angle = Math.atan2((target.y - 10) - (t.y - 22), target.x - t.x);
       if (t.cd <= 0){
         t.cd = 1 / st.rate;
-        fireProjectile(t.x, t.y - 24, target, def, st.dmg, t.type);
+        fireProjectile(t.x, t.y - 24, target, def, st.dmg, t.type, t.lv);
         addParticles(t.x + Math.cos(t.angle)*16, t.y - 24 + Math.sin(t.angle)*16, 2, '#ffe9bd', 40, 0.15, 2);
       }
     }
@@ -781,6 +781,9 @@ function update(dt){
         addParticles(pr.tx, pr.ty, 18, '#ff9a3c', 160, 0.45, 3.5);
         addParticles(pr.tx, pr.ty, 8, '#5a4632', 80, 0.6, 4);
         G.shake = Math.max(G.shake, 1.6);
+      } else if (pr.type === 'frost' && pr.lv >= 3){
+        splashDamage(pr.tx, pr.ty, 46 + pr.lv * 8, pr.dmg, { slow: pr.slow, slowDur: pr.slowDur });
+        addParticles(pr.tx, pr.ty, 14, '#bfe9ff', 110, 0.4, 3);
       } else if (pr.target && !pr.target.dead){
         damageEnemy(pr.target, pr.dmg,
           pr.type === 'frost' ? { slow: pr.slow, slowDur: pr.slowDur } : null);
