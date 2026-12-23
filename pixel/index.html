@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>像素 RPG 架構測試</title>
+<title>一捅殭珊</title>
 <style>
   :root{
     --safe-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
@@ -207,6 +207,15 @@
     padding:7px 16px;font-size:13.5px;font-weight:800;color:#ffe9b0;white-space:nowrap;
     opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.5);
   }
+  #keyHint{
+    display:none;position:absolute;left:50%;bottom:calc(18px + var(--safe-bottom));transform:translateX(-50%);
+    background:rgba(10,12,24,.72);border:1.5px solid rgba(255,211,77,.55);border-radius:999px;
+    padding:7px 16px;font-size:12.5px;font-weight:800;color:#ffe9b0;white-space:nowrap;
+    text-shadow:0 1px 2px #000;pointer-events:none;
+  }
+  @media (hover:hover) and (pointer:fine) and (min-width:900px){
+    #keyHint{display:block}
+  }
   @media (max-width:430px){
     #status{width:168px;padding:7px 8px}
     #objective{max-width:196px;font-size:12px}
@@ -253,6 +262,7 @@
 
   <!-- 觸控 -->
   <div id="controls" style="display:none">
+    <div id="keyHint">⌨️ WASD／方向鍵移動・J／空白鍵攻擊・K 刷馬捅・L 旋風斬・E／Enter 互動・Esc 選單</div>
     <div id="joyBase"><div id="joyKnob"></div></div>
     <div id="btnCluster">
       <button class="actBtn" id="talkBtn" aria-label="對話互動"><span class="ico">💬</span><span class="lbl">對話</span></button>
@@ -266,17 +276,17 @@
   <div id="dialogue">
     <div id="dlgName">村長</div>
     <div id="dlgText"></div>
-    <div id="dlgNext">點擊繼續 ▼</div>
+    <div id="dlgNext">點擊／E／Enter 繼續 ▼</div>
   </div>
 
   <!-- 標題 -->
   <div class="overlay show" id="titleOv">
-    <h1 id="gameTitle">翔竣傳</h1>
-    <div id="gameSub">架構與流暢度測試版</div>
+    <h1 id="gameTitle">一捅殭珊</h1>
+    <div id="gameSub">翔竣大戰胖胖女殭屍珊珊</div>
     <div id="titleBtns">
       <button class="bigBtn" id="continueBtn">繼續冒險</button>
       <button class="bigBtn ghost" id="newBtn">新的冒險</button>
-      <div id="titleHint">左搖桿移動・🗡️長槍攻擊・🌀旋風斬・🔱刷馬捅・💬對話<br>鍵盤：WASD 移動／J 攻擊／K 旋風斬／L 刷馬捅／E 對話</div>
+      <div id="titleHint">左搖桿移動・🗡️長槍攻擊・🌀旋風斬・🔱刷馬捅・💬對話<br>⌨️ 鍵盤：WASD／方向鍵移動・J／空白鍵攻擊・K 刷馬捅・L 旋風斬・E／Enter 互動・Esc 選單</div>
     </div>
   </div>
 
@@ -299,10 +309,10 @@
       <button class="bigBtn ghost" id="howBtn">操作說明</button>
       <div id="howto" style="display:none">
         <b>移動</b>：左下虛擬搖桿（或 WASD／方向鍵）<br>
-        <b>攻擊</b>：🗡️ 長槍刺擊，可按住連打（或 J）<br>
-        <b>旋風斬</b>：🌀 範圍攻擊，冷卻 6 秒（或 K）<br>
-        <b>刷馬捅</b>：🔱 向前方扇形連續刺擊 3 秒，冷卻 9 秒（或 L）<br>
-        <b>對話</b>：靠近 NPC 按 💬（或 E）<br>
+        <b>攻擊</b>：🗡️ 長槍刺擊，可按住連打（或 J／空白鍵）<br>
+        <b>刷馬捅</b>：🔱 向前方扇形連續刺擊 3 秒，冷卻 9 秒（或 K）<br>
+        <b>旋風斬</b>：🌀 範圍攻擊，冷卻 6 秒（或 L）<br>
+        <b>對話</b>：靠近 NPC 按 💬（或 E／Enter），Esc 關閉對話／選單<br>
         <b>傳送門</b>：走進發光的門即可切換地圖<br>
         <b>存檔</b>：自動存檔＋手動存檔，存在這台裝置
       </div>
@@ -323,7 +333,7 @@
 <script>
 "use strict";
 /* ============================================================
-   像素 RPG 架構測試版
+   《一捅殭珊》
    - 單檔、零外部相依；像素精靈與 CG 畫面皆由程式繪製
    - requestAnimationFrame 主迴圈、離屏快取地圖、DPR 上限 2
    - 場景：小鎮 / 野外 / Boss 祭壇，傳送門切換，淡入淡出
@@ -683,7 +693,8 @@ function updateBossBar(){
 }
 
 /* ---------------- 輸入：搖桿 + 按鈕 + 鍵盤 ---------------- */
-const input={joyX:0,joyY:0,joyId:null,atkHeld:false,keys:{}};
+const input={joyX:0,joyY:0,joyId:null,atkTouch:false,atkKeys:new Set(),keys:{}};
+function atkHeld(){return input.atkTouch||input.atkKeys.size>0;}
 const joyBase=$("joyBase"),joyKnob=$("joyKnob");
 function joyMove(e){
   const r=joyBase.getBoundingClientRect();
@@ -716,30 +727,53 @@ function bindHold(el,on,off){
   el.addEventListener("pointerleave",end);
   el.addEventListener("contextmenu",e=>e.preventDefault());
 }
-bindHold($("atkBtn"),()=>{input.atkHeld=true;tryAttack();},()=>{input.atkHeld=false;});
+bindHold($("atkBtn"),()=>{input.atkTouch=true;tryAttack();},()=>{input.atkTouch=false;});
 bindHold($("skillBtn"),()=>trySkill());
 bindHold($("spearBtn"),()=>trySpearSkill());
 bindHold($("talkBtn"),()=>tryInteract());
 
+/* 鍵盤（桌機）：WASD／方向鍵移動、J／空白鍵普攻、K 刷馬捅、L 旋風斬、
+   E／Enter 互動與對話確認、Esc 關閉對話／選單（遊玩中開暫停） */
 window.addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
-  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
-  if(e.repeat)return;
+  if(["arrowup","arrowdown","arrowleft","arrowright"," ","enter"].includes(k))e.preventDefault();
   input.keys[k]=true;
-  if(k==="j"||k==="z"){input.atkHeld=true;tryAttack();}
-  if(k==="k"||k==="x")trySkill();
-  if(k==="l"||k==="c")trySpearSkill();
-  if(k==="e"||k===" ")tryInteract();
+  if(e.repeat)return;
+  if(k==="j"||k===" "||k==="z"){
+    if(G.state==="dialogue"&&k===" "){advanceDialogue();return;}
+    input.atkKeys.add(k);tryAttack();
+  }
+  if(k==="k"||k==="c")trySpearSkill();
+  if(k==="l"||k==="x")trySkill();
+  if(k==="e"||k==="enter"){
+    if(G.state==="title"){const s=loadSave();startGame(s);return;}
+    if(G.state==="cg"){$("cgBtn").click();return;}
+    if(G.state==="dead"){$("deathBtn").click();return;}
+    tryInteract();
+  }
   if(k==="escape"||k==="p"){
-    if(G.state==="play")openPause();
-    else if(G.state==="pause")closePause();
+    if(G.state==="dialogue")closeDialogue();
+    else if(G.state==="play")openPause();
+    else if(G.state==="pause"){
+      const h=$("howto");
+      if(h.style.display!=="none")h.style.display="none";
+      else closePause();
+    }
   }
 });
 window.addEventListener("keyup",e=>{
   const k=e.key.toLowerCase();input.keys[k]=false;
-  if(k==="j"||k==="z")input.atkHeld=false;
+  input.atkKeys.delete(k);
+});
+window.addEventListener("blur",()=>{
+  input.keys={};input.atkKeys.clear();
 });
 document.addEventListener("contextmenu",e=>e.preventDefault());
+/* 桌機：按鈕點完放掉焦點，避免空白鍵／Enter 誤觸已隱藏的按鈕 */
+document.addEventListener("click",e=>{
+  const b=e.target.closest?e.target.closest("button"):null;
+  if(b)b.blur();
+});
 
 function moveVector(){
   let x=input.joyX,y=input.joyY;
@@ -974,6 +1008,12 @@ function advanceDialogue(){
     $("dlgText").textContent=d.lines[d.idx];
   }
 }
+function closeDialogue(){
+  if(G.state!=="dialogue")return;
+  $("dialogue").style.display="none";
+  G.dialogue=null;G.dlgCb=null;G.state="play";
+  setControlsVisible(true);
+}
 $("dialogue").addEventListener("pointerdown",e=>{e.preventDefault();advanceDialogue();});
 
 /* ---------------- 場景切換 / CG ---------------- */
@@ -1013,7 +1053,7 @@ function showCG(kind){
     b.textContent="迎戰！";
   }else{
     t.textContent="勝利！";
-    x.innerHTML="珊珊倒下了！小鎮恢復了和平。<br>翔竣的傳說，才正要開始——<br>（架構測試版・感謝遊玩）";
+    x.innerHTML="珊珊倒下了！小鎮恢復了和平。<br>翔竣的傳說，才正要開始——<br>《一捅殭珊》・感謝遊玩";
     b.textContent="回到小鎮";
   }
   $("cgOv").classList.add("show");
@@ -1213,7 +1253,7 @@ function update(dt){
     if(P.skillCd>0){cd.style.display="flex";cd.textContent=Math.ceil(P.skillCd);}
     else cd.style.display="none";
   }
-  if(input.atkHeld)tryAttack();
+  if(atkHeld())tryAttack();
 
   /* NPC 漫步 */
   for(const n of npcs){
