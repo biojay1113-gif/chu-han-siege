@@ -696,15 +696,26 @@ function updateBossBar(){
 const input={joyX:0,joyY:0,joyId:null,atkTouch:false,atkKeys:new Set(),keys:{}};
 function atkHeld(){return input.atkTouch||input.atkKeys.size>0;}
 const joyBase=$("joyBase"),joyKnob=$("joyKnob");
+/* 統一清除所有輸入狀態：切背景／失焦時呼叫，避免殘留輸入 */
+function clearInput(){
+  input.keys={};input.atkKeys.clear();input.atkTouch=false;
+  input.joyId=null;input.joyX=0;input.joyY=0;
+  joyKnob.style.transform="translate(-50%,-50%)";
+  document.querySelectorAll(".pressed").forEach(el=>el.classList.remove("pressed"));
+}
 function joyMove(e){
   const r=joyBase.getBoundingClientRect();
   let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
   const max=r.width/2-8,len=Math.hypot(dx,dy);
   if(len>max){dx=dx/len*max;dy=dy/len*max;}
   joyKnob.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
-  const dead=8;
-  if(len<dead){input.joyX=0;input.joyY=0;}
-  else{input.joyX=dx/max;input.joyY=dy/max;}
+  const dead=11,capped=Math.min(len,max);
+  if(capped<dead){input.joyX=0;input.joyY=0;}
+  else{
+    /* 死區外輸出重新映射到 0–1，避免一出死區就跳一截 */
+    const mag=(capped-dead)/(max-dead),f=mag/capped;
+    input.joyX=dx*f;input.joyY=dy*f;
+  }
 }
 joyBase.addEventListener("pointerdown",e=>{
   e.preventDefault();input.joyId=e.pointerId;
@@ -765,9 +776,7 @@ window.addEventListener("keyup",e=>{
   const k=e.key.toLowerCase();input.keys[k]=false;
   input.atkKeys.delete(k);
 });
-window.addEventListener("blur",()=>{
-  input.keys={};input.atkKeys.clear();
-});
+window.addEventListener("blur",clearInput);
 document.addEventListener("contextmenu",e=>e.preventDefault());
 /* 桌機：按鈕點完放掉焦點，避免空白鍵／Enter 誤觸已隱藏的按鈕 */
 document.addEventListener("click",e=>{
@@ -1134,7 +1143,9 @@ function loadSave(){
   }catch(err){return null;}
 }
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden&&(G.state==="play"||G.state==="pause"))saveGame();
+  if(!document.hidden)return;
+  clearInput(); /* 先清輸入再存檔，切回前景不殘留 */
+  if(G.state==="play"||G.state==="pause")saveGame();
 });
 
 /* ---------------- 開始 / 標題 ---------------- */
